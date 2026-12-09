@@ -7,12 +7,13 @@ export interface ConfirmProps {
   confirmLabel: string;
   danger?: boolean;
   confirmDisabled?: boolean;
+  cancelLabel?: string;
   children?: ReactNode;
   onConfirm(): void;
   onCancel(): void;
 }
 
-export function Confirm({ open, title, body, confirmLabel, danger, confirmDisabled, children, onConfirm, onCancel }: ConfirmProps) {
+export function Confirm({ open, title, body, confirmLabel, danger, confirmDisabled, cancelLabel = 'Huỷ', children, onConfirm, onCancel }: ConfirmProps) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => { if (open) box.current?.focus(); }, [open]);
@@ -25,7 +26,7 @@ export function Confirm({ open, title, body, confirmLabel, danger, confirmDisabl
         <p style={{ margin: 0 }}>{body}</p>
         {children}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
-          <button onClick={onCancel}>Huỷ</button>
+          <button onClick={onCancel}>{cancelLabel}</button>
           <button className={danger ? 'danger' : 'primary'} disabled={confirmDisabled} onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>

@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router';
+import { Confirm } from '../components/Confirm';
+import { State } from '../components/State';
+import { parseMeanings, validateCard, type DeckWithCount, type Store } from '../lib/store';
+import { useLive } from '../lib/useLive';
+import type { Card, ReviewState } from '../types';
+
+export interface CardDetailProps {
+  store: Store;
+  speak(text: string): void;
+  openUrl(url: string): void;
+}
+
+export function CardDetail({ store, speak, openUrl }: CardDetailProps) {
+  const { id = '' } = useParams();
+  const { data, error, loading, retry } = useLive(async () => ({
+    card: await store.getCard(id), state: await store.getState(id), decks: await store.listDecks(),
+  }), [store, id]);
+  const missing = !data?.card || data.card.deleted_at !== null;
+  return (
+    <State loading={loading} error={error} onRetry={retry} empty={missing}
+      emptyView={<div className="card"><p>Không tìm thấy thẻ</p><Link to="/cards">Về danh sách thẻ</Link></div>}>
+      {data?.card && !missing && <Editor key={data.card.id} card={data.card} state={data.state} decks={data.decks} store={store} speak={speak} openUrl={openUrl} />}
+    </State>
+  );
+}
+
+interface Form { word: string; meanings: string[]; ipa: string; example: string; source_sentence: string; source_url: string; deck_id: string; tags: string }
+const toForm = (c: Card): Form => ({
+  word: c.word, meanings: parseMeanings(c.meaning_vi), ipa: c.ipa, example: c.example, source_sentence: c.source_sentence,
+  source_url: c.source_url, deck_id: c.deck_id, tags: c.tags,
+});
+
+function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; state: ReviewState | undefined; decks: DeckWithCount[] } & Pick<CardDetailProps, 'store' | 'speak' | 'openUrl'>) {
+  const navigate = useNavigate();
+  const [base, setBase] = useState(() => toForm(card));
+  const [form, setForm] = useState(base);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty = JSON.stringify(form) !== JSON.stringify(base);
+  const blocker = useBlocker(dirty && !leaving);
+  const candidate: Card = { ...card, ...form, meaning_vi: JSON.stringify(form.meanings.map((m) => m.trim()).filter(Boolean)) };
+  const problem = dirty ? validateCard(candidate) : null;
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => { setForm((f) => ({ ...f, [k]: v })); setSaved(false); };
+
+  async function save() {
+    try {
+      await store.saveCard(candidate);
+      setBase(form); setSaved(true); setSaveError('');
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
+    }
+  }
+  async function remove() {
+    setLeaving(true);
+    await store.deleteCards([card.id]);
+    navigate('/cards', { state: { undoIds: [card.id] } });
+  }
+
+  return (
+    <>
+      <div className="row" style={{ marginBottom: '1rem' }}>
+        <button onClick={() => navigate('/cards')}>Quay lại danh sách</button>
+        <h1 className="grow" style={{ margin: 0 }}>{card.word}</h1>
+        <button onClick={() => speak(form.word)}>Nghe</button>
+        {/^https?:\/\//i.test(card.source_url) && <button onClick={() => openUrl(card.source_url)}>Mở trang gốc</button>}
+      </div>
+
+      <div className="card" style={{ display: 'grid', gap: '.75rem' }}>
+        <label>Từ <input type="text" value={form.word} onChange={(e) => set('word', e.target.value)} /></label>
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '.4rem' }}>
+          <legend>Các nghĩa</legend>
+          {form.meanings.map((m, i) => (
+            <div className="row" key={i}>
+              <input type="text" aria-label={`Nghĩa ${i + 1}`} value={m} onChange={(e) => set('meanings', form.meanings.map((x, j) => (j === i ? e.target.value : x)))} />
+              <button aria-label={`Xoá nghĩa ${i + 1}`} onClick={() => set('meanings', form.meanings.filter((_, j) => j !== i))}>Xoá</button>
+            </div>
+          ))}
+          <div><button onClick={() => set('meanings', [...form.meanings, ''])}>Thêm nghĩa</button></div>
+        </fieldset>
+        <label>Phiên âm <input type="text" value={form.ipa} onChange={(e) => set('ipa', e.target.value)} /></label>
+        <label>Ví dụ <textarea rows={2} value={form.example} onChange={(e) => set('example', e.target.value)} /></label>
+        <label>Câu gốc <textarea rows={2} value={form.source_sentence} onChange={(e) => set('source_sentence', e.target.value)} /></label>
+        <label>Link trang <input type="text" value={form.source_url} onChange={(e) => set('source_url', e.target.value)} /></label>
+        <label>Bộ
+          <select value={form.deck_id} onChange={(e) => set('deck_id', e.target.value)}>
+            {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </label>
+        <label>Tag <input type="text" value={form.tags} onChange={(e) => set('tags', e.target.value)} /></label>
+
+        {(problem || saveError) && <p role="alert" className="error">{problem ?? saveError}</p>}
+        {saved && <p role="status">Đã lưu</p>}
+        <div className="row">
+          <button className="primary" disabled={!dirty || !!problem} onClick={() => void save()}>Lưu</button>
+          <button className="danger" onClick={() => setDeleting(true)}>Xoá thẻ</button>
+        </div>
+      </div>
+
+      <p className="muted row">
+        <span>Đã ôn {state?.reps ?? 0} lần</span>
+        <span>Quên {state?.lapses ?? 0} lần</span>
+        <span>{state && state.reps > 0 ? `Ôn tới ${new Date(state.due_at).toLocaleDateString('vi-VN')}` : 'Chưa ôn'}</span>
+      </p>
+
+      <Confirm open={deleting} danger title="Xoá thẻ này?" body="Bạn có 5 giây để hoàn tác sau khi xoá." confirmLabel="Xoá"
+        onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
+      <Confirm open={blocker.state === 'blocked'} title="Bỏ thay đổi?" body="Bạn đã sửa thẻ nhưng chưa lưu." confirmLabel="Bỏ thay đổi" cancelLabel="Ở lại"
+        onConfirm={() => blocker.proceed?.()} onCancel={() => blocker.reset?.()} />
+    </>
+  );
+}

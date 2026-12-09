@@ -1,12 +1,14 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { HashRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { createHashRouter, Link, Navigate, Route, RouterProvider, Routes } from 'react-router';
 import { Shell } from './components/Shell';
 import { config } from './config';
 import { createApi } from './lib/api';
 import { db } from './lib/db';
 import { session } from './lib/session';
+import { speak } from './lib/speech';
 import { createStore } from './lib/store';
 import { createSync } from './lib/sync';
+import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Login, renderGoogleButton } from './pages/Login';
 import { Today } from './pages/Today';
@@ -15,6 +17,7 @@ import { ServicesContext, useServices, type Services } from './services';
 const Placeholder = ({ title }: { title: string }) => <><h1>{title}</h1></>;
 
 const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} />; };
+const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -26,7 +29,7 @@ export function AppRoutes() {
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
-        <Route path="/cards/:id" element={<Placeholder title="Chi tiết thẻ" />} />
+        <Route path="/cards/:id" element={<DetailRoute />} />
         <Route path="/decks" element={<Placeholder title="Bộ thẻ và tag" />} />
         <Route path="/settings" element={<Placeholder title="Cài đặt" />} />
         <Route path="*" element={<><h1>Không tìm thấy</h1><Link to="/">Hôm nay</Link></>} />
@@ -43,8 +46,10 @@ const services: Services = {
   renderGoogleButton: renderGoogleButton(config.googleClientId),
 };
 
+const router = createHashRouter([{ path: '*', element: <AppRoutes /> }]);
+
 export default function App() {
   const token = useSyncExternalStore(session.onChange, session.get);
   useEffect(() => (token ? sync.start() : undefined), [token]);
-  return <ServicesContext.Provider value={services}><HashRouter><AppRoutes /></HashRouter></ServicesContext.Provider>;
+  return <ServicesContext.Provider value={services}><RouterProvider router={router} /></ServicesContext.Provider>;
 }

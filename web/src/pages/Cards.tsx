@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
 import type { LookupResult } from '../lib/api';
@@ -24,6 +24,15 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const [toast, setToast] = useState<{ ids: string[] } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  // Arriving from a card that was just deleted on its detail page: offer the same undo.
+  const arrival = (useLocation().state as { undoIds?: string[] } | null)?.undoIds;
+  useEffect(() => {
+    if (!arrival?.length) return;
+    setToast({ ids: arrival });
+    timer.current = setTimeout(() => setToast(null), undoMs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { data, error, loading, retry } = useLive(async () => ({
     all: (await store.listCards(NO_FILTER)).length,

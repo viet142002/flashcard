@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import type { Api } from '../src/lib/api';
 import { Db } from '../src/lib/db';
@@ -31,8 +31,10 @@ export function makeServices(opts: { token?: string | null; status?: SyncStatus 
   return { services, db, store, session, api, sync, setStatus: (s: SyncStatus) => { status.current = s; } };
 }
 
-export function renderAt(ui: ReactElement, services: Services, path = '/') {
-  return render(<ServicesContext.Provider value={services}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></ServicesContext.Provider>);
+// A data router (not <MemoryRouter>) so pages can use useBlocker, as in the real app.
+export function renderAt(ui: ReactElement, services: Services, path = '/', state?: unknown) {
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [{ pathname: path, state }] });
+  return render(<ServicesContext.Provider value={services}><RouterProvider router={router} /></ServicesContext.Provider>);
 }
 
 export const seedDeck = (db: Db, id = 'deck-chung', name = 'Chung', isDefault = 1) =>
