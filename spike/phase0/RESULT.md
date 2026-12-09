@@ -17,10 +17,11 @@
 
 | Model | Trả hợp lệ | p50 | p95 | Neuron/lượt | Lượt/ngày |
 | --- | --- | --- | --- | --- | --- |
-| @cf/google/gemma-4-26b-a4b-it | 47/50 (3 quá giờ) | 1,4 s | 3,4 s | 3,42 | khoảng 2.900 |
+| @cf/google/gemma-4-26b-a4b-it | 47/50 (3 quá giờ) | 1,4 s | 5 s (tính cả quá giờ) | 3,42 | khoảng 2.900 |
 | @cf/aisingapore/gemma-sea-lion-v4-27b-it | 49/50 (1 JSON sai) | 0,9 s | 1,4 s | 9,71 | khoảng 1.000 |
 
 - qwen3-30b-a3b-fp8 trả http 410, không còn dùng được.
 - Gemma 4 bật suy luận: một lượt thử mất 6,2 s và 8,35 neuron; tắt đi còn 1,8 s và 2,43 neuron.
 - Neuron lấy từ trường usage của API; lượt quá giờ không có số liệu.
-- Độ đúng: chờ chủ dự án chấm data/review.csv.
+- Độ đúng (Claude chấm sơ, chủ dự án chưa soát): Gemma 4 đúng 41/50, SEA-LION đúng 37/50. Câu lỗi tính là sai.
+- Cả hai model gần như luôn chép nguyên một nghĩa từ điển, hiếm khi trả -1 để tự dịch.
