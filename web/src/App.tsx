@@ -7,12 +7,14 @@ import { db } from './lib/db';
 import { session } from './lib/session';
 import { createStore } from './lib/store';
 import { createSync } from './lib/sync';
+import { Cards } from './pages/Cards';
 import { Login, renderGoogleButton } from './pages/Login';
 import { Today } from './pages/Today';
 import { ServicesContext, useServices, type Services } from './services';
 
 const Placeholder = ({ title }: { title: string }) => <><h1>{title}</h1></>;
 
+const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -23,7 +25,7 @@ export function AppRoutes() {
       <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
-        <Route path="/cards" element={<Placeholder title="Thẻ" />} />
+        <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<Placeholder title="Chi tiết thẻ" />} />
         <Route path="/decks" element={<Placeholder title="Bộ thẻ và tag" />} />
         <Route path="/settings" element={<Placeholder title="Cài đặt" />} />

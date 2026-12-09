@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { Confirm } from '../components/Confirm';
+import { State } from '../components/State';
+import type { LookupResult } from '../lib/api';
+import { parseMeanings, type CardFilter, type Store } from '../lib/store';
+import { useLive } from '../lib/useLive';
+import type { Reply } from '../types';
+
+export interface CardsProps {
+  store: Store;
+  lookup(word: string): Promise<Reply<LookupResult>>;
+  undoMs?: number;
+}
+
+const NO_FILTER: CardFilter = {};
+
+export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
+  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
+  const [moveTo, setMoveTo] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [toast, setToast] = useState<{ ids: string[] } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  const { data, error, loading, retry } = useLive(async () => ({
+    all: (await store.listCards(NO_FILTER)).length,
+    cards: await store.listCards(filter),
+    decks: await store.listDecks(),
+    tags: await store.listTags(),
+    states: await store.statesById(),
+  }), [store, filter]);
+
+  const set = (patch: Partial<CardFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const hasFilter = Object.values(filter).some(Boolean);
+
+  async function remove() {
+    const ids = [...selected];
+    setConfirming(false);
+    await store.deleteCards(ids);
+    setSelected(new Set());
+    setToast({ ids });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), undoMs);
+  }
+  async function undo() {
+    if (!toast) return;
+    if (timer.current) clearTimeout(timer.current);
+    await store.restoreCards(toast.ids);
+    setToast(null);
+  }
+  async function move() {
+    await store.moveCards([...selected], moveTo);
+    setSelected(new Set());
+    setMoveTo('');
+  }
+
+  const deckName = (id: string) => data?.decks.find((d) => d.id === id)?.name ?? '';
+  const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p></div>;
+
+  return (
+    <>
+      <div className="row" style={{ marginBottom: '1rem' }}>
+        <h1 className="grow" style={{ margin: 0 }}>Thẻ</h1>
+        <Link to="/decks">Bộ thẻ và tag</Link>
+        <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
+      </div>
+
+      <div className="row" style={{ flexWrap: 'wrap', marginBottom: '1rem' }}>
+        <label className="grow">Tìm từ hoặc nghĩa
+          <input type="search" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
+        </label>
+        <label>Bộ
+          <select value={filter.deckId ?? ''} onChange={(e) => set({ deckId: e.target.value || undefined })}>
+            <option value="">Tất cả bộ</option>
+            {data?.decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </label>
+        <label>Tag
+          <select value={filter.tag ?? ''} onChange={(e) => set({ tag: e.target.value || undefined })}>
+            <option value="">Tất cả tag</option>
+            {data?.tags.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
+          </select>
+        </label>
+        <label>Trạng thái
+          <select value={filter.status ?? ''} onChange={(e) => set({ status: (e.target.value || undefined) as CardFilter['status'] })}>
+            <option value="">Tất cả</option>
+            <option value="new">Mới</option>
+            <option value="learning">Đang học</option>
+            <option value="due">Đến hạn</option>
+          </select>
+        </label>
+      </div>
+
+      {selected.size > 0 && (
+        <div className="card row" style={{ marginBottom: '1rem' }}>
+          <strong className="grow">Đã chọn {selected.size}</strong>
+          <label>Chuyển sang bộ
+            <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="">Chọn bộ</option>
+              {data?.decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </label>
+          <button disabled={!moveTo} onClick={() => void move()}>Chuyển</button>
+          <button className="danger" onClick={() => setConfirming(true)}>Xoá</button>
+        </div>
+      )}
+
+      <State loading={loading} error={error} onRetry={retry} empty={data?.all === 0} emptyView={emptyAll}>
+        {data && data.cards.length === 0 ? (
+          <div className="card">
+            <p>Không có thẻ khớp.</p>
+            {hasFilter && <button onClick={() => setFilter(NO_FILTER)}>Xoá bộ lọc</button>}
+          </div>
+        ) : (
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }} className="card">
+            {data?.cards.map((c) => {
+              const s = data.states.get(c.id);
+              return (
+                <li key={c.id} className="list-row">
+                  <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                  <Link to={`/cards/${c.id}`} style={{ fontWeight: 600 }}>{c.word}</Link>
+                  <span className="grow">{parseMeanings(c.meaning_vi)[0] ?? ''}</span>
+                  <span className="muted">{deckName(c.deck_id)}</span>
+                  <span className="muted">{s && s.reps > 0 ? `Ôn tới ${new Date(s.due_at).toLocaleDateString('vi-VN')}` : 'Mới'}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </State>
+
+      <Confirm open={confirming} danger title={`Xoá ${selected.size} thẻ?`} body="Bạn có 5 giây để hoàn tác sau khi xoá." confirmLabel="Xoá"
+        onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
+
+      {toast && (
+        <div className="toast" role="status">
+          <span>Đã xoá {toast.ids.length} thẻ</span>
+          <button onClick={() => void undo()}>Hoàn tác</button>
+        </div>
+      )}
+
+      {adding && <AddDialog store={store} lookup={lookup} defaultDeckId={data?.decks.find((d) => d.is_default)?.id ?? data?.decks[0]?.id ?? ''} decks={data?.decks ?? []} onClose={() => setAdding(false)} />}
+    </>
+  );
+}
+
+function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
+  store: Store; lookup: CardsProps['lookup']; decks: { id: string; name: string }[]; defaultDeckId: string; onClose(): void;
+}) {
+  const [word, setWord] = useState('');
+  const [meanings, setMeanings] = useState('');
+  const [ipa, setIpa] = useState('');
+  const [example, setExample] = useState('');
+  const [deckId, setDeckId] = useState(defaultDeckId);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  const lines = meanings.split('\n').map((m) => m.trim()).filter(Boolean);
+
+  async function search() {
+    setNote(''); setSuggestions([]);
+    const r = await lookup(word.trim());
+    if (!r.ok || !r.data.found) { setNote('Không tra được từ điển, bạn vẫn có thể tự gõ nghĩa.'); return; }
+    setSuggestions([...new Set(r.data.entries.flatMap((e) => e.meanings))]);
+    if (r.data.ipa) setIpa(r.data.ipa);
+    setExample(r.data.entries.flatMap((e) => e.examples)[0] ?? '');
+  }
+  async function save() {
+    try {
+      await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example });
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
+    }
+  }
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true">
+        <h2 style={{ margin: 0 }}>Thêm thẻ</h2>
+        <label>Từ <input type="text" value={word} onChange={(e) => setWord(e.target.value)} /></label>
+        <button disabled={!word.trim()} onClick={() => void search()}>Tra từ điển</button>
+        {note && <p className="muted">{note}</p>}
+        {suggestions.length > 0 && (
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {suggestions.map((m) => <button key={m} onClick={() => setMeanings((v) => (v ? `${v}\n${m}` : m))}>+ {m}</button>)}
+          </div>
+        )}
+        <label>Nghĩa (mỗi dòng một nghĩa) <textarea rows={3} value={meanings} onChange={(e) => setMeanings(e.target.value)} /></label>
+        <label>Phiên âm <input type="text" value={ipa} onChange={(e) => setIpa(e.target.value)} /></label>
+        <label>Bộ
+          <select value={deckId} onChange={(e) => setDeckId(e.target.value)}>
+            {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </label>
+        {error && <p role="alert" className="error">{error}</p>}
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button onClick={onClose}>Huỷ</button>
+          <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
+        </div>
+      </div>
+    </div>
+  );
+}
