@@ -11,6 +11,7 @@ export interface Deps {
   verifyGoogle(idToken: string, env: Env): Promise<{ sub: string; email: string } | null>;
   runModel(env: Env, messages: { role: string; content: string }[], signal: AbortSignal): Promise<string>;
   now(): number;
+  aiTimeoutMs?: number; // tests only; production uses 5000
   uuid(): string;
 }
 
