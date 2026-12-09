@@ -71,7 +71,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 - `POST /lookup` trả ngay từ điển và cache; chỉ `POST /lookup/ai` gọi AI và tính lượt.
 - Cả chuỗi nhà cung cấp AI dùng chung giới hạn 5 giây.
 - Gặp 429: đánh dấu nhà cung cấp hết đến giờ reset và bỏ qua.
-- Bản đầu chỉ bật Workers AI. Gemini tắt mặc định.
+- Bản đầu chỉ bật Workers AI với `@cf/google/gemma-4-26b-a4b-it`, luôn gửi `chat_template_kwargs: {"enable_thinking": false}` (bật suy luận thì quá 5 giây và tốn gấp 3 neuron). Gemini tắt mặc định.
 - JSON của AI sai định dạng thì bỏ qua, hiện nghĩa từ điển.
 - Người dùng luôn sửa hoặc tự gõ được nghĩa. AI lỗi không được chặn việc lưu thẻ.
 - Ghi nguồn từ điển theo giấy phép.
@@ -92,7 +92,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-**Giai đoạn hiện tại: 0**
+**Giai đoạn hiện tại: 1**
 
 | GĐ | Nội dung | Cổng (xong khi) |
 | --- | --- | --- |
@@ -139,4 +139,4 @@ Chốt trước giai đoạn ghi bên cạnh. Chốt xong thì sửa docs và xo
 
 Mỗi lần qua cổng thêm một dòng: ngày, giai đoạn, cách đã kiểm tra, việc còn nợ.
 
-(chưa có)
+- 2026-12-09, GĐ 0 đạt: chọn Gemma 4 (41/50 đúng, chấm sơ; 3,42 neuron/lượt). Từ điển skypediacode: 50/50 từ gốc có nghĩa, 85% từ trong câu tra đúng nguyên dạng, nạp đủ mất 3 ngày D1. Nợ: nạp từ điển đầy đủ lên D1 thật; prompt cần để model tự dịch sát câu; DB nháp `flashcard-spike` trên Cloudflare còn đó; to-sql thiếu tham số số dòng thì ghi 0 dòng; nạp SQL hai lần sẽ trùng dòng.

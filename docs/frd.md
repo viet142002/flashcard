@@ -42,7 +42,7 @@ Dự án làm được với 0 đồng cho nhóm nhỏ; giới hạn chặt nh�
 
 Hạn mức reset lúc 00:00 UTC, tức 07:00 giờ Việt Nam.
 
-**Ước tính AI:** giả sử một lần tra tốn 350 token vào và 150 token ra. Với `gemma-4-26b-a4b-it` được khoảng 1.300 lượt/ngày, với `qwen3-30b-a3b-fp8` khoảng 1.600 lượt. Đây là phép tính, chưa đo thực tế; chất lượng tiếng Việt cũng cần thử.
+**Đã đo ở giai đoạn 0:** model chọn là `@cf/google/gemma-4-26b-a4b-it`, tắt suy luận (`chat_template_kwargs: {"enable_thinking": false}`). Trung bình 3,42 neuron mỗi lượt, tức khoảng 2.900 lượt/ngày; mất 1,4 s ở mức trung vị, 3 trên 50 lượt quá 5 giây. Trên 50 câu thật chọn đúng 41 câu (chấm sơ). `qwen3-30b-a3b-fp8` đã bị Cloudflare gỡ. Chi tiết: `spike/phase0/RESULT.md`.
 
 ### Rủi ro và chi phí ẩn
 
@@ -194,7 +194,7 @@ FR-17: hết hạn mức của một nhà cung cấp thì hệ thống tự th�
 
 | Thứ tự | Nhà cung cấp | Hạn mức miễn phí | Lượt tra/ngày (ước tính) | Trạng thái đề xuất |
 | --- | --- | --- | --- | --- |
-| 1 | Cloudflare Workers AI | [10.000 neuron/ngày](https://developers.cloudflare.com/workers-ai/platform/pricing/) | khoảng 1.300 | Bật từ bản đầu |
+| 1 | Cloudflare Workers AI | [10.000 neuron/ngày](https://developers.cloudflare.com/workers-ai/platform/pricing/) | khoảng 2.900 (đã đo) | Bật từ bản đầu |
 | 2 | Groq `gpt-oss-20b` | [1.000 request, 200.000 token/ngày](https://console.groq.com/docs/rate-limits) | khoảng 400 | Thêm khi cần |
 | 3 | Gemini Flash-Lite | [khoảng 500 request/ngày](https://www.scriptbyai.com/gemini-api-free-tier-limits/) | khoảng 500 | Tắt mặc định |
 | 4 | Từ điển | Không dùng AI | Theo hạn mức Cloudflare | Luôn bật |
@@ -232,7 +232,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 
 ### Đã chốt thêm
 
-- Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức ước tính khoảng 1.300.
+- Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức đo được khoảng 2.900.
 - Chỉ hỗ trợ Chrome và Edge.
 - Manifest của extension có trường `key` để ID cố định khi load unpacked, cần cho đăng nhập Google.
 - Dùng địa chỉ miễn phí của Cloudflare, không mua tên miền.

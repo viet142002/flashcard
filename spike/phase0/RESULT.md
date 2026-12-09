@@ -25,3 +25,7 @@
 - Neuron lấy từ trường usage của API; lượt quá giờ không có số liệu.
 - Độ đúng (Claude chấm sơ, chủ dự án chưa soát): Gemma 4 đúng 41/50, SEA-LION đúng 37/50. Câu lỗi tính là sai.
 - Cả hai model gần như luôn chép nguyên một nghĩa từ điển, hiếm khi trả -1 để tự dịch.
+
+## Kết luận
+
+Chọn @cf/google/gemma-4-26b-a4b-it (chủ dự án chốt 09/12/2026). Từ điển: skypediacode. Giai đoạn 0 đạt cổng.
