@@ -1,0 +1,124 @@
+import type { ApiError, SyncItem } from '../types';
+import type { Api } from './api';
+import type { Db } from './db';
+
+const BATCH = 20;
+const MAX_PULL_PAGES = 50;
+const PERIODIC_MS = 60_000;
+const DEBOUNCE_MS = 1_000;
+
+export type SyncResult = { ok: true; pushed: number; pulled: number } | { ok: false; error: ApiError };
+
+const PKEY = { decks: 'id', cards: 'id', review_states: 'card_id', review_logs: 'id' } as const;
+
+// Server rows are applied like this: newer updated_at wins; a row still waiting in the outbox only loses to a strictly newer one.
+export async function applyItems(db: Db, items: SyncItem[]): Promise<number> {
+  let applied = 0;
+  await db.transaction('rw', [db.decks, db.cards, db.reviewStates, db.reviewLogs, db.outbox], async () => {
+    for (const { table, row } of items) {
+      const id = String(row[PKEY[table]]);
+      if (table === 'review_logs') {
+        if (!(await db.reviewLogs.get(id))) { await db.reviewLogs.put(row as never); applied++; }
+        continue;
+      }
+      const target = (table === 'decks' ? db.decks : table === 'cards' ? db.cards : db.reviewStates) as unknown as { get(k: string): Promise<{ updated_at: number } | undefined>; put(r: unknown): Promise<unknown> };
+      const local = await target.get(id);
+      const pending = await db.outbox.get([table, id]);
+      const incoming = row.updated_at as number;
+      const wins = !local || (pending ? incoming > local.updated_at : incoming >= local.updated_at);
+      if (!wins) continue;
+      await target.put(row);
+      if (pending) await db.outbox.delete([table, id]);
+      applied++;
+    }
+  });
+  return applied;
+}
+
+export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): void }) {
+  const { db, api } = o;
+  let running: Promise<SyncResult> | null = null;
+
+  const fail = (error: ApiError): SyncResult => {
+    if (error === 'auth') o.onAuthLost();
+    return { ok: false, error };
+  };
+
+  async function push(): Promise<{ pushed: number } | { error: ApiError }> {
+    let pushed = 0;
+    for (;;) {
+      const rows = await db.outbox.orderBy('at').limit(BATCH).toArray();
+      if (!rows.length) return { pushed };
+      const reply = await api.push(rows.map(({ table, row }) => ({ table, row })));
+      if (!reply.ok) return { error: reply.error };
+      // Drop only what was sent: a row edited again while the request was in flight has a newer `at` and stays.
+      await db.transaction('rw', db.outbox, async () => {
+        for (const r of rows) {
+          const current = await db.outbox.get([r.table, r.id]);
+          if (current && current.at === r.at) await db.outbox.delete([r.table, r.id]);
+        }
+      });
+      pushed += rows.length;
+    }
+  }
+
+  async function pull(): Promise<{ pulled: number } | { error: ApiError }> {
+    let since = ((await db.meta.get('seq'))?.value as number | undefined) ?? 0;
+    let pulled = 0;
+    for (let page = 0; page < MAX_PULL_PAGES; page++) {
+      const reply = await api.pull(since);
+      if (!reply.ok) return { error: reply.error };
+      pulled += await applyItems(db, reply.data.items);
+      since = reply.data.seq;
+      await db.meta.put({ key: 'seq', value: since });
+      if (!reply.data.more) return { pulled };
+    }
+    return { error: 'server' }; // the server keeps saying "more" without moving the cursor
+  }
+
+  function syncNow(): Promise<SyncResult> {
+    running ??= (async () => {
+      try {
+        const up = await push();
+        if ('error' in up) return fail(up.error);
+        const down = await pull();
+        if ('error' in down) return fail(down.error);
+        await db.meta.put({ key: 'lastSyncAt', value: o.now() });
+        return { ok: true as const, pushed: up.pushed, pulled: down.pulled };
+      } finally {
+        running = null;
+      }
+    })();
+    return running;
+  }
+
+  const self = {
+    syncNow,
+    pendingCount: () => db.outbox.count(),
+    start(): () => void {
+      const run = () => { void self.syncNow(); };
+      let debounce: ReturnType<typeof setTimeout> | null = null;
+      const onLocalChange = () => {
+        if (debounce) clearTimeout(debounce);
+        debounce = setTimeout(() => { debounce = null; run(); }, DEBOUNCE_MS);
+      };
+      window.addEventListener('focus', run);
+      window.addEventListener('online', run);
+      const interval = setInterval(run, PERIODIC_MS);
+      db.outbox.hook('creating', () => { onLocalChange(); });
+      db.outbox.hook('updating', () => { onLocalChange(); });
+      run();
+      return () => {
+        window.removeEventListener('focus', run);
+        window.removeEventListener('online', run);
+        clearInterval(interval);
+        if (debounce) clearTimeout(debounce);
+        db.outbox.hook('creating').unsubscribe(onLocalChange as never);
+        db.outbox.hook('updating').unsubscribe(onLocalChange as never);
+      };
+    },
+  };
+  return self;
+}
+
+export type Sync = ReturnType<typeof createSync>;
