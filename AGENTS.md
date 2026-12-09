@@ -96,7 +96,7 @@ Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đ�
 
 | GĐ | Nội dung | Cổng (xong khi) |
 | --- | --- | --- |
-| 0 | So 2–3 model AI trên 50 câu thật; so hai nguồn từ điển, nạp thử D1 | Chọn được model, đo neuron mỗi lượt, biết độ phủ và giấy phép từ điển |
+| 0 | So 2–3 model AI trên 50 câu thật; đo độ phủ từ điển skypediacode, nạp thử D1 | Chọn được model, đo neuron mỗi lượt, biết độ phủ và giấy phép từ điển |
 | 1 | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ trang bất kỳ |
 | 2 | Web (`drift`, đồng bộ): danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web |
 | 3 | Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng |

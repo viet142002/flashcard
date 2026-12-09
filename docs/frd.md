@@ -160,7 +160,7 @@ Một codebase Flutter phục vụ web và Android; extension viết riêng bằ
 | Lịch ôn | Thuật toán FSRS, tính ở client |
 | Phát âm | Web Speech API trên trình duyệt, `flutter_tts` trên Android |
 | Nhắc ôn | `flutter_local_notifications`, không cần server |
-| Từ điển | Wiktionary tiếng Anh trích xuất qua kaikki.org, [giấy phép CC BY-SA 4.0](https://github.com/t2d-ev/mochiji-releases/releases/tag/dict-fx-en-vi-1), phải ghi nguồn |
+| Từ điển | [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary) (SQLite, CC BY-SA 4.0), phải ghi nguồn kèm nội dung ATTRIBUTION.md |
 
 ### Thứ tự tra từ
 
@@ -186,7 +186,7 @@ Từ điển cung cấp các nghĩa, AI chỉ chọn nghĩa đúng với câu đ
 
 Prompt phải nêu rõ câu trích chỉ là dữ liệu, không phải chỉ dẫn. JSON sai định dạng thì bỏ qua và hiện nghĩa từ điển.
 
-**Nguồn từ điển cần so ở giai đoạn 0:** Wiktionary và [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary) (khoảng 106.000 mục, có file SQLite; cần kiểm tra chất lượng và giấy phép). Nạp hơn 100.000 dòng phải chia nhiều ngày vì hạn mức ghi của D1.
+**Nguồn từ điển (đã chốt):** [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary), khoảng 106.000 từ. Không dùng kaikki. Dạng biến thể (went, children) là mục riêng ghi "quá khứ của go", "Số nhiều của child". Nạp hơn 100.000 dòng phải chia nhiều ngày vì hạn mức ghi của D1.
 
 ### Chuyển nhà cung cấp AI khi hết hạn mức
 
@@ -223,7 +223,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 
 | Giai đoạn | Nội dung | Xong khi | Ước lượng |
 | --- | --- | --- | --- |
-| 0. Thử nghiệm | So 2–3 model AI trên 50 câu thật; so hai nguồn từ điển và nạp thử vào D1 | Chọn được model, đo được neuron mỗi lượt, biết độ phủ từ điển | 3–4 ngày |
+| 0. Thử nghiệm | So 2–3 model AI trên 50 câu thật; đo độ phủ từ điển và nạp thử vào D1 | Chọn được model, đo được neuron mỗi lượt, biết độ phủ từ điển | 3–4 ngày |
 | 1. Lõi | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ một trang bất kỳ | 2 tuần |
 | 2. Ôn tập | Web Flutter với `drift` và đồng bộ: danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web | 2 tuần |
 | 3. Android | App Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng | 2 tuần |

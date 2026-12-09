@@ -69,6 +69,8 @@ Kiểu chung, mọi task dùng:
 
 ### Task 1: Chuyển Wiktionary về Entry
 
+> **Đã bỏ (09/12/2026):** chủ dự án chốt chỉ dùng skypediacode. Code kaikki đã xoá; kiểu Entry giữ nguyên.
+
 **Files:**
 - Create: `spike/phase0/convert-wiktionary.mjs`, `spike/phase0/test/convert.test.mjs`, `spike/phase0/.gitignore` (nội dung: `data/` và `.env`)
 
