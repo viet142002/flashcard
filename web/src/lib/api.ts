@@ -1,0 +1,45 @@
+import type { Reply, SyncItem } from '../types';
+
+export interface Summary { due: number; aiRemaining: number; recent: { id: string; word: string; meaning_vi: string; updated_at: number }[] }
+export interface DictEntry { pos: string; ipa: string; meanings: string[]; examples: string[] }
+export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[] }
+
+export interface Api {
+  login(idToken: string): Promise<Reply<{ token: string; user: { id: string; email: string } }>>;
+  lookup(word: string, sentence?: string): Promise<Reply<LookupResult>>;
+  push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
+  pull(since: number): Promise<Reply<{ seq: number; items: SyncItem[]; more: boolean }>>;
+  summary(): Promise<Reply<Summary>>;
+}
+
+export function createApi(o: { baseUrl: string; getToken(): string | null; fetch?: typeof fetch }): Api {
+  const doFetch = o.fetch ?? fetch.bind(globalThis);
+
+  async function call<T>(path: string, init: { method: string; body?: unknown }, auth = true): Promise<Reply<T>> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const token = auth ? o.getToken() : null;
+    if (token) headers.Authorization = `Bearer ${token}`;
+    let res: Response;
+    try {
+      res = await doFetch(o.baseUrl + path, { method: init.method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
+    } catch {
+      return { ok: false, error: 'offline' };
+    }
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'auth' };
+    if (res.status === 429) return { ok: false, error: 'limit' };
+    if (!res.ok) return { ok: false, error: 'server' };
+    try {
+      return { ok: true, data: (await res.json()) as T };
+    } catch {
+      return { ok: false, error: 'server' };
+    }
+  }
+
+  return {
+    login: (idToken) => call('/auth/google', { method: 'POST', body: { idToken } }, false),
+    lookup: (word, sentence) => call('/lookup', { method: 'POST', body: sentence === undefined ? { word } : { word, sentence } }),
+    push: (changes) => call('/sync/push', { method: 'POST', body: { changes } }),
+    pull: (since) => call(`/sync/pull?since=${since}`, { method: 'GET' }),
+    summary: () => call('/me/summary', { method: 'GET' }),
+  };
+}
