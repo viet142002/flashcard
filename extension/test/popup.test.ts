@@ -1,0 +1,288 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { openPopup, placePopup } from '../src/content/popup';
+import type { AiResult, Deck, LookupResult, Reply, SyncItem } from '../src/types';
+
+const CARD_ID = '00000000-0000-4000-8000-000000000101';
+const DECKS: Deck[] = [{ id: 'd-chung', name: 'Chung', is_default: 1 }, { id: 'd-news', name: 'Đọc báo', is_default: 0 }];
+const lookup = (over: Partial<LookupResult> = {}): Reply<LookupResult> => ({ ok: true, data: {
+  lemma: 'bank', found: true, ipa: '/bæŋk/', ai: null,
+  entries: [{ pos: 'noun', ipa: '/bæŋk/', meanings: ['Bờ sông.', 'Ngân hàng.', 'Dãy, hàng.'], examples: ['The river burst its banks.'] }], ...over } });
+const ai = (over: Partial<AiResult> = {}): Reply<AiResult & { remaining: number }> =>
+  ({ ok: true, data: { index: 0, meaning_vi: 'bờ sông', note: '', model: 'gemma-4', remaining: 40, ...over } });
+
+let root!: ShadowRoot;
+let host: HTMLElement;
+let opened: ReturnType<typeof openPopup>[] = [];
+let saves: SyncItem[][];
+let saveReply: Reply<unknown>;
+const spies = { speak: vi.fn(), onSignIn: vi.fn(), onRetry: vi.fn(), onClose: vi.fn() };
+
+const q = (sel: string) => root.querySelector(sel) as HTMLElement;
+const qa = (sel: string) => [...root.querySelectorAll(sel)] as HTMLElement[];
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const click = (sel: string) => { q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+const type = (el: HTMLElement, value: string) => { (el as HTMLInputElement).value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
+const checked = () => qa('[data-role=meaning]').map((r) => (r.querySelector('input[type=checkbox]') as HTMLInputElement).checked);
+const rowTexts = () => qa('[data-role=meaning]').map((r) => r.querySelector('[data-role=text]')?.textContent);
+
+function setup(over: Partial<Parameters<typeof openPopup>[0]> = {}) {
+  host = document.createElement('div');
+  document.body.append(host);
+  const real = host.attachShadow.bind(host);
+  host.attachShadow = ((init: ShadowRootInit) => (root = real(init))) as typeof host.attachShadow;
+  const popup = openPopup({
+    host, anchor: { left: 100, top: 100, right: 130, bottom: 120 }, word: 'bank', sentence: 'We sat on the bank of the river.',
+    url: 'https://a.test/x', ...spies, newId: () => CARD_ID, now: () => 1000,
+    onSave: async (c) => { saves.push(c); return saveReply; }, ...over });
+  opened.push(popup);
+  return popup;
+}
+const ready = (p: ReturnType<typeof setup>, l = lookup()) => { p.setSession({ signedIn: true, decks: DECKS, defaultDeckId: null }); p.setLookup(l); };
+
+beforeEach(() => { saves = []; saveReply = { ok: true, data: {} }; Object.values(spies).forEach((s) => s.mockClear()); });
+afterEach(() => { opened.forEach((p) => p.close()); opened = []; document.body.innerHTML = ''; });
+
+describe('hiển thị', () => {
+  test('khung chờ xuất hiện ngay, trước mọi phản hồi', () => {
+    setup();
+    expect(q('[data-role=status]').textContent).toContain('Đang tra');
+    expect(root.textContent).toContain('bank');
+  });
+  test('từ, phiên âm, từ loại tiếng Việt, câu tô từ, nghĩa, ví dụ, bộ, tag, nút Lưu', () => {
+    const p = setup();
+    ready(p);
+    expect(root.textContent).toContain('/bæŋk/');
+    expect(root.textContent).toContain('danh từ');
+    expect(q('mark').textContent).toBe('bank');
+    expect(rowTexts()).toEqual(['Bờ sông.', 'Ngân hàng.', 'Dãy, hàng.']);
+    expect(checked()).toEqual([true, false, false]);
+    expect(root.textContent).toContain('The river burst its banks.');
+    expect(qa('[data-role=deck] option').map((o) => o.textContent)).toEqual(['Chung', 'Đọc báo']);
+    expect(q('[data-role=tag]')).toBeTruthy();
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(false);
+  });
+  test('🔊 đọc từ', () => {
+    const p = setup(); ready(p);
+    click('[data-role=speak]');
+    expect(spies.speak).toHaveBeenCalledWith('bank');
+  });
+  test('rộng 360 px, cao tối đa 480 px', () => {
+    setup();
+    expect(q('[data-role=box]').getAttribute('style') ?? '').toMatch(/width:\s*360px/);
+    expect(root.querySelector('style')!.textContent).toMatch(/max-height:\s*480px/);
+  });
+});
+
+describe('nghĩa AI đến sau', () => {
+  test('chưa chạm vào danh sách: nghĩa AI lên đầu, có nhãn, được tích; nghĩa từ điển cùng chỉ số bị thay', () => {
+    const p = setup(); ready(p);
+    expect(q('[data-role=status]').textContent).toContain('AI đang chọn nghĩa');
+    p.setAi(ai());
+    expect(rowTexts()).toEqual(['bờ sông', 'Ngân hàng.', 'Dãy, hàng.']);
+    expect(qa('[data-role=meaning]')[0].textContent).toContain('AI');
+    expect(checked()).toEqual([true, false, false]);
+    expect(root.textContent).toContain('gemma-4');
+    expect(q('[data-role=status]').textContent).not.toContain('đang chọn');
+  });
+  test('đã chạm vào danh sách: lựa chọn của người dùng giữ nguyên, nghĩa AI hiện thêm không tích', () => {
+    const p = setup(); ready(p);
+    (qa('[data-role=meaning] input[type=checkbox]')[0] as HTMLInputElement).click();
+    (qa('[data-role=meaning] input[type=checkbox]')[2] as HTMLInputElement).click();
+    p.setAi(ai());
+    expect(rowTexts()).toEqual(['bờ sông', 'Bờ sông.', 'Ngân hàng.', 'Dãy, hàng.']);
+    expect(checked()).toEqual([false, false, false, true]);
+  });
+  test('đã gõ nghĩa riêng: nghĩa gõ vẫn còn và vẫn được tích', () => {
+    const p = setup(); ready(p);
+    click('[data-role=add]');
+    type(q('[data-role=edit-input]'), 'bờ của tôi');
+    p.setAi(ai());
+    expect(rowTexts().at(-1)).toBe('bờ của tôi');
+    expect(checked().at(-1)).toBe(true);
+    expect(checked()[0]).toBe(false);
+  });
+  test('AI trả -1: thêm nghĩa AI lên đầu, giữ nguyên nghĩa từ điển', () => {
+    const p = setup(); ready(p);
+    p.setAi(ai({ index: -1, meaning_vi: 'nghĩa riêng' }));
+    expect(rowTexts()).toEqual(['nghĩa riêng', 'Bờ sông.', 'Ngân hàng.', 'Dãy, hàng.']);
+    expect(checked()[0]).toBe(true);
+  });
+  test('kết quả AI đã cache đi kèm lookup được áp dụng ngay', () => {
+    const p = setup();
+    ready(p, lookup({ ai: { index: 1, meaning_vi: 'ngân hàng', note: '', model: 'gemma-4' } }));
+    expect(rowTexts()[0]).toBe('ngân hàng');
+    expect(root.textContent).not.toContain('đang chọn');
+  });
+});
+
+describe('trạng thái', () => {
+  test('hết lượt AI: vẫn lưu được', () => {
+    const p = setup(); ready(p);
+    p.setAi({ ok: false, error: 'limit' });
+    expect(q('[data-role=status]').textContent).toContain('Hết lượt AI hôm nay');
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(false);
+  });
+  test('không tìm thấy: ô tự gõ mở sẵn; Lưu khoá đến khi có chữ', () => {
+    const p = setup(); ready(p, lookup({ found: false, entries: [], ipa: '' }));
+    expect(q('[data-role=edit-input]')).toBeTruthy();
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(true);
+    type(q('[data-role=edit-input]'), 'ngân hàng');
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(false);
+  });
+  test('chưa đăng nhập: nút đăng nhập Google', () => {
+    const p = setup();
+    p.setLookup({ ok: false, error: 'auth' });
+    click('[data-role=signin]');
+    expect(spies.onSignIn).toHaveBeenCalledOnce();
+  });
+  test('mất mạng: báo lỗi, nút thử lại gọi onRetry và quay về trạng thái chờ', () => {
+    const p = setup();
+    p.setLookup({ ok: false, error: 'offline' });
+    expect(q('[data-role=status]').textContent).toContain('Mất mạng');
+    click('[data-role=retry]');
+    expect(spies.onRetry).toHaveBeenCalledOnce();
+    expect(q('[data-role=status]').textContent).toContain('Đang tra');
+  });
+});
+
+describe('lưu', () => {
+  test('gửi đúng thẻ và review_state; bấm hai lần chỉ gọi một lần', async () => {
+    const p = setup(); ready(p);
+    click('[data-role=save]'); click('[data-role=save]');
+    await tick();
+    expect(saves).toHaveLength(1);
+    const [card, state] = saves[0] as unknown as [{ row: Record<string, unknown> }, { row: Record<string, unknown> }];
+    expect(card.row).toMatchObject({ id: CARD_ID, deck_id: 'd-chung', word: 'bank', lemma: 'bank', meaning_vi: '["Bờ sông."]', meaning_source: 'dict',
+      source_sentence: 'We sat on the bank of the river.', source_url: 'https://a.test/x', example: 'The river burst its banks.', updated_at: 1000 });
+    expect(state.row).toMatchObject({ card_id: CARD_ID, due_at: 1000 });
+    expect(q('[data-role=status]').textContent).toContain('Đã lưu vào Chung');
+  });
+  test('lưu vào bộ và tag đã chọn; nghĩa tích thêm được lưu theo thứ tự', async () => {
+    const p = setup(); ready(p);
+    (q('[data-role=deck]') as HTMLSelectElement).value = 'd-news';
+    q('[data-role=deck]').dispatchEvent(new Event('change', { bubbles: true }));
+    type(q('[data-role=tag]'), 'news');
+    (qa('[data-role=meaning] input[type=checkbox]')[1] as HTMLInputElement).click();
+    click('[data-role=save]');
+    await tick();
+    expect((saves[0][0].row)).toMatchObject({ deck_id: 'd-news', tags: 'news', meaning_vi: '["Bờ sông.","Ngân hàng."]' });
+  });
+  test('nghĩa sửa hoặc tự gõ: nguồn manual, nghĩa rỗng bị bỏ', async () => {
+    const p = setup(); ready(p);
+    click('[data-role=edit]');
+    type(q('[data-role=edit-input]'), 'bờ');
+    click('[data-role=add]');
+    type(q('[data-role=edit-input]'), '   ');
+    click('[data-role=save]');
+    await tick();
+    expect(saves[0][0].row).toMatchObject({ meaning_vi: '["bờ"]', meaning_source: 'manual' });
+  });
+  test('Hoàn tác đẩy lại thẻ đã xoá mềm', async () => {
+    const p = setup({ now: () => 1000 }); ready(p);
+    click('[data-role=save]');
+    await tick();
+    click('[data-role=undo]');
+    await tick();
+    expect(saves).toHaveLength(2);
+    expect(saves[1][0].row).toMatchObject({ id: CARD_ID, deleted_at: 1001 });
+  });
+  test('lưu lỗi mạng: giữ lựa chọn, cho thử lại với cùng id thẻ', async () => {
+    const p = setup(); ready(p);
+    (qa('[data-role=meaning] input[type=checkbox]')[1] as HTMLInputElement).click();
+    saveReply = { ok: false, error: 'offline' };
+    click('[data-role=save]');
+    await tick();
+    expect(q('[data-role=status]').textContent).toContain('Mất mạng');
+    expect(checked()).toEqual([true, true, false]);
+    saveReply = { ok: true, data: {} };
+    click('[data-role=save]');
+    await tick();
+    expect(saves).toHaveLength(2);
+    expect((saves[1][0].row as { id: string }).id).toBe(saves[0][0].row.id);
+    expect(q('[data-role=status]').textContent).toContain('Đã lưu');
+  });
+  test('Lưu khoá khi không nghĩa nào được tích', () => {
+    const p = setup(); ready(p);
+    (qa('[data-role=meaning] input[type=checkbox]')[0] as HTMLInputElement).click();
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(true);
+  });
+  test('hết phiên khi lưu (auth): hiện nút đăng nhập, không mất lựa chọn', async () => {
+    const p = setup(); ready(p);
+    saveReply = { ok: false, error: 'auth' };
+    click('[data-role=save]');
+    await tick();
+    expect(q('[data-role=signin]')).toBeTruthy();
+    expect(checked()[0]).toBe(true);
+  });
+});
+
+describe('bàn phím, đóng, an toàn', () => {
+  const key = (k: string, target: EventTarget = host) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+  test('Enter trong popup lưu một lần dù bấm thêm nút', async () => {
+    const p = setup(); ready(p);
+    key('Enter'); click('[data-role=save]');
+    await tick();
+    expect(saves).toHaveLength(1);
+  });
+  test('Enter gõ ở chỗ khác của trang không lưu và không bị chặn', async () => {
+    const p = setup(); ready(p);
+    const page = document.createElement('input');
+    document.body.append(page);
+    const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    page.dispatchEvent(ev);
+    await tick();
+    expect(saves).toHaveLength(0);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+  test('popup nhận tiêu điểm khi mở và giữ tiêu điểm sau mỗi lần vẽ lại', () => {
+    const p = setup();
+    expect(root.activeElement?.getAttribute('data-role')).toBe('box');
+    ready(p);
+    p.setAi(ai());
+    expect(root.activeElement?.getAttribute('data-role')).toBe('box');
+  });
+  test('Esc đóng và gỡ host, bất kể tiêu điểm ở đâu', () => {
+    setup();
+    key('Escape', document.body);
+    expect(spies.onClose).toHaveBeenCalledOnce();
+    expect(host.isConnected).toBe(false);
+  });
+  test('bấm ngoài popup đóng; bấm trong popup không đóng', () => {
+    const p = setup(); ready(p);
+    q('[data-role=box]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+    expect(spies.onClose).not.toHaveBeenCalled();
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(spies.onClose).toHaveBeenCalledOnce();
+  });
+  test('đã đóng thì phản hồi muộn không làm gì và không ném lỗi', () => {
+    const p = setup();
+    p.close();
+    expect(() => { p.setLookup(lookup()); p.setAi(ai()); p.setSession({ signedIn: true, decks: DECKS, defaultDeckId: null }); }).not.toThrow();
+  });
+  test('chữ độc hiện nguyên chữ, không tạo img hay script', () => {
+    const evil = '<img src=x onerror=alert(1)>';
+    const p = setup({ word: evil, sentence: `${evil} <script>alert(1)</script>` });
+    ready(p, lookup({ entries: [{ pos: 'noun', ipa: evil, meanings: [evil, '<script>alert(2)</script>'], examples: [evil] }] }));
+    p.setAi(ai({ meaning_vi: evil, model: evil }));
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('script')).toBeNull();
+    expect(root.textContent).toContain(evil);
+    expect(root.textContent).toContain('<script>alert(2)</script>');
+  });
+});
+
+describe('vị trí', () => {
+  test('placePopup: dưới vùng chọn khi đủ chỗ, lật lên khi sát đáy, kẹp trong màn hình', () => {
+    const view = { width: 1024, height: 768 };
+    expect(placePopup({ left: 100, top: 100, right: 130, bottom: 120 }, view)).toEqual({ left: 100, top: 128 });
+    expect(placePopup({ left: 100, top: 700, right: 130, bottom: 720 }, view)).toEqual({ left: 100, bottom: 76 });
+    expect(placePopup({ left: 1000, top: 100, right: 1020, bottom: 120 }, view).left).toBe(1024 - 360 - 8);
+    expect(placePopup({ left: -50, top: 100, right: -20, bottom: 120 }, view).left).toBe(8);
+  });
+  test('popup áp dụng vị trí lên host', () => {
+    setup({ anchor: { left: 1000, top: 700, right: 1020, bottom: 720 } });
+    expect(parseFloat(host.style.left)).toBeLessThanOrEqual(1024 - 360);
+    expect(host.style.bottom).not.toBe('');
+  });
+});
