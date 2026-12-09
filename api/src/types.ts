@@ -1,0 +1,18 @@
+export interface Env {
+  DB: D1Database;
+  AI: Ai;
+  SESSION_SECRET: string;
+  ALLOWED_EMAILS: string;
+  GOOGLE_CLIENT_IDS: string;
+  ALLOWED_ORIGINS: string;
+}
+
+export interface Deps {
+  verifyGoogle(idToken: string, env: Env): Promise<{ sub: string; email: string } | null>;
+  runModel(env: Env, messages: { role: string; content: string }[], signal: AbortSignal): Promise<string>;
+  now(): number;
+  uuid(): string;
+}
+
+export type SyncTable = 'decks' | 'cards' | 'review_states' | 'review_logs';
+export interface SyncItem { table: SyncTable; row: Record<string, unknown> }

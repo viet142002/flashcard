@@ -1,0 +1,10 @@
+{
+  "name": "flashcard-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "flashcard", "database_id": "", "migrations_dir": "migrations" }
+  ],
+  "ai": { "binding": "AI" },
+  "vars": { "GOOGLE_CLIENT_IDS": "", "ALLOWED_ORIGINS": "" }
+}

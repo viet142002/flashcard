@@ -44,7 +44,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 - Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
 - Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng text (không `innerHTML`).
-- Có giới hạn tần suất theo người dùng.
+- Giới hạn tần suất request theo người dùng làm ở giai đoạn 5. Từ giai đoạn 1 đã có hạn mức AI 50 lượt/ngày và danh sách email.
 - Chỉ email đã xác minh và có trong danh sách trên Worker mới tạo được tài khoản.
 - CSV/TSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 - `DELETE /me` xoá toàn bộ dữ liệu của người dùng. Thêm bảng mới có dữ liệu người dùng thì cập nhật nó.
@@ -120,11 +120,12 @@ Hỏi trước khi: deploy, chạy migration trên D1 thật, xoá dữ liệu, 
 
 ## 7. Kiểm tra bắt buộc
 
-Repo chưa có code. Khi dựng mỗi phần, thay bảng này bằng lệnh thật.
+Lệnh thật, chạy trong thư mục của từng phần. Phần chưa dựng thì còn ghi "dự kiến".
 
 | Phần | Lệnh dự kiến |
 | --- | --- |
-| `api/`, `extension/` | `npm run typecheck`, `npm test`, `npm run build` |
+| `api/` | `npm run typecheck`, `npm test` |
+| `extension/` (dự kiến) | `npm run typecheck`, `npm test`, `npm run build` |
 | `app/` | `flutter analyze`, `flutter test` |
 
 Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn 50 lượt và 20 thẻ mới, lọc ô CSV.
