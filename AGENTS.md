@@ -1,0 +1,142 @@
+# AGENTS.md — App flashcard từ vựng (extension, web, Android)
+
+Luật làm việc cho mọi agent và người sửa code trong repo này. Đọc hết trước khi sửa.
+
+## 1. Nguồn sự thật
+
+1. `docs/frd.md`: yêu cầu, dữ liệu, API, kế hoạch.
+2. `docs/screens.md`: màn hình E1–E4, A1–A9 (bản nháp).
+3. `docs/mockup.html`: tham chiếu giao diện, mở bằng trình duyệt.
+
+- Docs thắng mockup. Tài liệu FRD thắng bản nháp màn hình.
+- Docs thiếu, mâu thuẫn hoặc mơ hồ: **dừng và hỏi**, không tự đoán. Xem mục 8.
+- Quyết định mới phải được ghi vào docs trong cùng thay đổi với code.
+
+## 2. Phạm vi
+
+Một người làm ngoài giờ, dưới 10 người dùng nội bộ, chi phí **0 đồng**.
+
+**Không làm** trong bản đầu: iPhone native, ngôn ngữ ngoài Anh–Việt, phụ đề video, chia sẻ bộ thẻ, thu phí, trình duyệt ngoài Chrome và Edge, tên miền riêng, tự lưu mật khẩu.
+
+Không thêm dịch vụ nào yêu cầu thẻ thanh toán.
+
+## 3. Công nghệ đã chốt
+
+| Phần | Dùng | Thư mục (đề xuất) |
+| --- | --- | --- |
+| API | Cloudflare Workers, TypeScript, Hono, D1 | `api/` |
+| Extension | TypeScript, Manifest V3, popup trong Shadow DOM | `extension/` |
+| Web + Android | Một codebase Flutter, `drift` | `app/` |
+| Lịch ôn | FSRS, tính ở client | |
+| Phát âm | Web Speech API; `flutter_tts` trên Android | |
+| Nhắc ôn | `flutter_local_notifications` | |
+
+Đổi công nghệ hoặc thêm dependency lớn: hỏi trước.
+
+## 4. Luật bất biến
+
+Vi phạm bất kỳ mục nào là lỗi chặn merge.
+
+### Bảo mật và riêng tư
+- `user_id` chỉ lấy từ phiên đăng nhập, không bao giờ từ body hay query. Mọi truy vấn dữ liệu người dùng lọc theo nó.
+- `review_states` và `review_logs` không có `user_id`: phải kiểm tra quyền sở hữu qua `cards`.
+- Khoá bí mật chỉ nằm trong secret của Workers. Không có trong extension, app, repo, log.
+- Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
+- Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.
+- Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng text (không `innerHTML`).
+- Có giới hạn tần suất theo người dùng.
+- Chỉ email đã xác minh và có trong danh sách trên Worker mới tạo được tài khoản.
+- CSV/TSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
+- `DELETE /me` xoá toàn bộ dữ liệu của người dùng. Thêm bảng mới có dữ liệu người dùng thì cập nhật nó.
+
+### Dữ liệu và đồng bộ
+- `id` là UUID tạo ở client.
+- Xoá thẻ, bộ là xoá mềm qua `deleted_at`.
+- Client ghi SQLite trước, xếp hàng đợi, đẩy theo lô tối đa 20 mục.
+- Xung đột thẻ: `updated_at` mới hơn thắng. `review_logs` chỉ thêm.
+- Mốc pull là `seq` do server gán, không dùng giờ client.
+- Mọi thẻ thuộc một bộ; server tạo bộ "Chung" cùng tài khoản, không cho xoá.
+- Push lại cùng một lô không được tạo bản ghi trùng.
+- Đổi schema D1 hoặc drift chỉ qua file migration mới. Không sửa migration đã chạy. Migration không được làm mất dữ liệu.
+- API không được phá client cũ: extension cài dạng load unpacked nên không tự cập nhật.
+
+### Hạn mức free (reset 00:00 UTC)
+- Workers 100.000 request; D1 5 triệu dòng đọc, 100.000 dòng ghi, 500 MB; Workers AI 10.000 neuron.
+- AI tối đa 50 lượt mỗi người mỗi ngày, luôn kiểm tra `ai_cache` trước.
+- Không quét toàn bảng trong request; truy vấn phải có index.
+- Nạp từ điển phải chia nhiều ngày.
+
+### Tra từ và AI
+Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → AI (nếu còn lượt) → từ điển → ô tự gõ.
+- `POST /lookup` trả ngay từ điển và cache; chỉ `POST /lookup/ai` gọi AI và tính lượt.
+- Cả chuỗi nhà cung cấp AI dùng chung giới hạn 5 giây.
+- Gặp 429: đánh dấu nhà cung cấp hết đến giờ reset và bỏ qua.
+- Bản đầu chỉ bật Workers AI. Gemini tắt mặc định.
+- JSON của AI sai định dạng thì bỏ qua, hiện nghĩa từ điển.
+- Người dùng luôn sửa hoặc tự gõ được nghĩa. AI lỗi không được chặn việc lưu thẻ.
+- Ghi nguồn từ điển theo giấy phép.
+
+### Hành vi sản phẩm
+- Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 5 giây.
+- AI trả về sau không được đổi lựa chọn người dùng đã bấm.
+- Gõ lại, trắc nghiệm, nghe chỉ đổi lịch thẻ đến hạn (đúng = Được, sai = Quên).
+- Tối đa 20 thẻ mới mỗi ngày; thẻ ôn lại không giới hạn.
+- Chuỗi ngày tính theo giờ thiết bị, cần ôn ít nhất một thẻ.
+- Giao diện tiếng Việt, sáng/tối theo hệ thống.
+- Màn có dữ liệu đủ 4 trạng thái: tải, trống, lỗi, bình thường.
+- Xoá luôn hỏi lại; xoá một thẻ cho hoàn tác 5 giây.
+- Web từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới.
+- Lấy ý tưởng bố cục từ Quizlet; không sao chép màu, tên, logo, biểu tượng.
+
+## 5. Giai đoạn và cổng chuyển
+
+Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
+
+**Giai đoạn hiện tại: 0**
+
+| GĐ | Nội dung | Cổng (xong khi) |
+| --- | --- | --- |
+| 0 | So 2–3 model AI trên 50 câu thật; so hai nguồn từ điển, nạp thử D1 | Chọn được model, đo neuron mỗi lượt, biết độ phủ và giấy phép từ điển |
+| 1 | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ trang bất kỳ |
+| 2 | Web (`drift`, đồng bộ): danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web |
+| 3 | Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng |
+| 4 | Gõ lại từ, trắc nghiệm, nhập/xuất | Đạt FR-10, FR-11, FR-15 |
+| 5 | Giới hạn lượt, quyền riêng tư, xoá tài khoản, phát hành | Một người khác cài và dùng được |
+
+Luật bảo mật ở mục 4 áp dụng từ giai đoạn 1, không đợi giai đoạn 5.
+
+Qua cổng khi: tiêu chí nghiệm thu FR của giai đoạn đã kiểm tra thật, test xanh, tính năng giai đoạn trước vẫn chạy, docs đã cập nhật, đã ghi nhật ký ở mục 9.
+
+## 6. Quy trình mỗi thay đổi
+
+1. Xác định mã FR hoặc mã màn hình. Không có mã: hỏi trước khi làm.
+2. Đọc code liên quan và mọi nơi gọi tới nó.
+3. Sửa nhỏ nhất đủ giải quyết. Không thêm tính năng, abstraction "để sau".
+4. Sửa lỗi: tái hiện bằng test trước, sửa nguyên nhân gốc.
+5. Đổi API hoặc schema: cập nhật cả `api/`, `extension/`, `app/` và docs.
+6. Chạy kiểm tra, rồi mới báo xong. Bước nào bỏ qua hoặc lỗi thì nói rõ.
+
+Hỏi trước khi: deploy, chạy migration trên D1 thật, xoá dữ liệu, đổi secret, commit, push.
+
+## 7. Kiểm tra bắt buộc
+
+Repo chưa có code. Khi dựng mỗi phần, thay bảng này bằng lệnh thật.
+
+| Phần | Lệnh dự kiến |
+| --- | --- |
+| `api/`, `extension/` | `npm run typecheck`, `npm test`, `npm run build` |
+| `app/` | `flutter analyze`, `flutter test` |
+
+Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn 50 lượt và 20 thẻ mới, lọc ô CSV.
+
+## 8. Điểm chưa chốt trong docs
+
+Chốt trước giai đoạn ghi bên cạnh. Chốt xong thì sửa docs và xoá dòng.
+
+(không còn điểm nào đang mở)
+
+## 9. Nhật ký giai đoạn
+
+Mỗi lần qua cổng thêm một dòng: ngày, giai đoạn, cách đã kiểm tra, việc còn nợ.
+
+(chưa có)

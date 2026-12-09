@@ -1,0 +1,198 @@
+# Draft yêu cầu thiết kế màn hình: extension, web, app
+
+Dec 9, 2026 · @Nguyễn Quốc Việt
+
+## Danh sách màn hình
+
+Bản nháp gồm 13 màn hình: 4 trên extension và 9 dùng chung cho web, app Android. Mã FR trỏ về [tài liệu phân tích và FRD](frd.md).
+
+| Mã | Màn hình | Nền tảng | Yêu cầu |
+| --- | --- | --- | --- |
+| E1 | Icon khi bôi đen | Extension | FR-02 |
+| E2 | Popup tra và lưu từ | Extension | FR-02 đến FR-07, FR-12, FR-17 |
+| E3 | Menu trên thanh công cụ | Extension | FR-01 |
+| E4 | Cài đặt extension | Extension | FR-02 |
+| A1 | Đăng nhập | Web, app | FR-01 |
+| A2 | Hôm nay | Web, app | FR-09, FR-13 |
+| A3 | Phiên ôn | Web, app | FR-09 đến FR-12 |
+| A4 | Kết quả phiên ôn | Web, app | FR-09 |
+| A5 | Danh sách thẻ | Web, app | FR-08 |
+| A6 | Chi tiết và sửa thẻ | Web, app | FR-05, FR-08 |
+| A7 | Bộ thẻ và tag | Web, app | FR-08 |
+| A8 | Nhập và xuất | Web, app | FR-15 |
+| A9 | Cài đặt và tài khoản | Web, app | FR-14, FR-16 |
+
+### Quy ước chung
+
+- Giao diện tiếng Việt; có chế độ sáng và tối theo hệ thống (đề xuất).
+- Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
+- Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
+- Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt.
+
+## Extension
+
+Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện ra.
+
+### E1. Icon khi bôi đen
+
+- Icon 24×24 px hiện cạnh cuối vùng chọn, không che chữ đang chọn.
+- Bấm icon mở E2; bấm ra ngoài hoặc cuộn xa thì ẩn.
+- Kiểu tự động: bỏ qua icon, mở E2 sau N ms (tối đa 5 từ).
+
+### E2. Popup tra và lưu từ
+
+```text
+┌──────────────────────────────────┐
+│ bank   /bæŋk/   🔊   danh từ   ✕ │
+│ …on the [bank] of the river.     │
+├──────────────────────────────────┤
+│ [x] bờ sông              [AI]  ✎ │
+│ [ ] ngân hàng                  ✎ │
+│ [ ] dãy, hàng                  ✎ │
+│ + Tự gõ nghĩa                    │
+│ Ví dụ: The river burst its banks.│
+├──────────────────────────────────┤
+│ Bộ: [Đọc báo ▾]   Tag: [+]       │
+│ Nguồn: tên model      [ Lưu thẻ ]│
+└──────────────────────────────────┘
+```
+
+- Rộng 360 px, cao tối đa 480 px, nội dung dài thì cuộn; tự lật vị trí khi sát mép.
+- Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn.
+- Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
+- Enter để lưu, Esc để đóng.
+
+| Trạng thái | Hiển thị |
+| --- | --- |
+| Đang chờ AI | Nghĩa từ điển kèm dòng "AI đang chọn nghĩa…" |
+| Hết lượt AI | Nghĩa từ điển, ghi chú "Hết lượt AI hôm nay" |
+| Không tìm thấy | Ô tự gõ đã được chọn sẵn |
+| Từ đã lưu (cùng từ gốc, mọi bộ) | Cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới" |
+| Chưa đăng nhập | Nút "Đăng nhập bằng Google" |
+| Mất mạng | Báo lỗi và nút thử lại |
+| Đã lưu | "Đã lưu vào Đọc báo" kèm nút Hoàn tác |
+
+### E3. Menu trên thanh công cụ
+
+- Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`).
+- Công tắc "Bật trên trang này".
+- 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
+
+### E4. Cài đặt extension
+
+| Mục | Điều khiển | Mặc định |
+| --- | --- | --- |
+| Kiểu hiện popup | Bấm icon / Tự động | Bấm icon |
+| Thời gian chờ N | Thanh trượt 200–2.000 ms, chỉ bật ở kiểu Tự động | 500 ms |
+| Bộ thẻ mặc định | Danh sách chọn | Bộ dùng gần nhất; lần đầu là "Chung" |
+| Trang đã tắt | Danh sách, thêm và xoá | Trống |
+| Tài khoản | Đăng xuất |  |
+
+## Web và app: ôn tập
+
+Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
+
+### A1. Đăng nhập
+
+- Tên app, một câu giới thiệu, nút "Đăng nhập bằng Google", link quyền riêng tư.
+- Lỗi: đăng nhập thất bại, hoặc email chưa được mời.
+
+### A2. Hôm nay
+
+```text
+┌────────────────────────────┐
+│ Hôm nay            ⟳ đã đb │
+│                            │
+│        12 thẻ đến hạn      │
+│        [ Bắt đầu ôn ]      │
+│  Gõ từ · Trắc nghiệm · Nghe│
+│                            │
+│ Chuỗi ngày: 4              │
+│ Theo bộ: Đọc báo 8, IT 4   │
+├────────────────────────────┤
+│  Hôm nay    Thẻ    Cài đặt │
+└────────────────────────────┘
+```
+
+- Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
+- Xong hết: báo giờ có thẻ đến hạn tiếp theo.
+- Offline: nhãn "Đang offline, sẽ đồng bộ sau".
+- Chuỗi ngày học luôn hiển thị; một ngày được tính khi ôn ít nhất một thẻ, theo giờ trên thiết bị.
+
+### A3. Phiên ôn
+
+```text
+┌────────────────────────────┐
+│ ✕        3 / 12            │
+│                            │
+│           bank             │
+│         /bæŋk/  🔊         │
+│   …on the ___ of the river │
+│                            │
+│       [ Hiện đáp án ]      │
+├────────────────────────────┤
+│ Quên   Khó   Được    Dễ    │
+└────────────────────────────┘
+```
+
+Bốn nút chấm chỉ hiện sau khi lật thẻ.
+
+| Kiểu | Mặt hỏi | Trả lời | Phản hồi |
+| --- | --- | --- | --- |
+| Lật thẻ | Từ | Tự nhớ rồi lật | Tự chấm 4 mức |
+| Gõ lại từ | Nghĩa tiếng Việt | Ô nhập | Tô chỗ sai, hiện từ đúng |
+| Trắc nghiệm | Từ | Chọn 1 trong 4 nghĩa | Xanh hoặc đỏ kèm biểu tượng |
+| Nghe | Phát âm, ẩn chữ | Gõ từ nghe được | Hiện từ và nghĩa |
+
+- Phím tắt trên web: Space lật thẻ, phím 1–4 để chấm, R nghe lại.
+- Gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
+- Chưa đủ 4 thẻ thì khoá Trắc nghiệm và nói lý do.
+- Thoát giữa chừng vẫn giữ kết quả các thẻ đã chấm.
+
+### A4. Kết quả phiên ôn
+
+- Số thẻ đã ôn, tỉ lệ đúng, danh sách từ đã quên.
+- Nút "Ôn lại từ đã quên" và "Về Hôm nay".
+
+## Web và app: quản lý và cài đặt
+
+Mọi thẻ đều tìm, sửa và xuất ra được.
+
+### A5. Danh sách thẻ
+
+- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn).
+- Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
+- Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.
+- Trạng thái trống và trạng thái không có kết quả tìm kiếm khác nhau.
+
+### A6. Chi tiết và sửa thẻ
+
+- Các ô: từ, các nghĩa, phiên âm, ví dụ, câu gốc, link trang, bộ, tag.
+- Nút nghe, nút mở trang gốc, nút xoá.
+- Lịch sử ôn: số lần ôn, số lần quên, ngày ôn tới.
+- Rời màn hình khi chưa lưu thì hỏi lại.
+
+### A7. Bộ thẻ và tag
+
+- Tạo, đổi tên, xoá; hiện số thẻ mỗi bộ.
+- Xoá bộ phải chọn: chuyển thẻ sang bộ khác hoặc xoá cả thẻ.
+- Bộ "Chung" đổi tên được nhưng không xoá được.
+
+### A8. Nhập và xuất
+
+- Nhập CSV: chọn file, ghép cột, xem trước 5 dòng, chọn cách xử lý từ trùng, xem báo cáo dòng lỗi.
+- Xuất: chọn bộ, chọn CSV hoặc TSV cho Anki.
+
+### A9. Cài đặt và tài khoản
+
+- Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
+- Giọng đọc Anh hoặc Mỹ, tốc độ đọc.
+- Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
+- Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
+
+### Đã chốt và hướng giao diện
+
+- Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn.
+- Màn Hôm nay hiển thị chuỗi ngày học.
+- Lấy ý tưởng từ Quizlet: thẻ lớn ở giữa, lật khi chạm, thanh tiến độ, các kiểu học bày thành ô chọn, bộ thẻ dạng khối.
+- Màu, tên, logo và biểu tượng làm riêng, không sao chép của Quizlet.

@@ -1,0 +1,238 @@
+# App flashcard từ vựng: Phân tích, FRD và thiết kế kỹ thuật
+
+Dec 9, 2026 · @Nguyễn Quốc Việt
+
+## Tổng quan
+
+Xây một bộ ba gồm extension, web và app Android để lưu từ khi đang đọc web rồi ôn lại. Mục tiêu chi phí là 0 đồng, chạy trên gói free của Cloudflare.
+
+| Hạng mục | Quyết định |
+| --- | --- |
+| Nghĩa của từ | AI dịch theo câu; hết hạn mức thì dùng từ điển Anh–Việt nhiều nghĩa; luôn cho sửa hoặc tự gõ |
+| Nền tảng | Extension cho Chrome và Edge, web, app Android |
+| Công nghệ | Flutter cho web và Android; Cloudflare cho backend |
+| Kiểu ôn | Lật thẻ với lặp ngắt quãng, gõ lại từ, trắc nghiệm, nghe phát âm |
+| Dữ liệu thẻ | Từ, nghĩa, phiên âm, ví dụ, câu gốc, link trang, bộ thẻ, tag |
+| Bản đầu cần có | Ôn offline, nhắc ôn hằng ngày, nhập/xuất CSV và Anki, người được mời đăng ký được (nội bộ, dưới 10 người) |
+
+Ngoài phạm vi bản đầu: iPhone native, ngôn ngữ khác ngoài Anh–Việt, phụ đề video, chia sẻ bộ thẻ giữa người dùng, thu phí.
+
+## Phân tích
+
+Dự án làm được với 0 đồng cho nhóm nhỏ; giới hạn chặt nhất là hạn mức AI dùng chung cho mọi người đăng ký.
+
+### Người dùng và luồng chính
+
+- **Chủ dự án:** dùng hằng ngày, theo dõi hạn mức.
+- **Người đăng ký:** chỉ thấy thẻ của mình.
+
+1. Bôi đen từ trên trang web.
+2. Extension hiện nghĩa theo câu chứa từ.
+3. Chọn nghĩa, sửa nếu cần, chọn bộ thẻ, bấm Lưu.
+4. Mở web hoặc app, thẻ đã đồng bộ.
+5. Ôn các thẻ đến hạn; app nhắc mỗi ngày.
+
+### Giới hạn gói free
+
+| Dịch vụ | Hạn mức mỗi ngày | Khi vượt |
+| --- | --- | --- |
+| Workers | 100.000 request ([nguồn](https://www.cloudhim.com/cloudflare/cloudflare-workers-free-plan-limits)) | API ngừng nhận đến hôm sau |
+| D1 | 5 triệu dòng đọc, 100.000 dòng ghi; tối đa 500 MB mỗi database ([nguồn](https://signops.dev/blog/cloudflare-d1-free-tier-limits/)) | Truy vấn bị từ chối |
+| Workers AI | 10.000 neuron ([Cloudflare](https://developers.cloudflare.com/workers-ai/platform/pricing/)) | Yêu cầu AI thất bại |
+
+Hạn mức reset lúc 00:00 UTC, tức 07:00 giờ Việt Nam.
+
+**Ước tính AI:** giả sử một lần tra tốn 350 token vào và 150 token ra. Với `gemma-4-26b-a4b-it` được khoảng 1.300 lượt/ngày, với `qwen3-30b-a3b-fp8` khoảng 1.600 lượt. Đây là phép tính, chưa đo thực tế; chất lượng tiếng Việt cũng cần thử.
+
+### Rủi ro và chi phí ẩn
+
+| Vấn đề | Cách xử lý |
+| --- | --- |
+| Vài người dùng nhiều làm hết hạn mức AI | Giới hạn mỗi người 50 lượt/ngày, cache kết quả, fallback từ điển |
+| Chrome Web Store thu [phí đăng ký một lần 5 USD](https://blog.chromium.org/search/label/developer%20dashboard?amp=1) | Nội bộ dưới 10 người: gửi bản build để load unpacked, không tốn phí |
+| Android yêu cầu [xác minh nhà phát triển](https://support.google.com/android-developer-console/answer/16561738?hl=en), đã áp dụng ở một số nước gồm Thái Lan | Tài khoản hạn chế miễn phí cho [tối đa 20 thiết bị](https://www.medianama.com/2025/08/223-google-blocks-android-apk-sideloading-2026/); đủ cho nhóm dưới 10 người |
+| Cho đăng ký nghĩa là giữ dữ liệu người khác (câu gốc, link) | Có trang quyền riêng tư, nút xoá tài khoản, chỉ gửi dữ liệu khi tra từ (bấm icon, hoặc tự động nếu người dùng bật) |
+
+## Yêu cầu (FRD)
+
+Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghiệm thu; P1 làm ngay sau đó.
+
+| Mã | Yêu cầu | Tiêu chí nghiệm thu | Mức |
+| --- | --- | --- | --- |
+| FR-01 | Đăng nhập bằng Google | Extension, web, app cùng một tài khoản thấy cùng dữ liệu | P0 |
+| FR-02 | Tra từ khi bôi đen | Popup có từ, phiên âm, các nghĩa, ví dụ; mở theo một trong hai kiểu ở mục Hiển thị popup | P0 |
+| FR-03 | AI chọn nghĩa theo câu | Nghĩa đúng ngữ cảnh được đưa lên đầu và gắn nhãn AI | P0 |
+| FR-04 | Fallback từ điển | AI lỗi, hết hạn mức hoặc quá 5 giây thì hiện nghĩa từ điển | P0 |
+| FR-05 | Sửa hoặc tự gõ nghĩa | Lưu được thẻ kể cả khi không tra ra từ | P0 |
+| FR-06 | Lưu thẻ | Lưu từ, nghĩa đã chọn, câu gốc, link, bộ thẻ, tag | P0 |
+| FR-07 | Cảnh báo trùng | Trùng khi cùng từ gốc (không phân biệt hoa thường) trên mọi bộ của người dùng; cho thêm nghĩa vào thẻ cũ hoặc tạo thẻ mới | P1 |
+| FR-08 | Quản lý thẻ | Tìm, sửa, xoá, lọc theo bộ và tag | P0 |
+| FR-09 | Lật thẻ và lặp ngắt quãng | Chấm Quên, Khó, Được, Dễ; lịch ôn cập nhật ngay | P0 |
+| FR-10 | Gõ lại từ | Không phân biệt hoa thường, chỉ ra chỗ sai | P1 |
+| FR-11 | Trắc nghiệm | 4 đáp án lấy từ các thẻ khác; cần ít nhất 4 thẻ | P1 |
+| FR-12 | Nghe phát âm | Đọc từ và câu ví dụ bằng giọng của thiết bị | P0 |
+| FR-13 | Ôn offline | App Android ôn được khi mất mạng, tự đồng bộ khi có mạng | P0 |
+| FR-14 | Nhắc ôn hằng ngày | Thông báo trên Android theo giờ tự chọn, kèm số thẻ đến hạn | P0 |
+| FR-15 | Nhập và xuất | CSV hai chiều; file TSV nhập được vào Anki | P0 |
+| FR-16 | Xoá tài khoản | Xoá toàn bộ dữ liệu của người dùng trên server | P0 |
+| FR-17 | Chuyển nhà cung cấp AI | Hết hạn mức thì thử nhà cung cấp tiếp theo; làm khi cần | P1 |
+| FR-18 | Giới hạn thẻ mới | Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn | P0 |
+| FR-19 | Chuỗi ngày học | Màn Hôm nay hiển thị chuỗi; một ngày được tính khi ôn ít nhất một thẻ | P0 |
+
+- **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
+- **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
+- **Bộ mặc định:** server tạo bộ "Chung" khi tạo tài khoản, mọi thẻ luôn thuộc một bộ; bộ này đổi tên được nhưng không xoá được.
+- **Thêm thẻ tay:** gợi ý nghĩa và phiên âm từ từ điển, không dùng lượt AI.
+- **Hướng giao diện:** lấy ý tưởng bố cục từ Quizlet, nhận diện làm riêng.
+
+### Hiển thị popup
+
+Người dùng chọn một trong hai kiểu trong cài đặt extension; mặc định đề xuất là bấm icon.
+
+| Kiểu | Cách hoạt động |
+| --- | --- |
+| Bấm icon (mặc định) | Bôi đen thì hiện icon cạnh vùng chọn, giống Google Dịch; bấm icon mới tra và mở popup |
+| Tự động | Giữ vùng chọn đủ N ms thì tra và mở popup; N chỉnh được từ 200 đến 2.000 ms, mặc định 500 ms |
+
+- Đổi vùng chọn trước khi hết N ms thì huỷ lần tra đó.
+- Kiểu tự động chỉ áp dụng khi chọn tối đa 5 từ; dài hơn thì hiện icon.
+- Không kích hoạt trong ô nhập liệu, ô mật khẩu và trang người dùng đã tắt.
+- Bấm ra ngoài hoặc nhấn Esc để đóng popup.
+
+### Yêu cầu phi chức năng
+
+- Popup mở trong 300 ms sau khi kích hoạt (bấm icon hoặc hết N ms); nghĩa từ điển dưới 1 giây; AI tối đa 5 giây.
+- Mỗi người chỉ đọc và ghi được dữ liệu của mình.
+- Khoá bí mật chỉ nằm trên Workers, không nằm trong extension hay app.
+- Extension chỉ gửi từ và câu chứa từ khi tra; ở kiểu tự động, việc gửi diễn ra mà không cần bấm.
+- Không dịch vụ nào yêu cầu thẻ thanh toán.
+
+## Thiết kế
+
+Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ liệu cục bộ để ôn offline.
+
+&#91;embedded content: kiến trúc hệ thống\]
+
+### Màn hình
+
+| Nơi | Màn hình |
+| --- | --- |
+| Extension | Icon khi bôi đen, popup nghĩa và lưu, đăng nhập, cài đặt (kiểu hiện popup, thời gian chờ N, bộ mặc định, tắt theo trang) |
+| Web và app | Hôm nay (số thẻ đến hạn), phiên ôn, danh sách thẻ, chi tiết thẻ, bộ và tag, nhập/xuất, cài đặt |
+
+### Dữ liệu (D1)
+
+| Bảng | Cột chính |
+| --- | --- |
+| `users` | id, google\_sub, email, created\_at |
+| `decks` | id, user\_id, name, updated\_at, deleted\_at, seq |
+| `cards` | id, user\_id, deck\_id, word, lemma, meaning\_vi (mảng JSON, nghĩa đầu là nghĩa chính), ipa, example, source\_sentence, source\_url, tags, meaning\_source, updated\_at, deleted\_at, seq |
+| `review_states` | card\_id, state, due\_at, last\_review\_at, stability, difficulty, reps, lapses, updated\_at, seq |
+| `review_logs` | id, card\_id, rating, mode, reviewed\_at, seq |
+| `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
+| `ai_cache` | key (từ + hash câu), result\_json, created\_at |
+| `ai_usage` | user\_id, day, count |
+
+`id` là UUID tạo ở client để lưu được khi offline. Xoá là xoá mềm qua `deleted_at` để đồng bộ. `seq` là số tăng dần do server gán mỗi lần ghi, dùng làm mốc đồng bộ.
+
+### API
+
+| Endpoint | Việc |
+| --- | --- |
+| `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
+| `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển và kết quả `ai_cache` nếu có |
+| `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào 50 lượt/ngày |
+| `GET /me/summary` | Số thẻ đến hạn, lượt AI còn lại, 5 thẻ lưu gần nhất |
+| `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
+| `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
+| `DELETE /me` | Xoá tài khoản và dữ liệu |
+
+## Kỹ thuật
+
+Một codebase Flutter phục vụ web và Android; extension viết riêng bằng TypeScript.
+
+| Phần | Lựa chọn đề xuất |
+| --- | --- |
+| Extension | TypeScript, Manifest V3, popup trong Shadow DOM để không vỡ CSS trang |
+| Web và app | Flutter, `drift` (SQLite), host web dưới dạng file tĩnh trên Cloudflare |
+| API | Workers với TypeScript và Hono |
+| Đăng nhập | Google Sign-In; Worker xác minh ID token. Không tự lưu mật khẩu vì gói free giới hạn CPU rất thấp |
+| Lịch ôn | Thuật toán FSRS, tính ở client |
+| Phát âm | Web Speech API trên trình duyệt, `flutter_tts` trên Android |
+| Nhắc ôn | `flutter_local_notifications`, không cần server |
+| Từ điển | Wiktionary tiếng Anh trích xuất qua kaikki.org, [giấy phép CC BY-SA 4.0](https://github.com/t2d-ev/mochiji-releases/releases/tag/dict-fx-en-vi-1), phải ghi nguồn |
+
+### Thứ tự tra từ
+
+1. Chuẩn hoá từ về dạng gốc (went → go).
+2. Tra bảng `dictionary` để có phiên âm và các nghĩa.
+3. Tìm trong `ai_cache`; có thì trả luôn.
+4. Nếu người dùng còn dưới 50 lượt trong ngày, gọi AI theo thứ tự nhà cung cấp với từ, câu và các nghĩa từ điển. AI trả JSON: nghĩa phù hợp, giải thích ngắn, ví dụ.
+5. Nếu mọi nhà cung cấp lỗi, hết hạn mức hoặc quá 5 giây, trả kết quả từ điển.
+6. Nếu từ điển cũng không có, mở ô tự gõ.
+
+Bước 1–3 thuộc `POST /lookup`; bước 4–5 thuộc `POST /lookup/ai`.
+
+Cụm từ và câu dài chỉ có AI xử lý được; khi hết hạn mức, người dùng tự gõ.
+
+### Cách dùng từ điển và AI
+
+Từ điển cung cấp các nghĩa, AI chỉ chọn nghĩa đúng với câu đang đọc. Ví dụ với câu "We sat on the bank of the river":
+
+1. Truy vấn D1: `SELECT ipa, pos, meanings_json FROM dictionary WHERE word = ?` trả về "ngân hàng", "bờ (sông, hồ)", "dãy, hàng".
+2. Worker gửi cho AI từ, câu và danh sách nghĩa.
+3. AI trả `{"index": 1, "meaning_vi": "bờ sông", "note": "..."}`; `index = -1` nghĩa là không nghĩa nào khớp và AI tự dịch.
+4. Popup đưa nghĩa được chọn lên đầu, ghi tên model, vẫn hiện các nghĩa khác.
+
+Prompt phải nêu rõ câu trích chỉ là dữ liệu, không phải chỉ dẫn. JSON sai định dạng thì bỏ qua và hiện nghĩa từ điển.
+
+**Nguồn từ điển cần so ở giai đoạn 0:** Wiktionary và [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary) (khoảng 106.000 mục, có file SQLite; cần kiểm tra chất lượng và giấy phép). Nạp hơn 100.000 dòng phải chia nhiều ngày vì hạn mức ghi của D1.
+
+### Chuyển nhà cung cấp AI khi hết hạn mức
+
+FR-17: hết hạn mức của một nhà cung cấp thì hệ thống tự thử nhà cung cấp tiếp theo, cuối cùng là từ điển; chấp nhận chất lượng chênh lệch. Đổi model trong Cloudflare không thêm lượt vì 10.000 neuron là quỹ chung.
+
+| Thứ tự | Nhà cung cấp | Hạn mức miễn phí | Lượt tra/ngày (ước tính) | Trạng thái đề xuất |
+| --- | --- | --- | --- | --- |
+| 1 | Cloudflare Workers AI | [10.000 neuron/ngày](https://developers.cloudflare.com/workers-ai/platform/pricing/) | khoảng 1.300 | Bật từ bản đầu |
+| 2 | Groq `gpt-oss-20b` | [1.000 request, 200.000 token/ngày](https://console.groq.com/docs/rate-limits) | khoảng 400 | Thêm khi cần |
+| 3 | Gemini Flash-Lite | [khoảng 500 request/ngày](https://www.scriptbyai.com/gemini-api-free-tier-limits/) | khoảng 500 | Tắt mặc định |
+| 4 | Từ điển | Không dùng AI | Theo hạn mức Cloudflare | Luôn bật |
+
+Ước tính giả định 500 token mỗi lượt. Hạn mức của Groq và Gemini cần xem lại trong tài khoản thật. Gemini tắt mặc định vì ở gói free, [nội dung gửi lên được dùng để cải thiện sản phẩm](https://aistudio.google.com/docs/pricing).
+
+- Gặp lỗi 429 thì đánh dấu nhà cung cấp đã hết đến giờ reset và bỏ qua.
+- Cả chuỗi dùng chung giới hạn 5 giây.
+- API key để trong secret của Workers.
+- Dưới 10 người dùng cần tối đa khoảng 500 lượt/ngày, nên riêng Workers AI đã đủ.
+
+### Đồng bộ offline
+
+Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đẩy lên theo lô tối đa 20 mục. Xung đột thẻ: bản có `updated_at` mới hơn thắng. Mốc pull dùng `seq` của server, không dùng giờ máy client. `review_logs` chỉ thêm, không sửa.
+
+### Bảo mật
+
+- Mọi truy vấn lọc theo `user_id` lấy từ phiên đăng nhập.
+- Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng văn bản.
+- Giới hạn tần suất theo người dùng; đăng ký giới hạn theo danh sách email.
+- File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
+
+## Kế hoạch
+
+Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời lượng tính cho một người làm ngoài giờ và chỉ là ước lượng.
+
+| Giai đoạn | Nội dung | Xong khi | Ước lượng |
+| --- | --- | --- | --- |
+| 0. Thử nghiệm | So 2–3 model AI trên 50 câu thật; so hai nguồn từ điển và nạp thử vào D1 | Chọn được model, đo được neuron mỗi lượt, biết độ phủ từ điển | 3–4 ngày |
+| 1. Lõi | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ một trang bất kỳ | 2 tuần |
+| 2. Ôn tập | Web Flutter với `drift` và đồng bộ: danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web | 2 tuần |
+| 3. Android | App Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng | 2 tuần |
+| 4. Bổ sung | Gõ lại từ, trắc nghiệm, nhập/xuất | Đạt FR-10, FR-11, FR-15 | 1–2 tuần |
+| 5. Mời người dùng | Giới hạn lượt, quyền riêng tư, xoá tài khoản, phát hành | Một người khác cài và dùng được | 1 tuần |
+
+### Đã chốt thêm
+
+- Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức ước tính khoảng 1.300.
+- Chỉ hỗ trợ Chrome và Edge.
+- Manifest của extension có trường `key` để ID cố định khi load unpacked, cần cho đăng nhập Google.
+- Dùng địa chỉ miễn phí của Cloudflare, không mua tên miền.
