@@ -48,6 +48,13 @@ describe('buildUndo', () => {
   });
 });
 
+test('cleanUrl cắt URL quá dài (API từ chối trên 2048 ký tự) mà không vứt URL ngắn', () => {
+  const long = 'https://a.test/p?token=' + 'x'.repeat(3000);
+  expect(cleanUrl(long)).toBe('https://a.test/p');
+  expect(cleanUrl('https://a.test/' + 'y'.repeat(3000)).length).toBeLessThanOrEqual(2048);
+  expect(cleanUrl('https://a.test/p?x=1')).toBe('https://a.test/p?x=1');
+});
+
 test('cleanUrl', () => {
   expect(cleanUrl('https://a.test/p?x=1#frag')).toBe('https://a.test/p?x=1');
   expect(cleanUrl('http://a.test/')).toBe('http://a.test/');

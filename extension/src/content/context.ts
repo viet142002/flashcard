@@ -6,6 +6,13 @@ const asElement = (n: Node | null): Element | null => (n instanceof Element ? n 
 
 export interface Picked { pick: PickedText; range: Range }
 
+// document.activeElement stops at a web component's host; follow open shadow roots down to the real focused element.
+function deepActiveElement(doc: Document): Element | null {
+  let el = doc.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+}
+
 // The current page selection as something the trigger understands, or null when it must be ignored.
 export function readSelection(doc: Document, settings: Settings, ownHost: Node | null): Picked | null {
   const sel = doc.getSelection();
@@ -15,7 +22,7 @@ export function readSelection(doc: Document, settings: Settings, ownHost: Node |
   const range = sel.getRangeAt(0);
   if (ownHost && (ownHost.contains(sel.anchorNode) || sel.anchorNode === ownHost)) return null;
   if (shouldIgnoreTarget(asElement(range.commonAncestorContainer), doc.location.hostname, settings)) return null;
-  if (shouldIgnoreTarget(doc.activeElement, doc.location.hostname, settings)) return null;
+  if (shouldIgnoreTarget(deepActiveElement(doc), doc.location.hostname, settings)) return null;
   const rects = range.getClientRects();
   const last = rects[rects.length - 1] ?? range.getBoundingClientRect();
   return { pick: { text, words: countWords(text), rect: { left: last.left, top: last.top, right: last.right, bottom: last.bottom } }, range };

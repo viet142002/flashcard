@@ -97,6 +97,7 @@ describe('nghĩa AI đến sau', () => {
     const p = setup(); ready(p);
     click('[data-role=add]');
     type(q('[data-role=edit-input]'), 'bờ của tôi');
+    (q('[data-role=edit-input]') as HTMLInputElement).blur(); // user moved on; typing in it is covered by the focus test below
     p.setAi(ai());
     expect(rowTexts().at(-1)).toBe('bờ của tôi');
     expect(checked().at(-1)).toBe(true);
@@ -218,7 +219,7 @@ describe('lưu', () => {
 });
 
 describe('bàn phím, đóng, an toàn', () => {
-  const key = (k: string, target: EventTarget = host) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+  const key = (k: string, target: EventTarget = q('[data-role=box]')) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
   test('Enter trong popup lưu một lần dù bấm thêm nút', async () => {
     const p = setup(); ready(p);
     key('Enter'); click('[data-role=save]');
@@ -284,5 +285,86 @@ describe('vị trí', () => {
     setup({ anchor: { left: 1000, top: 700, right: 1020, bottom: 720 } });
     expect(parseFloat(host.style.left)).toBeLessThanOrEqual(1024 - 360);
     expect(host.style.bottom).not.toBe('');
+  });
+});
+
+describe('sửa sau review', () => {
+  const key = (k: string, target: EventTarget) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+
+  test('đăng nhập lại sau khi lưu bị 401: giữ nguyên lựa chọn, hết báo cần đăng nhập, lưu lại được cùng id thẻ', async () => {
+    const p = setup(); ready(p);
+    (qa('[data-role=meaning] input[type=checkbox]')[1] as HTMLInputElement).click();
+    click('[data-role=add]');
+    type(q('[data-role=edit-input]'), 'nghĩa riêng');
+    saveReply = { ok: false, error: 'auth' };
+    click('[data-role=save]');
+    await tick();
+    expect(q('[data-role=signin]')).toBeTruthy();
+    const before = checked();
+    p.setSession({ signedIn: true, decks: DECKS, defaultDeckId: null });
+    p.setLookup(lookup());
+    expect(checked()).toEqual(before);
+    expect(rowTexts()).toContain('nghĩa riêng');
+    expect(q('[data-role=signin]')).toBeNull();
+    saveReply = { ok: true, data: {} };
+    click('[data-role=save]');
+    await tick();
+    expect(saves).toHaveLength(2);
+    expect((saves[1][0].row as { id: string }).id).toBe(saves[0][0].row.id);
+    expect((saves[1][0].row as { meaning_vi: string }).meaning_vi).toBe('["Bờ sông.","Ngân hàng.","nghĩa riêng"]');
+  });
+
+  test('AI đến khi đang lưu: không đổi lựa chọn; hàng bị khoá khi không còn sửa được', async () => {
+    let finish!: (r: Reply<unknown>) => void;
+    const p = setup({ onSave: (c) => { saves.push(c); return new Promise((r) => { finish = r; }); } });
+    ready(p);
+    click('[data-role=save]');
+    p.setAi(ai());
+    expect(checked()).toEqual([true, false, false]);
+    expect(qa('[data-role=meaning] input[type=checkbox]').every((c) => (c as HTMLInputElement).disabled)).toBe(true);
+    expect((qa('[data-role=edit]')[0] as HTMLButtonElement).disabled).toBe(true);
+    finish({ ok: true, data: {} });
+    await tick();
+    expect((saves[0][0].row as { meaning_vi: string }).meaning_vi).toBe('["Bờ sông."]');
+    expect(root.textContent).toContain('Đã lưu');
+    expect(qa('[data-role=meaning] input[type=checkbox]').every((c) => (c as HTMLInputElement).disabled)).toBe(true);
+  });
+
+  test('phím gõ trong popup không lọt ra trang; Esc trong popup vẫn đóng', () => {
+    const p = setup(); ready(p);
+    const leaked: string[] = [];
+    const spy = (e: Event) => leaked.push(e.type);
+    window.addEventListener('keydown', spy); window.addEventListener('keyup', spy); window.addEventListener('keypress', spy);
+    for (const type of ['keydown', 'keyup', 'keypress']) q('[data-role=tag]').dispatchEvent(new KeyboardEvent(type, { key: 's', bubbles: true, composed: true }));
+    expect(leaked).toEqual([]);
+    key('Escape', q('[data-role=tag]'));
+    expect(spies.onClose).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', spy); window.removeEventListener('keyup', spy); window.removeEventListener('keypress', spy);
+  });
+
+  test('Enter trên nút trong popup không lưu và không bị chặn; Enter trên khung vẫn lưu', async () => {
+    const p = setup(); ready(p);
+    const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true });
+    q('[data-role=close]').dispatchEvent(ev);
+    await tick();
+    expect(saves).toHaveLength(0);
+    expect(ev.defaultPrevented).toBe(false);
+    key('Enter', q('[data-role=tag]'));
+    await tick();
+    expect(saves).toHaveLength(1);
+  });
+
+  test('AI đến khi đang gõ nghĩa: ô gõ vẫn mở, giữ chữ, tiêu điểm và vị trí con trỏ', () => {
+    const p = setup(); ready(p);
+    click('[data-role=add]');
+    const input = q('[data-role=edit-input]') as HTMLInputElement;
+    type(input, 'abcdef');
+    input.setSelectionRange(3, 3);
+    p.setAi(ai());
+    const after = q('[data-role=edit-input]') as HTMLInputElement;
+    expect(after).toBeTruthy();
+    expect(after.value).toBe('abcdef');
+    expect(root.activeElement).toBe(after);
+    expect(after.selectionStart).toBe(3);
   });
 });

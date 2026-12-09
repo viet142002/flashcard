@@ -30,12 +30,15 @@ export function buildUndo(i: SaveInput, now: number): SyncItem[] {
   return [{ table: 'cards', row: cardRow(i, { updated_at: at, deleted_at: at }) }];
 }
 
+const MAX_URL = 2048;
+
 export function cleanUrl(href: string): string {
   try {
     const u = new URL(href);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
     u.hash = '';
-    return u.toString();
+    if (u.toString().length > MAX_URL) u.search = ''; // the API refuses longer values; a query string is the usual culprit
+    return u.toString().slice(0, MAX_URL);
   } catch {
     return '';
   }

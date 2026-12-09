@@ -78,6 +78,8 @@ export function openPopup(o: PopupOptions): Popup {
   let saveError: ApiError | null = null;
   let savedInput: SaveInput | null = null;
   let focusItem: Item | null = null;
+  const inputItem = new WeakMap<Element, Item>();
+  const editable = () => phase === 'edit' || phase === 'saveError';
   let focused = false;
 
   const place = placePopup(o.anchor, { width: window.innerWidth, height: window.innerHeight });
@@ -94,7 +96,10 @@ export function openPopup(o: PopupOptions): Popup {
   }
 
   function applyAi(r: AiResult) {
-    aiResult = r; aiState = 'done';
+    if (aiResult) return; // already applied (sign-in re-runs the lookup)
+    aiState = 'done';
+    if (!editable()) return; // the card is being or has been saved: the screen must keep matching what was saved
+    aiResult = r;
     const item: Item = { text: r.meaning_vi, from: 'ai', checked: false, editing: false };
     if (!touched) {
       // Nothing chosen by the user yet: the AI meaning replaces the dictionary sense it picked and becomes the selection.
@@ -136,14 +141,18 @@ export function openPopup(o: PopupOptions): Popup {
     o.host.remove();
     o.onClose();
   }
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') close();
-    else if (e.key === 'Enter' && !e.isComposing && insidePopup(e)) { e.preventDefault(); void save(); } // Enter typed elsewhere on the page is the page's business
-  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const insidePopup = (e: Event) => e.target === o.host || !!e.composedPath?.().includes(o.host);
   const onOutside = (e: MouseEvent) => { if (!insidePopup(e)) close(); };
   document.addEventListener('keydown', onKey, true);
   document.addEventListener('mousedown', onOutside, true);
+  root.addEventListener('keydown', (ev) => {
+    const e = ev as KeyboardEvent;
+    // Enter on a button must stay that button's own action; Enter elsewhere in the popup saves.
+    if (e.key === 'Enter' && !e.isComposing && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); void save(); }
+    e.stopPropagation(); // typing here must not trigger the host page's keyboard shortcuts
+  });
+  for (const type of ['keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
 
   function statusView(): { text: string; buttons: HTMLElement[] } {
     const btn = (role: string, label: string, on: () => void, primary = false) => {
@@ -152,7 +161,7 @@ export function openPopup(o: PopupOptions): Popup {
       return b;
     };
     const signIn = () => ({ text: 'Cần đăng nhập để tra và lưu từ.', buttons: [btn('signin', 'Đăng nhập bằng Google', () => o.onSignIn(), true)] });
-    const retry = () => btn('retry', 'Thử lại', () => { lookup = 'loading'; aiState = 'pending'; phase = 'edit'; render(); o.onRetry(); });
+    const retry = () => btn('retry', 'Thử lại', () => { lookup = 'loading'; aiState = 'pending'; aiResult = null; phase = 'edit'; render(); o.onRetry(); });
     if (phase === 'saving') return { text: 'Đang lưu…', buttons: [] };
     if (phase === 'saved') return { text: `Đã lưu vào ${selectedDeck()?.name ?? ''}`, buttons: [btn('undo', 'Hoàn tác', () => void undo())] };
     if (phase === 'undone') return { text: 'Đã hoàn tác.', buttons: [] };
@@ -180,22 +189,29 @@ export function openPopup(o: PopupOptions): Popup {
     return box;
   }
 
+  // Moving on to another row closes the one being typed in (a click would blur it in a real browser).
+  const finishEdits = () => items.forEach((i) => { if (i.editing && i.text.trim()) i.editing = false; });
+
   function rowView(item: Item, index: number): HTMLElement {
     const row = h('div', { class: 'row', 'data-role': 'meaning', 'data-index': String(index) });
     const cb = h('input', { type: 'checkbox' });
     cb.checked = item.checked;
+    cb.disabled = !editable();
     cb.addEventListener('change', () => { item.checked = cb.checked; touched = true; refreshSave(); });
     row.append(cb);
     if (item.editing) {
       const input = h('input', { type: 'text', 'data-role': 'edit-input' });
       input.value = item.text;
+      input.disabled = !editable();
+      inputItem.set(input, item);
       input.addEventListener('input', () => { item.text = input.value; item.from = 'manual'; touched = true; refreshSave(); });
       row.append(input);
     } else {
       row.append(h('span', { class: 'text', 'data-role': 'text' }, item.text));
       if (item.from === 'ai') row.append(h('span', { class: 'badge' }, 'AI'));
       const edit = h('button', { 'data-role': 'edit', title: 'Sửa nghĩa' }, '✎');
-      edit.addEventListener('click', () => { item.editing = true; touched = true; focusItem = item; render(); });
+      edit.disabled = !editable();
+      edit.addEventListener('click', () => { finishEdits(); item.editing = true; touched = true; focusItem = item; render(); });
       row.append(edit);
     }
     return row;
@@ -207,7 +223,9 @@ export function openPopup(o: PopupOptions): Popup {
   function render() {
     if (closed) return;
     // Finished edits turn back into plain rows; an empty manual row stays open so the user can type.
-    items.forEach((i) => { if (i.editing && i.text.trim() && i !== focusItem) i.editing = false; });
+    const typing = root.activeElement ? inputItem.get(root.activeElement) ?? null : null;
+    const caret = typing ? [(root.activeElement as HTMLInputElement).selectionStart, (root.activeElement as HTMLInputElement).selectionEnd] : null;
+    items.forEach((i) => { if (i.editing && i.text.trim() && i !== focusItem && i !== typing) i.editing = false; });
     const d = data();
     const status = statusView();
     const statusEl = h('div', { class: 'status', 'data-role': 'status' }, status.text, ...status.buttons);
@@ -226,12 +244,12 @@ export function openPopup(o: PopupOptions): Popup {
 
     const box = h('div', { class: 'box', 'data-role': 'box', style: `width: ${WIDTH}px` }, head, sentenceView(), statusEl);
 
-    const canEdit = !!d && phase !== 'saving' && phase !== 'saved' && phase !== 'undone';
+    const canEdit = !!d && editable();
     if (d) {
       const list = h('div', { class: 'list' }, ...items.map(rowView));
       if (canEdit) {
         const add = h('button', { 'data-role': 'add' }, '+ Tự gõ nghĩa');
-        add.addEventListener('click', () => { const fresh: Item = { text: '', from: 'manual', checked: true, editing: true }; items.push(fresh); touched = true; focusItem = fresh; render(); });
+        add.addEventListener('click', () => { finishEdits(); const fresh: Item = { text: '', from: 'manual', checked: true, editing: true }; items.push(fresh); touched = true; focusItem = fresh; render(); });
         list.append(add);
       }
       box.append(list);
@@ -259,8 +277,11 @@ export function openPopup(o: PopupOptions): Popup {
     const hadFocus = !focused || root.activeElement !== null;
     root.replaceChildren(h('style', {}, CSS), box);
     if (hadFocus) { focused = true; box.focus({ preventScroll: true }); } // a redraw must not drop focus out of the popup
-    if (focusItem) {
-      (root.querySelector(`[data-index="${items.indexOf(focusItem)}"] [data-role=edit-input]`) as HTMLInputElement | null)?.focus();
+    const refocus = focusItem ?? typing;
+    if (refocus) {
+      const input = root.querySelector(`[data-index="${items.indexOf(refocus)}"] [data-role=edit-input]`) as HTMLInputElement | null;
+      input?.focus();
+      if (input && !focusItem && caret?.[0] != null && caret[1] != null) input.setSelectionRange(caret[0], caret[1]);
       focusItem = null;
     }
   }
@@ -271,12 +292,16 @@ export function openPopup(o: PopupOptions): Popup {
     close,
     setSession(s) {
       if (closed) return;
-      session = s; pickDeck(); render();
+      session = s; pickDeck();
+      if (s.signedIn && phase === 'saveError' && saveError === 'auth') phase = 'edit';
+      render();
     },
     setLookup(r) {
       if (closed) return;
       if (!r.ok) { lookup = { error: r.error }; render(); return; }
+      const again = data() !== null; // a re-run after signing in must not throw away the user's choices
       lookup = { data: r.data };
+      if (again) { if (r.data.ai) applyAi(r.data.ai); render(); return; }
       const list = flat();
       items = list.map((text, i) => ({ text, from: 'dict', checked: i === 0, editing: false, flatIndex: i }));
       if (!r.data.found || !list.length) { items = [{ text: '', from: 'manual', checked: true, editing: true }]; focusItem = items[0]; }

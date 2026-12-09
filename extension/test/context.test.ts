@@ -34,3 +34,18 @@ test('vùng chọn rỗng hoặc chỉ khoảng trắng → null', () => {
   document.getSelection()!.removeAllRanges();
   expect(readSelection(document, DEFAULT_SETTINGS, null)).toBeNull();
 });
+
+test('ô nhập nằm trong shadow DOM của web component cũng bị bỏ qua', () => {
+  document.body.innerHTML = '<p id="a">The bank here</p><div id="wc"></div>';
+  const shadow = document.getElementById('wc')!.attachShadow({ mode: 'open' });
+  const ta = document.createElement('textarea');
+  shadow.append(ta);
+  ta.focus();
+  const node = document.querySelector('#a')!.firstChild!;
+  const range = document.createRange();
+  range.setStart(node, 4); range.setEnd(node, 8);
+  const sel = document.getSelection()!;
+  sel.removeAllRanges(); sel.addRange(range);
+  expect(document.activeElement?.id).toBe('wc');
+  expect(readSelection(document, DEFAULT_SETTINGS, null)).toBeNull();
+});
