@@ -5,13 +5,22 @@ export const buildMessages = (word, sentence, meanings) => [
   { role: 'user', content: JSON.stringify({ word, sentence, meanings }) },
 ];
 
-export function parseReply(text, meaningCount) {
-  let reply;
-  try {
-    reply = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  } catch {
-    return null;
+// First object with an "index" key; the text around it may contain braces of its own.
+function findReply(text) {
+  for (let start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
+    for (let end = text.lastIndexOf('}'); end > start; end = text.lastIndexOf('}', end - 1)) {
+      try {
+        const value = JSON.parse(text.slice(start, end + 1));
+        if ('index' in value) return value;
+      } catch {}
+    }
   }
+  return null;
+}
+
+export function parseReply(text, meaningCount) {
+  const reply = findReply(text.replace(/<think>[\s\S]*?<\/think>/g, ''));
+  if (!reply) return null;
   const { index, meaning_vi, note = '' } = reply;
   const inRange = Number.isInteger(index) && index >= -1 && index < meaningCount;
   return inRange && typeof meaning_vi === 'string' && meaning_vi.trim() ? { index, meaning_vi, note } : null;
@@ -25,7 +34,7 @@ export async function callModel(model, messages, { fetch = globalThis.fetch, acc
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, max_tokens: 1024 }),
       signal: abort.signal,
     });
     if (!res.ok) return { error: `http ${res.status}` };

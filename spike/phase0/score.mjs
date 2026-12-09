@@ -5,7 +5,7 @@ import { parseCsv } from './csv.mjs';
 export function summarize(rows) {
   const out = {};
   for (const [model, group] of Object.entries(Object.groupBy(rows, (r) => r.model))) {
-    const times = group.map((r) => r.ms).sort((a, b) => a - b);
+    const times = group.map((r) => r.ms).filter(Number.isFinite).sort((a, b) => a - b);
     out[model] = {
       total: group.length,
       valid: group.filter((r) => r.valid).length,
@@ -18,7 +18,7 @@ export function summarize(rows) {
 
 if (isMain(import.meta.url)) {
   const rows = parseCsv(fs.readFileSync(process.argv[2] ?? 'data/review.csv', 'utf8'))
-    .map((r) => ({ ...r, ok: r.ok.trim(), ms: Number(r.ms), valid: r.valid.toLowerCase() === 'true' }));
+    .map((r) => ({ ...r, ok: r.ok.trim(), ms: r.ms === '' ? null : Number(r.ms), valid: r.valid.toLowerCase() === 'true' }));
   const unmarked = rows.filter((r) => r.valid && !['0', '1'].includes(r.ok)).length;
   if (unmarked) console.warn(`Còn ${unmarked} dòng hợp lệ chưa chấm cột ok.`);
   console.table(summarize(rows));
