@@ -1,10 +1,20 @@
 {
-  "name": "flashcard-api",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
-  "d1_databases": [
-    { "binding": "DB", "database_name": "flashcard", "database_id": "", "migrations_dir": "migrations" }
-  ],
-  "ai": { "binding": "AI" },
-  "vars": { "GOOGLE_CLIENT_IDS": "", "ALLOWED_ORIGINS": "" }
+	"name": "flashcard-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "flashcard",
+			"database_id": "8722bcfd-c63e-44aa-91fb-63f19cc882b3",
+			"migrations_dir": "migrations"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"vars": {
+		"GOOGLE_CLIENT_IDS": "1047549713389-g7bdo9nr0ur9m1h3sjba1l0t5bfuf0q2.apps.googleusercontent.com",
+		"ALLOWED_ORIGINS": ""
+	}
 }
