@@ -127,8 +127,8 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `users` | id, google\_sub, email, created\_at |
 | `decks` | id, user\_id, name, updated\_at, deleted\_at, seq |
 | `cards` | id, user\_id, deck\_id, word, lemma, meaning\_vi (mảng JSON, nghĩa đầu là nghĩa chính), ipa, example, source\_sentence, source\_url, tags, meaning\_source, updated\_at, deleted\_at, seq |
-| `review_states` | card\_id, state, due\_at, last\_review\_at, stability, difficulty, reps, lapses, updated\_at, seq |
-| `review_logs` | id, card\_id, rating, mode, reviewed\_at, seq |
+| `review_states` | card\_id, user\_id (server chép từ chủ thẻ), state, due\_at, last\_review\_at, stability, difficulty, reps, lapses, updated\_at, seq |
+| `review_logs` | id, card\_id, user\_id (server chép từ chủ thẻ), rating, mode, reviewed\_at, seq |
 | `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
 | `ai_cache` | key (từ + hash câu), result\_json, created\_at |
 | `ai_usage` | user\_id, day, count |
