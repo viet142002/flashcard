@@ -125,7 +125,7 @@ Lệnh thật, chạy trong thư mục của từng phần. Phần chưa dựng 
 | Phần | Lệnh dự kiến |
 | --- | --- |
 | `api/` | `npm run typecheck`, `npm test` |
-| `extension/` (dự kiến) | `npm run typecheck`, `npm test`, `npm run build` |
+| `extension/` | `npm run typecheck`, `npm test`, `npm run build` (build cần `config.json` và `key.pub`) |
 | `app/` | `flutter analyze`, `flutter test` |
 
 Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn 50 lượt và 20 thẻ mới, lọc ô CSV.
