@@ -26,7 +26,8 @@ Không thêm dịch vụ nào yêu cầu thẻ thanh toán.
 | --- | --- | --- |
 | API | Cloudflare Workers, TypeScript, Hono, D1 | `api/` |
 | Extension | TypeScript, Manifest V3, popup trong Shadow DOM | `extension/` |
-| Web + Android | Một codebase Flutter, `drift` | `app/` |
+| Web | React, TypeScript, Vite, IndexedDB (Dexie), `ts-fsrs` | `web/` |
+| Android | Flutter, `drift` (giai đoạn 3, chưa làm) | `app/` |
 | Lịch ôn | FSRS, tính ở client | |
 | Phát âm | Web Speech API; `flutter_tts` trên Android | |
 | Nhắc ôn | `flutter_local_notifications` | |
@@ -98,7 +99,7 @@ Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đ�
 | --- | --- | --- |
 | 0 | So 2–3 model AI trên 50 câu thật; đo độ phủ từ điển skypediacode, nạp thử D1 | Chọn được model, đo neuron mỗi lượt, biết độ phủ và giấy phép từ điển |
 | 1 | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ trang bất kỳ |
-| 2 | Web (`drift`, đồng bộ): danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web |
+| 2 | Web React (IndexedDB, đồng bộ): danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web |
 | 3 | Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng |
 | 4 | Gõ lại từ, trắc nghiệm, nhập/xuất | Đạt FR-10, FR-11, FR-15 |
 | 5 | Giới hạn lượt, quyền riêng tư, xoá tài khoản, phát hành | Một người khác cài và dùng được |
@@ -126,7 +127,8 @@ Lệnh thật, chạy trong thư mục của từng phần. Phần chưa dựng 
 | --- | --- |
 | `api/` | `npm run typecheck`, `npm test` |
 | `extension/` | `npm run typecheck`, `npm test`, `npm run build` (build cần `config.json` và `key.pub`) |
-| `app/` | `flutter analyze`, `flutter test` |
+| `web/` | `npm run typecheck`, `npm test`, `npm run build` |
+| `app/` (giai đoạn 3) | `flutter analyze`, `flutter test` |
 
 Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn 50 lượt và 20 thẻ mới, lọc ô CSV.
 

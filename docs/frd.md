@@ -10,7 +10,7 @@ Xây một bộ ba gồm extension, web và app Android để lưu từ khi đan
 | --- | --- |
 | Nghĩa của từ | AI dịch theo câu; hết hạn mức thì dùng từ điển Anh–Việt nhiều nghĩa; luôn cho sửa hoặc tự gõ |
 | Nền tảng | Extension cho Chrome và Edge, web, app Android |
-| Công nghệ | Flutter cho web và Android; Cloudflare cho backend |
+| Công nghệ | React cho web, Flutter cho Android; Cloudflare cho backend |
 | Kiểu ôn | Lật thẻ với lặp ngắt quãng, gõ lại từ, trắc nghiệm, nghe phát âm |
 | Dữ liệu thẻ | Từ, nghĩa, phiên âm, ví dụ, câu gốc, link trang, bộ thẻ, tag |
 | Bản đầu cần có | Ôn offline, nhắc ôn hằng ngày, nhập/xuất CSV và Anki, người được mời đăng ký được (nội bộ, dưới 10 người) |
@@ -149,12 +149,13 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 
 ## Kỹ thuật
 
-Một codebase Flutter phục vụ web và Android; extension viết riêng bằng TypeScript.
+Web viết bằng React và TypeScript, app Android viết bằng Flutter, extension viết riêng bằng TypeScript. Ba client dùng chung một API và cùng giao thức đồng bộ.
 
 | Phần | Lựa chọn đề xuất |
 | --- | --- |
 | Extension | TypeScript, Manifest V3, popup trong Shadow DOM để không vỡ CSS trang |
-| Web và app | Flutter, `drift` (SQLite), host web dưới dạng file tĩnh trên Cloudflare |
+| Web | React, TypeScript, Vite; kho cục bộ IndexedDB (Dexie); thư viện `ts-fsrs`; host dạng file tĩnh trên Cloudflare |
+| App Android | Flutter, `drift` (SQLite); FSRS bằng gói Dart (làm ở giai đoạn 3) |
 | API | Workers với TypeScript và Hono |
 | Đăng nhập | Google Sign-In; Worker xác minh ID token. Không tự lưu mật khẩu vì gói free giới hạn CPU rất thấp |
 | Lịch ôn | Thuật toán FSRS, tính ở client |
@@ -225,7 +226,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 | --- | --- | --- | --- |
 | 0. Thử nghiệm | So 2–3 model AI trên 50 câu thật; đo độ phủ từ điển và nạp thử vào D1 | Chọn được model, đo được neuron mỗi lượt, biết độ phủ từ điển | 3–4 ngày |
 | 1. Lõi | API (gồm sync push/pull), đăng nhập, tra từ, extension lưu thẻ | Lưu được thẻ từ một trang bất kỳ | 2 tuần |
-| 2. Ôn tập | Web Flutter với `drift` và đồng bộ: danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web | 2 tuần |
+| 2. Ôn tập (web) | Web React với IndexedDB và đồng bộ: danh sách thẻ, lật thẻ, FSRS, phát âm | Ôn hằng ngày được trên web | 2 tuần |
 | 3. Android | App Android, offline, nhắc ôn | Ôn khi tắt mạng rồi đồng bộ đúng | 2 tuần |
 | 4. Bổ sung | Gõ lại từ, trắc nghiệm, nhập/xuất | Đạt FR-10, FR-11, FR-15 | 1–2 tuần |
 | 5. Mời người dùng | Giới hạn lượt, quyền riêng tư, xoá tài khoản, phát hành | Một người khác cài và dùng được | 1 tuần |
