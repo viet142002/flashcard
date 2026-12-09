@@ -27,7 +27,7 @@ export async function evaluate({ sentences, meanings, models, call, onRow }) {
 
 if (isMain(import.meta.url)) {
   const [entriesFile, ...chosen] = process.argv.slice(2);
-  const models = chosen.length ? chosen : ['@cf/google/gemma-4-26b-a4b-it', '@cf/qwen/qwen3-30b-a3b-fp8'];
+  const models = chosen.length ? chosen : ['@cf/google/gemma-4-26b-a4b-it', '@cf/aisingapore/gemma-sea-lion-v4-27b-it'];
   const { CF_ACCOUNT_ID: accountId, CF_API_TOKEN: token } = process.env;
   if (!entriesFile || !accountId || !token) throw new Error('Cần file entries và CF_ACCOUNT_ID, CF_API_TOKEN trong .env');
 

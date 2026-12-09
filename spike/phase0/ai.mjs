@@ -34,7 +34,7 @@ export async function callModel(model, messages, { fetch = globalThis.fetch, acc
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, max_tokens: 1024 }),
+      body: JSON.stringify({ messages, max_tokens: 1024, chat_template_kwargs: { enable_thinking: false } }),
       signal: abort.signal,
     });
     if (!res.ok) return { error: `http ${res.status}` };

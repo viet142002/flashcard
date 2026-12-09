@@ -47,3 +47,10 @@ test('p95 bỏ qua dòng không có ms', () => {
   const row = (ms) => ({ model: 'a', ok: '', ms, valid: false });
   assert.equal(summarize([row(100), row(null)]).a.p95ms, 100);
 });
+
+test('tắt suy luận để kịp 5 giây và đỡ tốn neuron', async () => {
+  let body;
+  const fetch = async (_url, init) => { body = JSON.parse(init.body); return new Response('{"result":{}}'); };
+  await callModel('m', [], { fetch, accountId: 'a', token: 't' });
+  assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
+});
