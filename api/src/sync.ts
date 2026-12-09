@@ -101,11 +101,10 @@ export const pushHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const statements: D1PreparedStatement[] = [db.prepare('UPDATE users SET seq = seq + 1 WHERE id = ?').bind(userId)];
   for (const { table, row } of items) {
     const cols = Object.keys(row);
-    const scoped = table === 'decks' || table === 'cards';
-    const names = [...cols, ...(scoped ? ['user_id'] : []), ...(table === 'decks' ? ['is_default'] : []), 'seq'];
-    const values = [...cols.map((k) => row[k]), ...(scoped ? [userId] : []), ...(table === 'decks' ? [0] : [])];
+    const names = [...cols, 'user_id', ...(table === 'decks' ? ['is_default'] : []), 'seq'];
+    const values = [...cols.map((k) => row[k]), userId, ...(table === 'decks' ? [0] : [])];
     const insert = `INSERT ${table === 'review_logs' ? 'OR IGNORE ' : ''}INTO ${table} (${names.join(', ')}) VALUES (${[...values.map(() => '?'), seqOf].join(', ')})`;
-    const update = table === 'review_logs' ? '' : ` ON CONFLICT (${PK[table]}) DO UPDATE SET ${cols.filter((k) => k !== PK[table]).concat('seq').map((k) => `${k} = excluded.${k}`).join(', ')} WHERE excluded.updated_at > ${table}.updated_at${scoped ? ` AND ${table}.user_id = excluded.user_id` : ''}`;
+    const update = table === 'review_logs' ? '' : ` ON CONFLICT (${PK[table]}) DO UPDATE SET ${cols.filter((k) => k !== PK[table]).concat('seq').map((k) => `${k} = excluded.${k}`).join(', ')} WHERE excluded.updated_at > ${table}.updated_at AND ${table}.user_id = excluded.user_id`;
     statements.push(db.prepare(insert + update).bind(...values, userId));
   }
   statements.push(db.prepare('SELECT seq FROM users WHERE id = ?').bind(userId));
@@ -115,11 +114,11 @@ export const pushHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   return c.json({ seq: results.at(-1)!.results[0].seq, applied, ignored: items.length - applied });
 };
 
-const PULL_SQL: Record<SyncTable, string> = {
+export const PULL_SQL: Record<SyncTable, string> = {
   decks: 'SELECT id, name, is_default, updated_at, deleted_at, seq FROM decks WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
   cards: 'SELECT id, deck_id, word, lemma, meaning_vi, ipa, example, source_sentence, source_url, tags, meaning_source, updated_at, deleted_at, seq FROM cards WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
-  review_states: 'SELECT s.* FROM review_states s JOIN cards c ON c.id = s.card_id WHERE c.user_id = ? AND s.seq > ? ORDER BY s.seq LIMIT ?',
-  review_logs: 'SELECT l.* FROM review_logs l JOIN cards c ON c.id = l.card_id WHERE c.user_id = ? AND l.seq > ? ORDER BY l.seq LIMIT ?',
+  review_states: 'SELECT card_id, state, due_at, last_review_at, stability, difficulty, reps, lapses, updated_at, seq FROM review_states WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
+  review_logs: 'SELECT id, card_id, rating, mode, reviewed_at, seq FROM review_logs WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
 };
 
 export const pullHandler = (): MiddlewareHandler<AppEnv> => async (c) => {

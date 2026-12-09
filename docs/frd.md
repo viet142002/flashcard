@@ -208,7 +208,7 @@ FR-17: hết hạn mức của một nhà cung cấp thì hệ thống tự th�
 
 ### Đồng bộ offline
 
-Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đẩy lên theo lô tối đa 20 mục. Xung đột thẻ: bản có `updated_at` mới hơn thắng. Mốc pull dùng `seq` của server, không dùng giờ máy client. `review_logs` chỉ thêm, không sửa.
+Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đẩy lên theo lô tối đa 20 mục. Xung đột thẻ: bản có `updated_at` mới hơn thắng. Mốc pull dùng `seq` của server, không dùng giờ máy client. Client phải gửi nguyên cả dòng mỗi lần push; trường bỏ trống bị ghi đè bằng giá trị rỗng. Client phải gửi nguyên cả dòng mỗi lần push; trường bỏ trống bị ghi đè bằng giá trị rỗng. `review_logs` chỉ thêm, không sửa.
 
 ### Bảo mật
 

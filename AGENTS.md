@@ -39,7 +39,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 
 ### Bảo mật và riêng tư
 - `user_id` chỉ lấy từ phiên đăng nhập, không bao giờ từ body hay query. Mọi truy vấn dữ liệu người dùng lọc theo nó.
-- `review_states` và `review_logs` không có `user_id`: phải kiểm tra quyền sở hữu qua `cards`.
+- `review_states` và `review_logs` có `user_id` do server chép từ chủ thẻ khi nhận push (không lấy từ client), để pull và đếm dùng index. Vẫn phải kiểm tra thẻ thuộc người dùng trước khi ghi.
 - Khoá bí mật chỉ nằm trong secret của Workers. Không có trong extension, app, repo, log.
 - Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
 - Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.

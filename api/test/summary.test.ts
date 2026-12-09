@@ -15,7 +15,7 @@ const summary = async (user = 'u-a') => {
 const addCard = (n: number, user: string, updatedAt: number, deleted: number | null = null, dueAt: number | null = NOW - 1) => [
   env.DB.prepare('INSERT INTO cards (id, user_id, deck_id, word, lemma, meaning_vi, updated_at, deleted_at, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)')
     .bind(id(n), user, id(1), `w${n}`, `w${n}`, '["m"]', updatedAt, deleted),
-  ...(dueAt === null ? [] : [env.DB.prepare('INSERT INTO review_states (card_id, due_at, updated_at, seq) VALUES (?, ?, 1, 1)').bind(id(n), dueAt)]),
+  ...(dueAt === null ? [] : [env.DB.prepare('INSERT INTO review_states (card_id, user_id, due_at, updated_at, seq) VALUES (?, ?, ?, 1, 1)').bind(id(n), user, dueAt)]),
 ];
 
 beforeEach(async () => {

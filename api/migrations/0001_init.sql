@@ -37,8 +37,10 @@ CREATE TABLE cards (
 CREATE INDEX cards_user_seq ON cards (user_id, seq);
 CREATE INDEX cards_user_lemma ON cards (user_id, lemma);
 
+-- user_id is copied from the card owner by the server at push time, so pulls and counts can use an index per user.
 CREATE TABLE review_states (
   card_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
   state INTEGER NOT NULL DEFAULT 0,
   due_at INTEGER NOT NULL,
   last_review_at INTEGER,
@@ -49,17 +51,20 @@ CREATE TABLE review_states (
   updated_at INTEGER NOT NULL,
   seq INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX review_states_seq ON review_states (seq);
+CREATE INDEX review_states_user_seq ON review_states (user_id, seq);
+CREATE INDEX review_states_user_due ON review_states (user_id, due_at);
 
 CREATE TABLE review_logs (
   id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
   card_id TEXT NOT NULL,
   rating INTEGER NOT NULL,
   mode TEXT NOT NULL,
   reviewed_at INTEGER NOT NULL,
   seq INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX review_logs_seq ON review_logs (seq);
+CREATE INDEX review_logs_user_seq ON review_logs (user_id, seq);
+CREATE INDEX review_logs_card ON review_logs (card_id);
 
 -- WITHOUT ROWID: one b-tree, so one D1 row written per entry instead of two.
 CREATE TABLE dictionary (

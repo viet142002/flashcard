@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { env } from './helpers';
 import { createApp } from '../src/app';
 import { signSession } from '../src/session';
+import { PULL_SQL } from '../src/sync';
 import type { Deps, SyncItem } from '../src/types';
 
 const deps: Deps = { verifyGoogle: async () => null, runModel: async () => '', now: () => 5000, uuid: () => 'x' };
@@ -155,5 +156,24 @@ describe('kiểm tra đầu vào và đăng nhập', () => {
     await env.DB.prepare("DELETE FROM users WHERE id = 'u-a'").run();
     expect((await push([card(1)])).status).toBe(401);
     expect((await pull()).status).toBe(401);
+  });
+});
+
+describe('chi phí pull', () => {
+  test('review_states và review_logs có user_id do server đặt, không lấy từ body', async () => {
+    await push([card(1), { ...state(1), row: { ...state(1).row, user_id: 'u-b' } }, { ...log(1), row: { ...log(1).row, user_id: 'u-b' } }]);
+    expect(await env.DB.prepare('SELECT user_id FROM review_states').first()).toEqual({ user_id: 'u-a' });
+    expect(await env.DB.prepare('SELECT user_id FROM review_logs').first()).toEqual({ user_id: 'u-a' });
+    const items = (await pull()).body.items.filter((i) => i.table === 'review_states' || i.table === 'review_logs');
+    expect(items).toHaveLength(2);
+    items.forEach((i) => expect(i.row).not.toHaveProperty('user_id'));
+  });
+  test('mọi truy vấn pull dùng index (user_id, seq), không quét bảng, không join', async () => {
+    for (const [table, sql] of Object.entries(PULL_SQL)) {
+      const plan = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`).bind('u-a', 0, 101).all<{ detail: string }>();
+      const text = plan.results.map((r) => r.detail).join(' | ');
+      expect(text, table).toMatch(/USING (COVERING )?INDEX \w+_user_seq \(user_id=\? AND seq>\?\)/);
+      expect(text, table).not.toMatch(/SCAN/);
+    }
   });
 });
