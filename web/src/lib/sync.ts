@@ -8,6 +8,7 @@ const PERIODIC_MS = 60_000;
 const DEBOUNCE_MS = 1_000;
 
 export type SyncResult = { ok: true; pushed: number; pulled: number } | { ok: false; error: ApiError };
+export interface SyncStatus { running: boolean; last: SyncResult | null }
 
 const PKEY = { decks: 'id', cards: 'id', review_states: 'card_id', review_logs: 'id' } as const;
 
@@ -38,6 +39,9 @@ export async function applyItems(db: Db, items: SyncItem[]): Promise<number> {
 export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): void }) {
   const { db, api } = o;
   let running: Promise<SyncResult> | null = null;
+  let status: SyncStatus = { running: false, last: null };
+  const listeners = new Set<() => void>();
+  const setStatus = (next: SyncStatus) => { status = next; listeners.forEach((fn) => fn()); };
 
   const fail = (error: ApiError): SyncResult => {
     if (error === 'auth') o.onAuthLost();
@@ -78,16 +82,25 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
 
   function syncNow(): Promise<SyncResult> {
     running ??= (async () => {
+      setStatus({ running: true, last: status.last });
+      let result: SyncResult;
       try {
         const up = await push();
-        if ('error' in up) return fail(up.error);
-        const down = await pull();
-        if ('error' in down) return fail(down.error);
-        await db.meta.put({ key: 'lastSyncAt', value: o.now() });
-        return { ok: true as const, pushed: up.pushed, pulled: down.pulled };
-      } finally {
-        running = null;
+        if ('error' in up) result = fail(up.error);
+        else {
+          const down = await pull();
+          if ('error' in down) result = fail(down.error);
+          else {
+            await db.meta.put({ key: 'lastSyncAt', value: o.now() });
+            result = { ok: true, pushed: up.pushed, pulled: down.pulled };
+          }
+        }
+      } catch {
+        result = { ok: false, error: 'server' }; // local database trouble: report instead of leaving "running" stuck
       }
+      running = null;
+      setStatus({ running: false, last: result });
+      return result;
     })();
     return running;
   }
@@ -95,6 +108,8 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
   const self = {
     syncNow,
     pendingCount: () => db.outbox.count(),
+    getStatus: () => status,
+    subscribe(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
     start(): () => void {
       const run = () => { void self.syncNow(); };
       let debounce: ReturnType<typeof setTimeout> | null = null;

@@ -199,3 +199,22 @@ describe('start()', () => {
     stop();
   });
 });
+
+describe('trạng thái đồng bộ', () => {
+  test('subscribe nhận running true rồi false kèm kết quả cuối', async () => {
+    const sync = make();
+    const seen: string[] = [];
+    const off = sync.subscribe(() => { const s = sync.getStatus(); seen.push(`${s.running}:${s.last ? (s.last.ok ? 'ok' : s.last.error) : '-'}`); });
+    expect(sync.getStatus()).toEqual({ running: false, last: null });
+    await sync.syncNow();
+    expect(seen).toEqual(['true:-', 'false:ok']);
+    pushReplies = [];
+    await db.outbox.put(row(1));
+    pushReplies = [{ ok: false, error: 'offline' }];
+    await sync.syncNow();
+    expect(sync.getStatus()).toEqual({ running: false, last: { ok: false, error: 'offline' } });
+    off();
+    await sync.syncNow();
+    expect(seen).toHaveLength(4);
+  });
+});
