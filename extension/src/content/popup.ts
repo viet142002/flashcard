@@ -1,3 +1,4 @@
+import { h } from '../dom';
 import { buildSave, buildUndo, type SaveInput } from '../lib/cards';
 import type { AiResult, ApiError, Deck, LookupResult, PickedText, Reply, SyncItem } from '../types';
 
@@ -38,14 +39,6 @@ export interface Popup {
 }
 
 interface Item { text: string; from: 'dict' | 'ai' | 'manual'; checked: boolean; editing: boolean; flatIndex?: number }
-
-// Everything from the page or the API goes in through textContent, never innerHTML.
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (string | Node)[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  for (const kid of kids) el.append(kid);
-  return el;
-}
 
 const CSS = `
 :host { all: initial; }

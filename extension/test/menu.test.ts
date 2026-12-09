@@ -1,0 +1,112 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderMenu } from '../src/menu';
+import { renderOptions } from '../src/options';
+import { DEFAULT_SETTINGS } from '../src/lib/settings';
+import type { Deck, Settings } from '../src/types';
+
+let root: HTMLElement;
+beforeEach(() => { document.body.innerHTML = '<div id="r"></div>'; root = document.getElementById('r')!; });
+const q = (sel: string) => root.querySelector(sel) as HTMLElement;
+const click = (sel: string) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+describe('menu thanh công cụ (E3)', () => {
+  const handlers = () => ({ onToggleHost: vi.fn(), onSignIn: vi.fn(), onOpenWeb: vi.fn(), onOpenOptions: vi.fn() });
+  const state = (over = {}) => ({
+    signedIn: true, email: 'a@x.com', host: 'news.test', hostEnabled: true, webUrl: 'https://web.test',
+    summary: { due: 12, aiRemaining: 43, recent: [{ id: '1', word: 'bank', meaning_vi: '["bờ sông","ngân hàng"]', updated_at: 1 }] }, ...over });
+
+  test('hiện tài khoản, số liệu, thẻ gần nhất', () => {
+    renderMenu(root, state(), handlers());
+    expect(root.textContent).toContain('a@x.com');
+    expect(root.textContent).toContain('43');
+    expect(root.textContent).toContain('12');
+    expect(root.textContent).toContain('bank');
+    expect(root.textContent).toContain('bờ sông');
+  });
+  test('công tắc theo trang phản ánh trạng thái và gọi onToggleHost', () => {
+    const h = handlers();
+    renderMenu(root, state({ hostEnabled: false }), h);
+    expect((q('[data-role=host-toggle]') as HTMLInputElement).checked).toBe(false);
+    click('[data-role=host-toggle]');
+    expect(h.onToggleHost).toHaveBeenCalledOnce();
+  });
+  test('trang không phải http(s) (host rỗng): không có công tắc', () => {
+    renderMenu(root, state({ host: '' }), handlers());
+    expect(q('[data-role=host-toggle]')).toBeNull();
+  });
+  test('chưa đăng nhập: chỉ còn nút đăng nhập', () => {
+    const h = handlers();
+    renderMenu(root, { signedIn: false, host: 'a.test', hostEnabled: true, webUrl: '' }, h);
+    click('[data-role=signin]');
+    expect(h.onSignIn).toHaveBeenCalledOnce();
+    expect(q('[data-role=host-toggle]')).toBeNull();
+  });
+  test('webUrl trống thì không có nút mở web; có thì gọi onOpenWeb; nút cài đặt luôn có', () => {
+    renderMenu(root, state({ webUrl: '' }), handlers());
+    expect(q('[data-role=open-web]')).toBeNull();
+    const h = handlers();
+    renderMenu(root, state(), h);
+    click('[data-role=open-web]'); click('[data-role=open-options]');
+    expect(h.onOpenWeb).toHaveBeenCalledOnce();
+    expect(h.onOpenOptions).toHaveBeenCalledOnce();
+  });
+  test('thiếu summary (mất mạng) vẫn vẽ phần còn lại; chữ độc là chữ', () => {
+    renderMenu(root, state({ summary: undefined, email: '<img src=x onerror=1>' }), handlers());
+    expect(q('[data-role=host-toggle]')).toBeTruthy();
+    expect(root.querySelector('img')).toBeNull();
+    renderMenu(root, state({ summary: { due: 0, aiRemaining: 50, recent: [{ id: '1', word: '<script>x</script>', meaning_vi: 'không phải json', updated_at: 1 }] } }), handlers());
+    expect(root.querySelector('script')).toBeNull();
+    expect(root.textContent).toContain('<script>x</script>');
+  });
+});
+
+describe('cài đặt (E4)', () => {
+  const decks: Deck[] = [{ id: 'd1', name: 'Chung', is_default: 1 }, { id: 'd2', name: 'Báo', is_default: 0 }];
+  const draw = (over: Partial<Settings> = {}) => {
+    const onChange = vi.fn(); const onSignOut = vi.fn();
+    renderOptions(root, { ...DEFAULT_SETTINGS, ...over, decks, email: 'a@x.com' }, { onChange, onSignOut });
+    return { onChange, onSignOut };
+  };
+  const set = (sel: string, value: string, event = 'change') => { (q(sel) as HTMLInputElement).value = value; q(sel).dispatchEvent(new Event(event, { bubbles: true })); };
+
+  test('kiểu hiện popup có hai lựa chọn; đổi sang tự động gọi onChange đã chuẩn hoá', () => {
+    const { onChange } = draw();
+    expect([...q('[data-role=mode]').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Bấm icon', 'Tự động']);
+    set('[data-role=mode]', 'auto');
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, mode: 'auto' });
+  });
+  test('thanh trượt N chỉ bật ở kiểu tự động, trong 200–2000', () => {
+    draw();
+    expect((q('[data-role=delay]') as HTMLInputElement).disabled).toBe(true);
+    draw({ mode: 'auto', delayMs: 800 });
+    const slider = q('[data-role=delay]') as HTMLInputElement;
+    expect(slider.disabled).toBe(false);
+    expect([slider.min, slider.max]).toEqual(['200', '2000']);
+    expect(slider.value).toBe('800');
+  });
+  test('đổi N và bộ mặc định gọi onChange', () => {
+    const { onChange } = draw({ mode: 'auto' });
+    set('[data-role=delay]', '1500', 'input');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ delayMs: 1500 }));
+    set('[data-role=deck]', 'd2');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ defaultDeckId: 'd2' }));
+  });
+  test('thêm và xoá trang đã tắt; thêm trùng không tạo dòng thứ hai; dán cả URL vẫn lấy host', () => {
+    const { onChange } = draw({ disabledHosts: ['a.test'] });
+    set('[data-role=host-input]', 'https://News.Test/path?x=1', 'input');
+    click('[data-role=add-host]');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['a.test', 'news.test'] }));
+    set('[data-role=host-input]', 'A.test', 'input');
+    click('[data-role=add-host]');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['a.test', 'news.test'] }));
+    click('[data-role=remove-host]');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['news.test'] }));
+    expect(root.querySelectorAll('[data-role=remove-host]')).toHaveLength(1);
+  });
+  test('đăng xuất', () => {
+    const { onSignOut } = draw();
+    click('[data-role=signout]');
+    expect(onSignOut).toHaveBeenCalledOnce();
+  });
+});

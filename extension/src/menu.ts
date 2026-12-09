@@ -1,0 +1,68 @@
+import { config } from './config';
+import { h } from './dom';
+import { normalizeSettings } from './lib/settings';
+import type { Msg } from './messages';
+import type { Reply, Summary } from './types';
+
+export interface MenuState { signedIn: boolean; email?: string; summary?: Summary; host: string; hostEnabled: boolean; webUrl: string }
+export interface MenuHandlers { onToggleHost(): void; onSignIn(): void; onOpenWeb(): void; onOpenOptions(): void }
+
+const firstMeaning = (json: string): string => {
+  try { const v = JSON.parse(json); return Array.isArray(v) && typeof v[0] === 'string' ? v[0] : ''; } catch { return ''; }
+};
+
+export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): void {
+  const button = (role: string, label: string, on: () => void) => { const b = h('button', { 'data-role': role }, label); b.addEventListener('click', on); return b; };
+  const kids: Node[] = [];
+  if (!s.signedIn) {
+    kids.push(h('p', {}, 'Đăng nhập để tra và lưu từ.'), button('signin', 'Đăng nhập bằng Google', hd.onSignIn));
+  } else {
+    kids.push(h('p', {}, s.email ?? ''));
+    if (s.summary) {
+      kids.push(h('p', {}, `AI còn lại hôm nay: ${s.summary.aiRemaining}`), h('p', {}, `Thẻ đến hạn: ${s.summary.due}`));
+      if (s.summary.recent.length) {
+        kids.push(h('p', {}, 'Lưu gần nhất:'), h('ul', {}, ...s.summary.recent.map((r) => h('li', {}, `${r.word} — ${firstMeaning(r.meaning_vi)}`))));
+      }
+    }
+    if (s.host) {
+      const toggle = h('input', { type: 'checkbox', 'data-role': 'host-toggle' });
+      toggle.checked = s.hostEnabled;
+      toggle.addEventListener('click', hd.onToggleHost);
+      kids.push(h('label', {}, toggle, ` Bật trên trang này (${s.host})`));
+    }
+    if (s.webUrl) kids.push(button('open-web', 'Mở web để ôn', hd.onOpenWeb));
+  }
+  kids.push(button('open-options', 'Cài đặt', hd.onOpenOptions));
+  root.replaceChildren(h('div', { style: 'padding:12px;display:grid;gap:6px' }, ...kids));
+}
+
+async function main() {
+  const send = async (m: Msg): Promise<Reply<any>> => { try { return (await chrome.runtime.sendMessage(m)) ?? { ok: false, error: 'offline' }; } catch { return { ok: false, error: 'offline' }; } };
+  const root = document.getElementById('app')!;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let host = '';
+  try { const u = new URL(tab?.url ?? ''); if (u.protocol === 'http:' || u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch { /* not a web page */ }
+
+  async function draw() {
+    const settings = normalizeSettings((await chrome.storage.sync.get('settings')).settings);
+    const session = await send({ type: 'session' });
+    const signedIn = session.ok && session.data.signedIn;
+    const summary = signedIn ? await send({ type: 'summary' }) : null;
+    renderMenu(root, {
+      signedIn: signedIn && !(summary && !summary.ok && summary.error === 'auth'), email: session.ok ? session.data.email : undefined,
+      summary: summary?.ok ? summary.data : undefined, host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
+    }, {
+      onToggleHost: async () => {
+        const next = settings.disabledHosts.includes(host) ? settings.disabledHosts.filter((x) => x !== host) : [...settings.disabledHosts, host];
+        await chrome.storage.sync.set({ settings: { ...settings, disabledHosts: next } });
+        void draw();
+      },
+      onSignIn: async () => { await send({ type: 'signIn' }); void draw(); },
+      onOpenWeb: () => void chrome.tabs.create({ url: config.webUrl }),
+      onOpenOptions: () => void chrome.runtime.openOptionsPage(),
+    });
+  }
+  await draw();
+}
+
+if (typeof chrome !== 'undefined' && chrome.runtime?.id) void main();
