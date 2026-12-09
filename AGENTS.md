@@ -92,7 +92,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-**Giai đoạn hiện tại: 1**
+**Giai đoạn hiện tại: 2**
 
 | GĐ | Nội dung | Cổng (xong khi) |
 | --- | --- | --- |
@@ -141,3 +141,4 @@ Chốt trước giai đoạn ghi bên cạnh. Chốt xong thì sửa docs và xo
 Mỗi lần qua cổng thêm một dòng: ngày, giai đoạn, cách đã kiểm tra, việc còn nợ.
 
 - 2026-12-09, GĐ 0 đạt: chọn Gemma 4 (41/50 đúng, chấm sơ; 3,42 neuron/lượt). Từ điển skypediacode: 50/50 từ gốc có nghĩa, 85% từ trong câu tra đúng nguyên dạng, nạp đủ mất 3 ngày D1. Nợ: nạp từ điển đầy đủ lên D1 thật; prompt cần để model tự dịch sát câu; DB nháp `flashcard-spike` trên Cloudflare còn đó; to-sql thiếu tham số số dòng thì ghi 0 dòng; nạp SQL hai lần sẽ trùng dòng.
+- 2026-12-09, GĐ 1 đạt (chủ dự án xác nhận): API trên `flashcard-api.nqviet.workers.dev` (55 test), extension nạp Chrome (98 test). D1 thật có 1 người dùng, bộ "Chung", 1 thẻ nguồn AI, 1 `review_state`. Chưa kiểm tay: ba loại trang, Hoàn tác, kiểu Tự động, lưu khi mất mạng, Edge. Nợ: nạp từ điển file 002, 003 (mới có 45.000 trên 117.214 mục); cảnh báo trùng (FR-07); `GET /decks`; kiểm `nonce`; xoá DB nháp `flashcard-spike`; các lỗi nhỏ đã ghi trong sổ review 1A, 1B (tên bảng `constructor` trả 500, `/lookup` chưa kiểm người dùng còn tồn tại, hoàn tác lỗi không báo, 429 hiện "Lỗi máy chủ", chưa giới hạn độ dài ô nhập, query URL có thể chứa token). Nhánh `phase0`, `phase1` chưa merge vào `master`.
