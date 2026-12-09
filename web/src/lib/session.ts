@@ -13,4 +13,6 @@ export function createSession(storage: Storage) {
   };
 }
 
+export type Session = ReturnType<typeof createSession>;
+
 export const session = createSession(localStorage);
