@@ -1,0 +1,195 @@
+import type { Card, Deck, ReviewState, SyncTable } from '../types';
+import type { Db } from './db';
+
+export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' }
+export interface DeckWithCount extends Deck { count: number }
+export type DeckDeletion = { moveTo: string } | { deleteCards: true };
+
+export const parseMeanings = (json: string): string[] => {
+  try { const v = JSON.parse(json); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+};
+export const parseTags = (tags: string): string[] => [...new Set(tags.split(',').map((t) => t.trim()).filter(Boolean))];
+
+// Limits mirror what the API accepts; anything longer would be rejected by /sync/push and block the whole batch.
+export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ipa' | 'example' | 'source_sentence' | 'source_url' | 'tags' | 'meaning_source'>): string | null {
+  if (!c.word.trim() || c.word.length > 64) return 'Từ phải có từ 1 đến 64 ký tự.';
+  if (c.lemma.length > 64) return 'Dạng gốc của từ tối đa 64 ký tự.';
+  const meanings = parseMeanings(c.meaning_vi);
+  if (!meanings.length || meanings.some((m) => !m.trim()) || c.meaning_vi.length > 2000) return 'Cần ít nhất một nghĩa, tổng độ dài tối đa 2000 ký tự.';
+  if (c.ipa.length > 200) return 'Phiên âm tối đa 200 ký tự.';
+  if (c.example.length > 2000 || c.source_sentence.length > 2000) return 'Ví dụ và câu gốc tối đa 2000 ký tự.';
+  if (c.source_url.length > 2048) return 'Link trang tối đa 2048 ký tự.';
+  if (c.tags.length > 500) return 'Tag tối đa 500 ký tự.';
+  if (c.meaning_source.length > 32) return 'Nguồn nghĩa tối đa 32 ký tự.';
+  return null;
+}
+
+const checkDeckName = (name: string) => { if (!name.trim() || name.length > 200) throw new Error('Tên bộ phải có từ 1 đến 200 ký tự.'); };
+
+export function createStore(db: Db, o: { now(): number; uuid(): string }) {
+  const all = [db.cards, db.decks, db.reviewStates, db.outbox];
+  // Never go backwards: a newer version must always carry a larger updated_at than the one it replaces.
+  const bump = (prev: number) => Math.max(o.now(), prev + 1);
+
+  async function enqueue(table: SyncTable, id: string, row: object) {
+    const last = (await db.outbox.orderBy('at').last())?.at ?? 0;
+    await db.outbox.put({ table, id, row: { ...row }, at: Math.max(o.now(), last + 1) });
+  }
+  const writeCard = async (c: Card) => { await db.cards.put(c); await enqueue('cards', c.id, c); };
+  const writeDeck = async (d: Deck) => { await db.decks.put(d); await enqueue('decks', d.id, d); };
+
+  return {
+    async listCards(f: CardFilter): Promise<Card[]> {
+      const now = o.now();
+      const states = new Map((await db.reviewStates.toArray()).map((s) => [s.card_id, s]));
+      const q = f.query?.trim().toLowerCase();
+      const rows = await db.cards.filter((c) => c.deleted_at === null).toArray();
+      return rows.filter((c) => {
+        if (f.deckId && c.deck_id !== f.deckId) return false;
+        if (f.tag && !parseTags(c.tags).includes(f.tag)) return false;
+        if (q && !(c.word.toLowerCase().includes(q) || parseMeanings(c.meaning_vi).some((m) => m.toLowerCase().includes(q)))) return false;
+        if (f.status) {
+          const s = states.get(c.id);
+          const reps = s?.reps ?? 0;
+          const status = reps === 0 ? 'new' : (s!.due_at <= now ? 'due' : 'learning');
+          if (status !== f.status) return false;
+        }
+        return true;
+      }).sort((a, b) => b.updated_at - a.updated_at);
+    },
+
+    getCard: (id: string) => db.cards.get(id),
+    getState: (cardId: string) => db.reviewStates.get(cardId),
+    async statesById(): Promise<Map<string, ReviewState>> { return new Map((await db.reviewStates.toArray()).map((s) => [s.card_id, s])); },
+
+    async saveCard(c: Card): Promise<Card> {
+      const error = validateCard(c);
+      if (error) throw new Error(error);
+      return db.transaction('rw', all, async () => {
+        const saved = { ...c, updated_at: bump((await db.cards.get(c.id))?.updated_at ?? 0) };
+        await writeCard(saved);
+        return saved;
+      });
+    },
+
+    async deleteCards(ids: string[]): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        for (const id of ids) {
+          const c = await db.cards.get(id);
+          if (!c || c.deleted_at !== null) continue;
+          const at = bump(c.updated_at);
+          await writeCard({ ...c, deleted_at: at, updated_at: at });
+        }
+      });
+    },
+
+    async restoreCards(ids: string[]): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        for (const id of ids) {
+          const c = await db.cards.get(id);
+          if (c && c.deleted_at !== null) await writeCard({ ...c, deleted_at: null, updated_at: bump(c.updated_at) });
+        }
+      });
+    },
+
+    async moveCards(ids: string[], deckId: string): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        if (!(await db.decks.get(deckId))) throw new Error('Không tìm thấy bộ đích.');
+        for (const id of ids) {
+          const c = await db.cards.get(id);
+          if (c) await writeCard({ ...c, deck_id: deckId, updated_at: bump(c.updated_at) });
+        }
+      });
+    },
+
+    async createCard(i: { deckId: string; word: string; meanings: string[]; ipa: string; example: string }): Promise<Card> {
+      const now = o.now();
+      const word = i.word.trim();
+      const card: Card = {
+        id: o.uuid(), deck_id: i.deckId, word, lemma: word.toLowerCase(), meaning_vi: JSON.stringify(i.meanings.map((m) => m.trim()).filter(Boolean)),
+        ipa: i.ipa, example: i.example, source_sentence: '', source_url: '', tags: '', meaning_source: 'manual', updated_at: now, deleted_at: null, seq: 0,
+      };
+      const error = validateCard(card);
+      if (error) throw new Error(error);
+      return db.transaction('rw', all, async () => {
+        const deck = await db.decks.get(i.deckId);
+        if (!deck || deck.deleted_at !== null) throw new Error('Không tìm thấy bộ thẻ.');
+        await writeCard(card);
+        const state: ReviewState = { card_id: card.id, state: 0, due_at: now, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: now, seq: 0 };
+        await db.reviewStates.put(state);
+        await enqueue('review_states', card.id, state);
+        return card;
+      });
+    },
+
+    async listDecks(): Promise<DeckWithCount[]> {
+      const counts = new Map<string, number>();
+      for (const c of await db.cards.filter((x) => x.deleted_at === null).toArray()) counts.set(c.deck_id, (counts.get(c.deck_id) ?? 0) + 1);
+      const decks = await db.decks.filter((d) => d.deleted_at === null).toArray();
+      return decks.map((d) => ({ ...d, count: counts.get(d.id) ?? 0 })).sort((a, b) => b.is_default - a.is_default || a.name.localeCompare(b.name));
+    },
+
+    async createDeck(name: string): Promise<Deck> {
+      checkDeckName(name);
+      const deck: Deck = { id: o.uuid(), name: name.trim(), is_default: 0, updated_at: o.now(), deleted_at: null, seq: 0 };
+      await db.transaction('rw', all, () => writeDeck(deck));
+      return deck;
+    },
+
+    async renameDeck(id: string, name: string): Promise<void> {
+      checkDeckName(name);
+      await db.transaction('rw', all, async () => {
+        const d = await db.decks.get(id);
+        if (!d) throw new Error('Không tìm thấy bộ thẻ.');
+        await writeDeck({ ...d, name: name.trim(), updated_at: bump(d.updated_at) });
+      });
+    },
+
+    async deleteDeck(id: string, mode?: DeckDeletion): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        const d = await db.decks.get(id);
+        if (!d || d.deleted_at !== null) throw new Error('Không tìm thấy bộ thẻ.');
+        if (d.is_default) throw new Error('Không xoá được bộ mặc định.');
+        const cards = await db.cards.filter((c) => c.deck_id === id && c.deleted_at === null).toArray();
+        if (cards.length) {
+          if (!mode) throw new Error('Bộ còn thẻ: chọn chuyển thẻ sang bộ khác hoặc xoá cả thẻ.');
+          if ('moveTo' in mode) {
+            const dest = await db.decks.get(mode.moveTo);
+            if (!dest || dest.deleted_at !== null || dest.id === id) throw new Error('Bộ đích không hợp lệ.');
+            for (const c of cards) await writeCard({ ...c, deck_id: dest.id, updated_at: bump(c.updated_at) });
+          } else {
+            for (const c of cards) { const at = bump(c.updated_at); await writeCard({ ...c, deleted_at: at, updated_at: at }); }
+          }
+        }
+        const at = bump(d.updated_at);
+        await writeDeck({ ...d, deleted_at: at, updated_at: at });
+      });
+    },
+
+    async listTags(): Promise<{ tag: string; count: number }[]> {
+      const counts = new Map<string, number>();
+      for (const c of await db.cards.filter((x) => x.deleted_at === null).toArray()) for (const t of parseTags(c.tags)) counts.set(t, (counts.get(t) ?? 0) + 1);
+      return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => a.tag.localeCompare(b.tag));
+    },
+
+    async renameTag(from: string, to: string): Promise<void> {
+      const target = to.trim();
+      if (!target || target.includes(',') || target.length > 64) throw new Error('Tag phải có từ 1 đến 64 ký tự và không chứa dấu phẩy.');
+      await this.rewriteTags(from, (tags) => [...new Set(tags.map((t) => (t === from ? target : t)))]);
+    },
+
+    async deleteTag(tag: string): Promise<void> {
+      await this.rewriteTags(tag, (tags) => tags.filter((t) => t !== tag));
+    },
+
+    async rewriteTags(tag: string, change: (tags: string[]) => string[]): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        for (const c of await db.cards.filter((x) => parseTags(x.tags).includes(tag)).toArray()) {
+          await writeCard({ ...c, tags: change(parseTags(c.tags)).join(', '), updated_at: bump(c.updated_at) });
+        }
+      });
+    },
+  };
+}
+
+export type Store = ReturnType<typeof createStore>;
