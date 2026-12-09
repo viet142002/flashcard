@@ -38,6 +38,14 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
   const writeCard = async (c: Card) => { await db.cards.put(c); await enqueue('cards', c.id, c); };
   const writeDeck = async (d: Deck) => { await db.decks.put(d); await enqueue('decks', d.id, d); };
 
+  async function rewriteTags(tag: string, change: (tags: string[]) => string[]): Promise<void> {
+    await db.transaction('rw', all, async () => {
+      for (const c of await db.cards.filter((x) => parseTags(x.tags).includes(tag)).toArray()) {
+        await writeCard({ ...c, tags: change(parseTags(c.tags)).join(', '), updated_at: bump(c.updated_at) });
+      }
+    });
+  }
+
   return {
     async listCards(f: CardFilter): Promise<Card[]> {
       const now = o.now();
@@ -175,20 +183,13 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
     async renameTag(from: string, to: string): Promise<void> {
       const target = to.trim();
       if (!target || target.includes(',') || target.length > 64) throw new Error('Tag phải có từ 1 đến 64 ký tự và không chứa dấu phẩy.');
-      await this.rewriteTags(from, (tags) => [...new Set(tags.map((t) => (t === from ? target : t)))]);
+      await rewriteTags(from, (tags) => [...new Set(tags.map((t) => (t === from ? target : t)))]);
     },
 
     async deleteTag(tag: string): Promise<void> {
-      await this.rewriteTags(tag, (tags) => tags.filter((t) => t !== tag));
+      await rewriteTags(tag, (tags) => tags.filter((t) => t !== tag));
     },
 
-    async rewriteTags(tag: string, change: (tags: string[]) => string[]): Promise<void> {
-      await db.transaction('rw', all, async () => {
-        for (const c of await db.cards.filter((x) => parseTags(x.tags).includes(tag)).toArray()) {
-          await writeCard({ ...c, tags: change(parseTags(c.tags)).join(', '), updated_at: bump(c.updated_at) });
-        }
-      });
-    },
   };
 }
 
