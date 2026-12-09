@@ -11,8 +11,16 @@
 - Độ phủ 50 từ mục tiêu (dạng gốc): 50/50 có nghĩa, 46 có từ 2 nghĩa, 50 có phiên âm.
 - Độ phủ 413 từ viết thường trong 50 câu, tra nguyên dạng: 352 (85%). Phần thiếu chủ yếu là dạng biến thể (techniques, performed, hosted), nên giai đoạn 1 vẫn phải tự đưa về từ gốc.
 - Câu thử: 50 câu lấy từ Wikinews tiếng Anh (CC BY), tên bài ghi ở trường source trong sentences.jsonl.
-- Nạp D1: chưa đo. Ước tính khoảng 234.600 dòng ghi (bảng + index), tức 3 ngày.
+- Nạp thử D1 (5.000 mục): 10.003 dòng ghi, 1,03 MB. Suy ra toàn bộ 117.304 mục: khoảng 234.600 dòng ghi, tức 3 ngày, khoảng 24 MB.
 
-## Model AI
+## Model AI (50 câu, giới hạn 5 giây, đã tắt suy luận)
 
-Chưa đo.
+| Model | Trả hợp lệ | p50 | p95 | Neuron/lượt | Lượt/ngày |
+| --- | --- | --- | --- | --- | --- |
+| @cf/google/gemma-4-26b-a4b-it | 47/50 (3 quá giờ) | 1,4 s | 3,4 s | 3,42 | khoảng 2.900 |
+| @cf/aisingapore/gemma-sea-lion-v4-27b-it | 49/50 (1 JSON sai) | 0,9 s | 1,4 s | 9,71 | khoảng 1.000 |
+
+- qwen3-30b-a3b-fp8 trả http 410, không còn dùng được.
+- Gemma 4 bật suy luận: một lượt thử mất 6,2 s và 8,35 neuron; tắt đi còn 1,8 s và 2,43 neuron.
+- Neuron lấy từ trường usage của API; lượt quá giờ không có số liệu.
+- Độ đúng: chờ chủ dự án chấm data/review.csv.
