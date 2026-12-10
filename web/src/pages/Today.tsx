@@ -1,26 +1,55 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import type { Db } from '../lib/db';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { State } from '../components/State';
+import type { Db } from '../lib/db';
+import { todayPlan } from '../lib/study';
+import { useLive } from '../lib/useLive';
+
+const LOCKED_MODES = ['Gõ từ', 'Trắc nghiệm', 'Nghe'];
 
 export function Today({ db, now }: { db: Db; now(): number }) {
-  // Cards that exist and are not deleted; due ones are those whose review state says due_at <= now.
-  const counts = useLiveQuery(async () => {
-    const total = await db.cards.filter((c) => c.deleted_at === null).count();
-    const states = await db.reviewStates.where('due_at').belowOrEqual(now()).toArray();
-    const cards = await db.cards.bulkGet(states.map((s) => s.card_id));
-    return { total, due: cards.filter((c) => c && c.deleted_at === null).length };
-  }, [db]);
+  // Nothing in the database changes when a card becomes due or midnight passes, so look again every minute.
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
+  const { data, error, loading, retry } = useLive(() => todayPlan(db, now()), [db, tick]);
 
   return (
     <>
       <h1>Hôm nay</h1>
-      <State loading={counts === undefined} empty={counts?.total === 0}
-        emptyView={<div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc thêm thẻ bằng tay ở mục Thẻ.</p></div>}>
-        <div className="card" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '2rem', margin: '.25rem 0' }}>{counts?.due ?? 0} thẻ đến hạn</p>
-          <button className="primary" disabled>Bắt đầu ôn</button>
-          <p className="muted">Sắp có.</p>
-        </div>
+      <State loading={loading} error={error} onRetry={retry} empty={data?.totalCards === 0}
+        emptyView={
+          <div className="card">
+            <p>Chưa có thẻ nào.</p>
+            <p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc <Link to="/cards">thêm thẻ bằng tay</Link>.</p>
+          </div>
+        }>
+        {data && (
+          <>
+            <div className="card" style={{ textAlign: 'center' }}>
+              {data.queue.length > 0 ? (
+                <>
+                  <p style={{ fontSize: '2rem', margin: '.25rem 0' }}>{data.queue.length} thẻ đến hạn</p>
+                  <p className="muted">{data.reviews} ôn lại · {data.fresh} thẻ mới</p>
+                  <Link className="button primary" to="/review">Bắt đầu ôn</Link>
+                </>
+              ) : (
+                <>
+                  <p style={{ fontSize: '1.5rem', margin: '.25rem 0' }}>Đã ôn xong hôm nay</p>
+                  {data.nextDueAt && <p className="muted">Thẻ tiếp theo đến hạn: {new Date(data.nextDueAt).toLocaleString('vi-VN')}</p>}
+                </>
+              )}
+              <div className="row" style={{ justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
+                {LOCKED_MODES.map((m) => <button key={m} disabled>{m} (Sắp có)</button>)}
+              </div>
+            </div>
+            <p><strong>Chuỗi ngày: {data.streak}</strong></p>
+            {data.byDeck.length > 0 && (
+              <ul className="card" style={{ listStyle: 'none', margin: 0 }}>
+                {data.byDeck.map((d) => <li key={d.deckId}>{d.name}: {d.count}</li>)}
+              </ul>
+            )}
+          </>
+        )}
       </State>
     </>
   );

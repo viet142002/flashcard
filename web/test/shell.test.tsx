@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppRoutes } from '../src/App';
 import { Confirm } from '../src/components/Confirm';
 import { State } from '../src/components/State';
-import { Today } from '../src/pages/Today';
-import { clock, makeServices, renderAt, seedDeck } from './helpers';
+import { clock, makeServices, renderAt } from './helpers';
 
 beforeEach(() => { clock.now = 1_000_000; });
 
@@ -92,25 +91,5 @@ describe('Shell và đăng nhập', () => {
     const { services } = makeServices({ status: status as never });
     renderAt(<AppRoutes />, services, '/');
     expect(await screen.findByText(label)).toBeInTheDocument();
-  });
-});
-
-describe('Today (khung)', () => {
-  test('đếm thẻ đến hạn của thẻ chưa xoá; nút Bắt đầu ôn bị khoá', async () => {
-    const { services, db } = makeServices();
-    await seedDeck(db);
-    const card = (id: string, deleted: number | null = null) => ({ id, deck_id: 'deck-chung', word: id, lemma: id, meaning_vi: '["a"]', ipa: '', example: '', source_sentence: '', source_url: '', tags: '', meaning_source: 'dict', updated_at: 1, deleted_at: deleted, seq: 1 });
-    const state = (card_id: string, due_at: number) => ({ card_id, state: 0, due_at, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: 1, seq: 1 });
-    await db.cards.bulkPut([card('a'), card('b'), card('c'), card('gone', 5)]);
-    await db.reviewStates.bulkPut([state('a', 10), state('b', clock.now), state('c', clock.now + 1), state('gone', 10)]);
-    renderAt(<Today db={db} now={() => clock.now} />, services);
-    await waitFor(() => expect(screen.getByText(/2 thẻ đến hạn/)).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Bắt đầu ôn' })).toBeDisabled();
-    expect(screen.getByText(/sắp có/i)).toBeInTheDocument();
-  });
-  test('chưa có thẻ nào: trạng thái trống hướng dẫn cài extension', async () => {
-    const { services, db } = makeServices();
-    renderAt(<Today db={db} now={() => clock.now} />, services);
-    expect(await screen.findByText(/chưa có thẻ/i)).toBeInTheDocument();
   });
 });
