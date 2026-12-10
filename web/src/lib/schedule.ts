@@ -9,7 +9,9 @@ const engine = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz:
 
 export function schedule(prev: ReviewState, rating: Rating, nowMs: number): ReviewState {
   const at = Math.max(nowMs, prev.last_review_at ?? 0); // the library throws if the clock went backwards
-  const seen = prev.reps > 0 && prev.stability > 0 && prev.last_review_at !== null;
+  // The library throws on an impossible memory state; such a row (e.g. pushed without difficulty) starts over instead of sticking forever.
+  const seen = prev.reps > 0 && prev.stability > 0 && prev.last_review_at !== null
+    && prev.difficulty >= 1 && prev.difficulty <= 10 && [0, 1, 2, 3].includes(prev.state);
   const card: FsrsCard = seen
     ? {
         ...createEmptyCard(new Date(at)),

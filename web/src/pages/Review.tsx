@@ -8,14 +8,11 @@ import type { Card } from '../types';
 
 const RATINGS: [Rating, string][] = [[1, 'Quên'], [2, 'Khó'], [3, 'Được'], [4, 'Dễ']];
 
-// The question side shows the sentence with the word hidden.
+// The question side shows the sentence with the word hidden: whole words only, so "in" does not eat "Spain".
 function blank(sentence: string, word: string): string {
-  let out = sentence;
-  const needle = word.toLowerCase();
-  for (let i = out.toLowerCase().indexOf(needle); needle && i >= 0; i = out.toLowerCase().indexOf(needle, i + 3)) {
-    out = out.slice(0, i) + '___' + out.slice(i + word.length);
-  }
-  return out;
+  if (!word) return sentence;
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return sentence.replace(new RegExp(`(?<![A-Za-z])${literal}(?![A-Za-z])`, 'gi'), '___');
 }
 
 export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(text: string): void; now(): number }) {
@@ -29,6 +26,9 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
+  const ratedAt = useRef(-1); // position already saved: covers the gap between saving and the next card appearing
+  const [cardError, setCardError] = useState(false);
+  const [cardAttempt, setCardAttempt] = useState(0);
 
   // The queue is fixed when the session starts; cards added or synced later wait for the next one.
   useEffect(() => {
@@ -46,22 +46,27 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
   useEffect(() => {
     if (!id) return;
     let alive = true;
-    void store.getCard(id).then((c) => {
-      if (!alive) return;
-      if (!c || c.deleted_at !== null) setIndex((i) => i + 1); // deleted meanwhile
-      else setCard(c);
-    });
+    setCardError(false);
+    store.getCard(id).then(
+      (c) => {
+        if (!alive) return;
+        if (!c || c.deleted_at !== null) setIndex((i) => i + 1); // deleted meanwhile
+        else setCard(c);
+      },
+      () => { if (alive) setCardError(true); },
+    );
     return () => { alive = false; };
-  }, [id, index, store]);
+  }, [id, index, store, cardAttempt]);
 
   const current = card && card.id === id ? card : null;
   const advance = () => { setFlipped(false); setCard(null); setIndex((i) => i + 1); };
 
   async function rate(rating: Rating) {
-    if (busy.current || !current || !flipped || practice) return;
+    if (busy.current || ratedAt.current === index || !current || !flipped || practice) return;
     busy.current = true;
     try {
       if (await store.recordReview(current.id, rating)) setResults((r) => [...r, { id: current.id, word: current.word, rating }]);
+      ratedAt.current = index;
       advance();
       setError('');
     } catch {
@@ -129,7 +134,12 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
       </div>
       {practice && <p className="muted">Luyện lại, không đổi lịch ôn.</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {!current ? <p role="status" className="muted">Đang tải…</p> : (
+      {cardError ? (
+        <div role="alert" className="card">
+          <p className="error">Không đọc được thẻ.</p>
+          <button onClick={() => setCardAttempt((n) => n + 1)}>Thử lại</button>
+        </div>
+      ) : !current ? <p role="status" className="muted">Đang tải…</p> : (
         <>
           <div className="card flashcard" data-testid="flashcard" onClick={() => setFlipped(true)}>
             <h2>{current.word}</h2>
