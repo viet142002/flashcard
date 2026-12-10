@@ -10,6 +10,7 @@ import { createStore } from './lib/store';
 import { createSync } from './lib/sync';
 import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
+import { Decks } from './pages/Decks';
 import { Login, renderGoogleButton } from './pages/Login';
 import { Today } from './pages/Today';
 import { ServicesContext, useServices, type Services } from './services';
@@ -18,6 +19,7 @@ const Placeholder = ({ title }: { title: string }) => <><h1>{title}</h1></>;
 
 const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} />; };
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
+const DecksRoute = () => { const { store } = useServices(); return <Decks store={store} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -30,7 +32,7 @@ export function AppRoutes() {
         <Route path="/" element={<TodayRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />
-        <Route path="/decks" element={<Placeholder title="Bộ thẻ và tag" />} />
+        <Route path="/decks" element={<DecksRoute />} />
         <Route path="/settings" element={<Placeholder title="Cài đặt" />} />
         <Route path="*" element={<><h1>Không tìm thấy</h1><Link to="/">Hôm nay</Link></>} />
       </Route>
