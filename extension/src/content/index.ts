@@ -5,6 +5,7 @@ import type { Msg } from '../messages';
 import type { Deck, PickedText, Reply, Settings, SyncItem } from '../types';
 import { readSelection, sentenceAround, type Picked } from './context';
 import { openPopup, type Popup } from './popup';
+import { watchSelection } from './watch';
 
 let settings: Settings = DEFAULT_SETTINGS;
 let current: Picked | null = null;
@@ -31,9 +32,10 @@ function showIcon(sel: PickedText) {
   Object.assign(host.style, { position: 'fixed', zIndex: '2147483646', left: `${left}px`, top: `${top}px`, width: '24px', height: '24px' });
   const root = host.attachShadow({ mode: 'closed' });
   const btn = document.createElement('button');
-  btn.textContent = 'Aa';
+  btn.textContent = '★';
   btn.title = 'Tra từ';
-  btn.setAttribute('style', 'all:initial;box-sizing:border-box;width:24px;height:24px;border-radius:6px;background:#2457d6;color:#fff;font:700 11px system-ui;cursor:pointer;text-align:center;line-height:24px');
+  btn.setAttribute('aria-label', 'Tra từ');
+  btn.setAttribute('style', 'all:initial;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#2457d6;color:#ffd43b;font:16px system-ui;cursor:pointer;text-align:center;line-height:23px;box-shadow:0 2px 8px rgba(0,0,0,.3)');
   btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the page selection alive
   btn.addEventListener('click', () => openFor(sel));
   root.append(btn);
@@ -88,20 +90,15 @@ async function run(p: Popup, word: string, sentence: string) {
 
 const trigger = createTrigger({ getSettings: () => settings, onIcon: showIcon, onOpen: openFor, onHide: hideIcon });
 
-let queued = false;
-function onSelectionChange() {
-  if (queued) return;
-  queued = true;
-  requestAnimationFrame(() => {
-    queued = false;
+watchSelection(document, {
+  onStart: () => trigger.select(null), // a new drag: drop the old icon and any pending auto lookup
+  onSettled: () => {
     current = readSelection(document, settings, popupHost);
     trigger.select(current?.pick ?? null);
-  });
-}
-
-document.addEventListener('selectionchange', onSelectionChange);
+  },
+  isOwn: (e) => e.composedPath().some((n) => n === iconHost || n === popupHost),
+});
 document.addEventListener('scroll', () => { if (iconHost && Math.abs(window.scrollY - iconScrollY) > 80) hideIcon(); }, { passive: true });
-document.addEventListener('mousedown', (e) => { if (iconHost && !e.composedPath().includes(iconHost)) hideIcon(); }, true);
 
 void chrome.storage.sync.get('settings').then((v) => { settings = normalizeSettings(v.settings); });
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'sync' && changes.settings) settings = normalizeSettings(changes.settings.newValue); });
