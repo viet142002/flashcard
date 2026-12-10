@@ -18,7 +18,7 @@ export function Shell() {
         <NavLink to="/" end>Hôm nay</NavLink>
         <NavLink to="/cards">Thẻ</NavLink>
         <NavLink to="/settings">Cài đặt</NavLink>
-        <span className="sync-status" role="status">{syncLabel(status.running, status.last)}</span>
+        <span className={`sync-status${!status.running && status.last && !status.last.ok ? ' problem' : ''}`} role="status">{syncLabel(status.running, status.last)}</span>
       </nav>
       <main><Outlet /></main>
     </div>

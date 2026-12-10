@@ -52,7 +52,7 @@ describe('Hôm nay (A2)', () => {
     expect(screen.getByRole('link', { name: 'Bắt đầu ôn' })).toHaveAttribute('href', '/review');
     expect(screen.getByText('Chuỗi ngày: 1')).toBeInTheDocument();
     expect(screen.getByText('Chung: 2')).toBeInTheDocument();
-    for (const name of ['Gõ từ', 'Trắc nghiệm', 'Nghe']) expect(screen.getByRole('button', { name: new RegExp(`${name}.*Sắp có`) })).toBeDisabled();
+    expect(screen.getByText(/sắp có/i)).toBeInTheDocument();
   });
   test('chưa có thẻ nào: hướng dẫn cài extension hoặc thêm tay', async () => {
     show();

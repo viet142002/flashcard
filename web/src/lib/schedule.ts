@@ -4,6 +4,13 @@ import type { ReviewState } from '../types';
 export type Rating = 1 | 2 | 3 | 4;
 const DAY = 86_400_000;
 
+// How far away the next review would be, in words short enough for a rating button.
+export function intervalLabel(ms: number): string {
+  const days = Math.max(1, Math.round(ms / DAY));
+  if (days < 30) return `${days} ngày`;
+  return days < 365 ? `${Math.round(days / 30)} tháng` : `${Math.round(days / 365)} năm`;
+}
+
 // No in-day learning steps: they need a step counter the schema does not store, and without it a card repeats step one forever.
 const engine = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: false }));
 

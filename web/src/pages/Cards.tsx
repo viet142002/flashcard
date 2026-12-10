@@ -78,8 +78,8 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
       </div>
 
-      <div className="row" style={{ flexWrap: 'wrap', marginBottom: '1rem' }}>
-        <label className="grow">Tìm từ hoặc nghĩa
+      <div className="filters">
+        <label className="search">Tìm từ hoặc nghĩa
           <input type="search" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
         </label>
         <label>Bộ
@@ -131,10 +131,14 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
               return (
                 <li key={c.id} className="list-row">
                   <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
-                  <Link to={`/cards/${c.id}`} style={{ fontWeight: 600 }}>{c.word}</Link>
-                  <span className="grow">{parseMeanings(c.meaning_vi)[0] ?? ''}</span>
-                  <span className="muted">{deckName(c.deck_id)}</span>
-                  <span className="muted">{s && s.reps > 0 ? `Ôn tới ${new Date(s.due_at).toLocaleDateString('vi-VN')}` : 'Mới'}</span>
+                  <div className="card-main">
+                    <Link to={`/cards/${c.id}`}>{c.word}</Link>
+                    <span>{parseMeanings(c.meaning_vi)[0] ?? ''}</span>
+                  </div>
+                  <div className="card-meta muted">
+                    <span>{deckName(c.deck_id)}</span>
+                    <span>{s && s.reps > 0 ? `Ôn tới ${new Date(s.due_at).toLocaleDateString('vi-VN')}` : 'Mới'}</span>
+                  </div>
                 </li>
               );
             })}

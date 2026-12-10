@@ -5,8 +5,6 @@ import type { Db } from '../lib/db';
 import { todayPlan } from '../lib/study';
 import { useLive } from '../lib/useLive';
 
-const LOCKED_MODES = ['Gõ từ', 'Trắc nghiệm', 'Nghe'];
-
 export function Today({ db, now }: { db: Db; now(): number }) {
   // Nothing in the database changes when a card becomes due or midnight passes, so look again every minute.
   const [tick, setTick] = useState(0);
@@ -38,9 +36,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
                   {data.nextDueAt && <p className="muted">Thẻ tiếp theo đến hạn: {new Date(data.nextDueAt).toLocaleString('vi-VN')}</p>}
                 </>
               )}
-              <div className="row" style={{ justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
-                {LOCKED_MODES.map((m) => <button key={m} disabled>{m} (Sắp có)</button>)}
-              </div>
+              <p className="muted" style={{ fontSize: '.85rem', marginBottom: 0 }}>Gõ từ, Trắc nghiệm, Nghe: sắp có.</p>
             </div>
             <p><strong>Chuỗi ngày: {data.streak}</strong></p>
             {data.byDeck.length > 0 && (

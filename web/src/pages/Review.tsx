@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { Db } from '../lib/db';
-import type { Rating } from '../lib/schedule';
+import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { parseMeanings, type Store } from '../lib/store';
 import { todayPlan } from '../lib/study';
-import type { Card } from '../types';
+import type { Card, ReviewState } from '../types';
 
 const RATINGS: [Rating, string][] = [[1, 'Quên'], [2, 'Khó'], [3, 'Được'], [4, 'Dễ']];
 
@@ -20,6 +20,7 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
   const [queue, setQueue] = useState<string[] | null>(null);
   const [index, setIndex] = useState(0);
   const [card, setCard] = useState<Card | null>(null);
+  const [memory, setMemory] = useState<ReviewState | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [practice, setPractice] = useState(false);
   const [results, setResults] = useState<{ id: string; word: string; rating: Rating }[]>([]);
@@ -47,11 +48,11 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
     if (!id) return;
     let alive = true;
     setCardError(false);
-    store.getCard(id).then(
-      (c) => {
+    Promise.all([store.getCard(id), store.getState(id)]).then(
+      ([c, s]) => {
         if (!alive) return;
         if (!c || c.deleted_at !== null) setIndex((i) => i + 1); // deleted meanwhile
-        else setCard(c);
+        else { setMemory(s ?? null); setCard(c); }
       },
       () => { if (alive) setCardError(true); },
     );
@@ -91,6 +92,13 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // What each button would schedule, computed with the same function that will save it.
+  const nextIn = (rating: Rating) => {
+    const at = now();
+    const base: ReviewState = memory ?? { card_id: current?.id ?? '', state: 0, due_at: at, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: 0, seq: 0 };
+    return intervalLabel(schedule(base, rating, at).due_at - at);
+  };
 
   const home = <Link className="button" to="/">Về Hôm nay</Link>;
   if (!queue) {
@@ -161,7 +169,13 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
           <div className="ratings">
             {!flipped ? <button className="primary" onClick={() => setFlipped(true)}>Hiện đáp án</button>
               : practice ? <button className="primary" onClick={advance}>Tiếp</button>
-                : RATINGS.map(([value, label]) => <button key={value} onClick={() => void rate(value)}>{label}</button>)}
+                : RATINGS.map(([value, label]) => (
+                  <button key={value} className={`rate rate-${value}`} aria-label={label} aria-keyshortcuts={String(value)} onClick={() => void rate(value)}>
+                    <span>{label}</span>
+                    <small>{nextIn(value)}</small>
+                    <kbd>{value}</kbd>
+                  </button>
+                ))}
           </div>
         </>
       )}

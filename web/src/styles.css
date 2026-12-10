@@ -54,3 +54,34 @@ a.button.primary { background: var(--accent); color: var(--accent-fg); border-co
 .meaning { font-size: 1.25rem; font-weight: 600; }
 .ratings { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
 .ratings button { padding: .8rem .25rem; }
+
+/* Rating buttons: colour, label, when it comes back, and the key that presses it. */
+.ratings button.rate { display: grid; justify-items: center; gap: .15rem; border-width: 2px; }
+.rate small { color: var(--muted); font-size: .8rem; }
+.rate kbd { font: .7rem ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 .35rem; }
+.rate-1 { border-color: #e03131 !important; } .rate-2 { border-color: #f08c00 !important; }
+.rate-3 { border-color: var(--accent) !important; } .rate-4 { border-color: #2f9e44 !important; }
+@media (hover: none) { .rate kbd { display: none; } }
+
+/* Card list */
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto)); gap: .75rem; margin-bottom: 1rem; }
+.card-main { flex: 1; min-width: 0; display: flex; gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.card-main a { font-weight: 600; }
+.card-meta { display: flex; gap: .75rem; white-space: nowrap; }
+@media (max-width: 899px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filters .search { grid-column: 1 / -1; }
+  .list-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: .15rem; }
+  .list-row input[type=checkbox] { width: 1.25rem; height: 1.25rem; }
+  .card-meta { grid-column: 2; font-size: .85rem; }
+  /* The sidebar status is hidden here, but being offline must still be visible. */
+  .shell .sync-status.problem { display: block; position: fixed; top: 0; left: 0; right: 0; margin: 0; padding: .35rem; text-align: center; background: var(--fg); color: var(--bg); z-index: 15; }
+  .shell:has(.sync-status.problem) main { padding-top: 3rem; }
+}
+
+/* Slim scrollbars */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(127,127,160,.4); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(127,127,160,.65); background-clip: content-box; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgba(127,127,160,.5) transparent; } }
