@@ -56,7 +56,7 @@ const CSS = `
 button { cursor: pointer; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 4px 10px; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-.foot { display: grid; gap: 6px; border-bottom: 0; } .foot .line { display: flex; gap: 8px; align-items: center; }
+.foot { display: grid; gap: 6px; border-bottom: 0; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--bg); } .foot .line { display: flex; gap: 8px; align-items: center; }
 select, input[type=text] { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 .status:empty { display: none; }
 .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -305,7 +305,9 @@ export function openPopup(o: PopupOptions): Popup {
 
     box.tabIndex = -1;
     const hadFocus = !focused || root.activeElement !== null;
+    const scrolled = root.querySelector('[data-role=box]')?.scrollTop ?? 0;
     root.replaceChildren(h('style', {}, CSS), box);
+    box.scrollTop = scrolled; // a redraw must not jump back to the top
     if (hadFocus) { focused = true; box.focus({ preventScroll: true }); } // a redraw must not drop focus out of the popup
     const refocus = focusItem ?? typing;
     if (refocus) {

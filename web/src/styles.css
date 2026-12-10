@@ -23,14 +23,16 @@ input[type=text], input[type=search], select, textarea { background: var(--surfa
 .grow { flex: 1; }
 
 .shell { min-height: 100vh; display: grid; grid-template-columns: 220px 1fr; }
-.shell nav { display: flex; flex-direction: column; gap: .25rem; padding: 1rem; border-right: 1px solid var(--line); background: var(--surface); }
+/* The sidebar stays put; only the content scrolls. */
+.shell nav { display: flex; flex-direction: column; gap: .25rem; padding: 1rem; border-right: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; height: 100vh; height: 100dvh; align-self: start; overflow-y: auto; }
 .shell nav a { padding: .5rem .75rem; border-radius: 8px; text-decoration: none; color: var(--fg); }
 .shell nav a[aria-current=page] { background: var(--accent); color: var(--accent-fg); }
-.shell main { padding: 1.5rem; max-width: 960px; width: 100%; }
+.shell main { padding: 1.5rem; max-width: 960px; width: 100%; margin: 0 auto; min-width: 0; }
+.shell section { margin-bottom: 1rem; }
 .sync-status { margin-top: auto; font-size: .85rem; color: var(--muted); }
 @media (max-width: 899px) {
   .shell { grid-template-columns: 1fr; padding-bottom: 3.5rem; }
-  .shell nav { position: fixed; bottom: 0; left: 0; right: 0; flex-direction: row; justify-content: space-around; border-right: 0; border-top: 1px solid var(--line); padding: .4rem; z-index: 10; }
+  .shell nav { position: fixed; top: auto; height: auto; bottom: 0; left: 0; right: 0; flex-direction: row;justify-content: space-around; border-right: 0; border-top: 1px solid var(--line); padding: .4rem; z-index: 10; }
   .shell .sync-status { display: none; }
 }
 

@@ -447,3 +447,16 @@ describe('trạng thái tải ngay tại nơi bấm', () => {
     expect(button().disabled).toBe(false);
   });
 });
+
+describe('nút Lưu luôn trong tầm mắt', () => {
+  test('vẽ lại không làm popup nhảy về đầu', () => {
+    const p = setup(); ready(p);
+    q('[data-role=box]').scrollTop = 120;
+    p.setAi(ai());
+    expect(q('[data-role=box]').scrollTop).toBe(120);
+  });
+  test('thanh bộ, tag và nút Lưu được ghim ở đáy popup', () => {
+    const p = setup(); ready(p);
+    expect(root.querySelector('style')!.textContent).toMatch(/\.foot \{[^}]*position: sticky;[^}]*bottom: 0/);
+  });
+});
