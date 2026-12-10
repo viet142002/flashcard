@@ -534,3 +534,11 @@ describe('giao diện popup gọn', () => {
     expect(saves[0][0].row).toMatchObject({ deck_id: 'd-chung', tags: '' });
   });
 });
+
+test('từ dài hay nhiều nhãn cũng không đẩy nút đóng xuống dòng: nút ghim góc trên phải', () => {
+  setup();
+  const css = root.querySelector('style')!.textContent!;
+  expect(css).toMatch(/\.head \{[^}]*position: relative;[^}]*padding-right: 48px/);
+  expect(css).toMatch(/\.head \.close \{[^}]*position: absolute;[^}]*top: 8px;[^}]*right: 8px/);
+  expect(q('[data-role=close]').classList.contains('close')).toBe(true);
+});

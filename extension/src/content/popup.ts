@@ -59,7 +59,8 @@ const CSS = `
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-size: 14px; line-height: 1.4; }
 @media (prefers-color-scheme: dark) { .box { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --accent: #7aa2ff; --accent-fg: #11131a; } }
 .head, .sentence, .status, .list, .example, .foot { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .head .grow { flex: 1; }
+.head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: relative; padding-right: 48px; } .head b { overflow-wrap: anywhere; min-width: 0; }
+.head .close { position: absolute; top: 8px; right: 8px; }
 .chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); white-space: nowrap; }
 button.icon { display: grid; place-items: center; padding: 4px; border-color: transparent; color: var(--accent); } button.icon:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 [hidden] { display: none !important; }
@@ -298,8 +299,7 @@ export function openPopup(o: PopupOptions): Popup {
     speak.addEventListener('click', () => o.speak(o.word));
     head.append(speak);
     for (const pos of new Set(d?.entries.map((e) => e.pos).filter(Boolean))) head.append(h('span', { class: 'chip', 'data-role': 'pos' }, POS_LABEL[pos] ?? pos));
-    head.append(h('span', { class: 'grow' }));
-    const x = h('button', { 'data-role': 'close', title: 'Đóng' }, '✕');
+    const x = h('button', { 'data-role': 'close', class: 'close', title: 'Đóng', 'aria-label': 'Đóng' }, '✕');
     x.addEventListener('click', close);
     head.append(x);
 
