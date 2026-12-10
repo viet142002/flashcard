@@ -43,3 +43,28 @@ npm run build
 | 8 | Cửa sổ 1200 px có thanh bên, 600 px có thanh dưới; sáng và tối | chưa kiểm |
 
 Chưa làm (kế hoạch 2B): phiên ôn, FSRS, kết quả phiên, deploy web. Trang "Quyền riêng tư" thuộc giai đoạn 5.
+
+## Bản đã deploy
+
+`https://flashcard-web.nqviet.workers.dev` (Workers static assets, tên `flashcard-web`). Deploy lại:
+
+```powershell
+npm run build
+```
+
+```powershell
+..api
+ode_modules.binwrangler deploy
+```
+
+## Kiểm cổng giai đoạn 2 (làm tay trên địa chỉ thật)
+
+| # | Việc | Kết quả |
+| --- | --- | --- |
+| 1 | Đăng nhập, thấy số thẻ đến hạn, một lần bấm tới thẻ đầu tiên | chưa kiểm |
+| 2 | Ôn hết một phiên bằng chuột; một phiên khác bằng bàn phím | chưa kiểm |
+| 3 | Sau khi ôn, mở ở máy hoặc cửa sổ ẩn danh khác: lịch ôn và chuỗi ngày khớp | chưa kiểm |
+| 4 | Phát âm đọc được; đổi giọng Anh/Mỹ nghe khác | chưa kiểm |
+| 5 | Menu extension có nút "Mở web để ôn" và mở đúng trang | chưa kiểm |
+| 6 | Giao diện đúng trên điện thoại và máy tính, sáng và tối | chưa kiểm |
+| 7 | Ôn thật hai ngày liên tiếp, chuỗi ngày là 2 | chưa kiểm |
