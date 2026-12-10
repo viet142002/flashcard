@@ -496,3 +496,41 @@ describe('danh sách nghĩa gọn', () => {
     expect(checked()).toEqual([true, false, false]);
   });
 });
+
+describe('giao diện popup gọn', () => {
+  test('mỗi từ loại là một nhãn riêng, không lặp', () => {
+    const p = setup();
+    const entry = (pos: string) => ({ pos, ipa: '', meanings: [`m-${pos}`], examples: [] });
+    ready(p, lookup({ entries: [entry('noun'), entry('verb'), entry('noun'), entry('adj')] }));
+    expect(qa('[data-role=pos]').map((t) => t.textContent)).toEqual(['danh từ', 'động từ', 'tính từ']);
+    qa('[data-role=pos]').forEach((t) => expect(t.classList.contains('chip')).toBe(true));
+  });
+  test('nút nghe là icon loa, có tên cho trình đọc màn hình', () => {
+    const p = setup(); ready(p);
+    const speak = q('[data-role=speak]');
+    expect(speak.querySelector('svg')).toBeTruthy();
+    expect(speak.textContent).toBe('');
+    expect(speak.getAttribute('aria-label')).toBe('Nghe phát âm');
+  });
+  test('bộ và tag ẩn mặc định, chỉ hiện khi bấm Thêm chi tiết, và vẫn mở sau khi vẽ lại', () => {
+    const p = setup(); ready(p);
+    const panel = () => q('[data-role=details-panel]');
+    const toggle = () => q('[data-role=details]');
+    expect(panel().hidden).toBe(true);
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(toggle().textContent).toBe('Thêm chi tiết');
+    click('[data-role=details]');
+    expect(panel().hidden).toBe(false);
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    p.setAi(ai());
+    expect(panel().hidden).toBe(false);
+    click('[data-role=details]');
+    expect(panel().hidden).toBe(true);
+  });
+  test('không mở chi tiết vẫn lưu được vào bộ mặc định', async () => {
+    const p = setup(); ready(p);
+    click('[data-role=save]');
+    await tick();
+    expect(saves[0][0].row).toMatchObject({ deck_id: 'd-chung', tags: '' });
+  });
+});

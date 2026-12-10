@@ -39,6 +39,16 @@ export interface Popup {
   setSession(s: { signedIn: boolean; decks: Deck[]; defaultDeckId: string | null }): void;
 }
 
+function speakerIcon(): SVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13');
+  svg.append(path);
+  return svg;
+}
+
 interface Item { text: string; from: 'dict' | 'ai' | 'manual'; checked: boolean; editing: boolean; flatIndex?: number }
 
 const CSS = `
@@ -49,11 +59,20 @@ const CSS = `
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-size: 14px; line-height: 1.4; }
 @media (prefers-color-scheme: dark) { .box { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --accent: #7aa2ff; --accent-fg: #11131a; } }
 .head, .sentence, .status, .list, .example, .foot { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.head { display: flex; gap: 8px; align-items: center; } .head .grow { flex: 1; }
+.head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .head .grow { flex: 1; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); white-space: nowrap; }
+button.icon { display: grid; place-items: center; padding: 4px; border-color: transparent; color: var(--accent); } button.icon:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+[hidden] { display: none !important; }
+.row input[type=checkbox] { appearance: none; width: 18px; height: 18px; margin: 0; flex: none; display: grid; place-content: center; border: 2px solid var(--muted); border-radius: 6px; cursor: pointer; }
+.row input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+.row input[type=checkbox]:checked::after { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.row input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 .ipa, .pos, .muted { color: var(--muted); }
 .sentence { color: var(--muted); } mark { background: transparent; color: var(--fg); font-weight: 700; }
 .row { display: flex; gap: 8px; align-items: center; } .row input[type=text] { flex: 1; }
-.pick { flex: 1; display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 6px; cursor: pointer; } .pick:hover { background: rgba(127,127,127,.12); } .pick .text { flex: 1; }
+.pick { flex: 1; display: flex; gap: 10px; align-items: center; padding: 7px 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 8px; cursor: pointer; } .pick:hover { background: rgba(127,127,127,.12); } .pick .text { flex: 1; }
+.pick:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 button.ghost { border-color: transparent; color: var(--muted); } button.ghost:hover { border-color: var(--line); color: var(--fg); }
 button.link { border: 0; padding: 4px; margin-right: 8px; color: var(--accent); }
 .box::-webkit-scrollbar { width: 10px; } .box::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
@@ -92,6 +111,7 @@ export function openPopup(o: PopupOptions): Popup {
   let signingIn = false;
   let undoing = false;
   let expanded = false;
+  let showDetails = false;
   let focusItem: Item | null = null;
   const inputItem = new WeakMap<Element, Item>();
   const editable = () => phase === 'edit' || phase === 'saveError';
@@ -273,11 +293,11 @@ export function openPopup(o: PopupOptions): Popup {
 
     const head = h('div', { class: 'head' }, h('b', { 'data-role': 'word' }, o.word));
     if (d?.ipa) head.append(h('span', { class: 'ipa' }, d.ipa));
-    const speak = h('button', { 'data-role': 'speak', title: 'Nghe phát âm' }, '🔊');
+    const speak = h('button', { 'data-role': 'speak', class: 'icon', title: 'Nghe phát âm', 'aria-label': 'Nghe phát âm' });
+    speak.append(speakerIcon());
     speak.addEventListener('click', () => o.speak(o.word));
     head.append(speak);
-    const pos = d?.entries[0]?.pos;
-    if (pos) head.append(h('span', { class: 'pos' }, POS_LABEL[pos] ?? pos));
+    for (const pos of new Set(d?.entries.map((e) => e.pos).filter(Boolean))) head.append(h('span', { class: 'chip', 'data-role': 'pos' }, POS_LABEL[pos] ?? pos));
     head.append(h('span', { class: 'grow' }));
     const x = h('button', { 'data-role': 'close', title: 'Đóng' }, '✕');
     x.addEventListener('click', close);
@@ -315,8 +335,12 @@ export function openPopup(o: PopupOptions): Popup {
       const tag = h('input', { type: 'text', 'data-role': 'tag', placeholder: 'tag' });
       tag.value = tags;
       tag.addEventListener('input', () => { tags = tag.value; });
-      foot.append(h('div', { class: 'line' }, 'Bộ:', deck, 'Tag:', tag));
-      foot.append(h('div', { class: 'actions', 'data-role': 'actions' }, ...actionsView()));
+      const panel = h('div', { class: 'line', 'data-role': 'details-panel' }, 'Bộ:', deck, 'Tag:', tag);
+      panel.hidden = !showDetails; // most saves keep the default deck and no tag
+      const toggle = btn('details', showDetails ? 'Ẩn chi tiết' : 'Thêm chi tiết', () => { showDetails = !showDetails; render(); });
+      toggle.className = 'link';
+      toggle.setAttribute('aria-expanded', String(showDetails));
+      foot.append(panel, h('div', { class: 'actions', 'data-role': 'actions' }, ...(editable() ? [toggle] : []), ...actionsView()));
       box.append(foot);
     }
 
