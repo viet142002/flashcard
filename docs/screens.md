@@ -63,6 +63,8 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 - Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
 - Enter để lưu, Esc để đóng.
 - Popup không có dòng nguồn; nguồn từ điển ghi ở trang cài đặt.
+- Từ loại hiện dạng nhãn. Ô chọn bộ và tag ẩn mặc định, mở bằng "Thêm chi tiết"; không mở thì lưu vào bộ mặc định.
+- Nút nghe là icon loa (cả ở web).
 - Nút đang chạy (Lưu, Hoàn tác, Đăng nhập) hiện vòng xoay ngay trên nút và bị khoá; kết quả lưu hiện ngay tại chỗ nút Lưu.
 
 | Trạng thái | Hiển thị |
@@ -139,7 +141,7 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 └────────────────────────────┘
 ```
 
-Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
+Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 
 | Kiểu | Mặt hỏi | Trả lời | Phản hồi |
 | --- | --- | --- | --- |

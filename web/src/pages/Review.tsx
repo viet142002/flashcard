@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { SpeakButton } from '../components/SpeakButton';
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { parseMeanings, type Store } from '../lib/store';
@@ -150,18 +151,20 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
       ) : !current ? <p role="status" className="muted">Đang tải…</p> : (
         <>
           <div className="card flashcard" data-testid="flashcard" onClick={() => setFlipped(true)}>
-            <h2>{current.word}</h2>
+            <div className="word-line">
+              <h2>{current.word}</h2>
+              <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
+            </div>
             {current.ipa && <p className="muted">{current.ipa}</p>}
-            <button onClick={(e) => { e.stopPropagation(); speak(current.word); }}>Nghe</button>
             {current.source_sentence && <p>{flipped ? current.source_sentence : blank(current.source_sentence, current.word)}</p>}
             {flipped && (
               <div className="answer">
                 {parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
                 {current.example && (
-                  <>
-                    <p className="muted">{current.example}</p>
-                    <button onClick={(e) => { e.stopPropagation(); speak(current.example); }}>Nghe câu ví dụ</button>
-                  </>
+                  <div className="word-line muted">
+                    <span>{current.example}</span>
+                    <SpeakButton label="Nghe câu ví dụ" onSpeak={() => speak(current.example)} />
+                  </div>
                 )}
               </div>
             )}

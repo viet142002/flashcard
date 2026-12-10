@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { Confirm } from '../components/Confirm';
+import { SpeakButton } from '../components/SpeakButton';
 import { State } from '../components/State';
 import { parseMeanings, validateCard, type DeckWithCount, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -65,8 +66,10 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
     <>
       <div className="row" style={{ marginBottom: '1rem' }}>
         <button onClick={() => navigate('/cards')}>Quay lại danh sách</button>
-        <h1 className="grow" style={{ margin: 0 }}>{card.word}</h1>
-        <button onClick={() => speak(form.word)}>Nghe</button>
+        <div className="grow word-line">
+          <h1 style={{ margin: 0 }}>{card.word}</h1>
+          <SpeakButton label="Nghe" onSpeak={() => speak(form.word)} />
+        </div>
         {/^https?:\/\//i.test(card.source_url) && <button onClick={() => openUrl(card.source_url)}>Mở trang gốc</button>}
       </div>
 

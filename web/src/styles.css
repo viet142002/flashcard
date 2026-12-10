@@ -57,10 +57,19 @@ a.button.primary { background: var(--accent); color: var(--accent-fg); border-co
 
 /* Rating buttons: colour, label, when it comes back, and the key that presses it. */
 .ratings button.rate { display: grid; justify-items: center; gap: .15rem; border-width: 2px; }
-.rate small { color: var(--muted); font-size: .8rem; }
-.rate kbd { font: .7rem ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 .35rem; }
-.rate-1 { border-color: #e03131 !important; } .rate-2 { border-color: #f08c00 !important; }
-.rate-3 { border-color: var(--accent) !important; } .rate-4 { border-color: #2f9e44 !important; }
+.rate span { font-weight: 600; }
+.rate small { font-size: .8rem; opacity: .9; }
+.rate kbd { font: .7rem ui-monospace, monospace; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; padding: 0 .35rem; }
+/* One solid colour each; all dark enough for white text in both themes. */
+.ratings button.rate { color: #fff; border-color: transparent; }
+.ratings button.rate-1 { background: #c92a2a; } .ratings button.rate-2 { background: #a85400; }
+.ratings button.rate-3 { background: #3250c8; } .ratings button.rate-4 { background: #237a34; }
+.ratings button.rate:hover { filter: brightness(1.12); }
+
+.word-line { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+.grow.word-line { justify-content: flex-start; }
+button.speak { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; border-color: transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); flex: none; }
+button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 @media (hover: none) { .rate kbd { display: none; } }
 
 /* Card list */
