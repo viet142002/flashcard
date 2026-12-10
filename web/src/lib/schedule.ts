@@ -1,0 +1,33 @@
+import { createEmptyCard, fsrs, generatorParameters, type Card as FsrsCard } from 'ts-fsrs';
+import type { ReviewState } from '../types';
+
+export type Rating = 1 | 2 | 3 | 4;
+const DAY = 86_400_000;
+
+// No in-day learning steps: they need a step counter the schema does not store, and without it a card repeats step one forever.
+const engine = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: false }));
+
+export function schedule(prev: ReviewState, rating: Rating, nowMs: number): ReviewState {
+  const at = Math.max(nowMs, prev.last_review_at ?? 0); // the library throws if the clock went backwards
+  const seen = prev.reps > 0 && prev.stability > 0 && prev.last_review_at !== null;
+  const card: FsrsCard = seen
+    ? {
+        ...createEmptyCard(new Date(at)),
+        due: new Date(prev.due_at), stability: prev.stability, difficulty: prev.difficulty, reps: prev.reps, lapses: prev.lapses,
+        state: prev.state as FsrsCard['state'], last_review: new Date(prev.last_review_at!),
+        scheduled_days: Math.max(0, Math.round((prev.due_at - prev.last_review_at!) / DAY)),
+      }
+    : createEmptyCard(new Date(at));
+  const next = engine.next(card, new Date(at), rating).card;
+  return {
+    ...prev,
+    state: next.state,
+    due_at: next.due.getTime(),
+    last_review_at: at,
+    stability: next.stability,
+    difficulty: next.difficulty,
+    reps: prev.reps + 1,
+    lapses: seen ? next.lapses : prev.lapses,
+    updated_at: nowMs,
+  };
+}

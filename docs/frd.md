@@ -158,7 +158,7 @@ Web viết bằng React và TypeScript, app Android viết bằng Flutter, exten
 | App Android | Flutter, `drift` (SQLite); FSRS bằng gói Dart (làm ở giai đoạn 3) |
 | API | Workers với TypeScript và Hono |
 | Đăng nhập | Google Sign-In; Worker xác minh ID token. Không tự lưu mật khẩu vì gói free giới hạn CPU rất thấp |
-| Lịch ôn | Thuật toán FSRS, tính ở client |
+| Lịch ôn | Thuật toán FSRS, tính ở client. Không dùng bước học trong ngày: khoảng ôn nhỏ nhất là 1 ngày. Thẻ "đến hạn hôm nay" là thẻ có hạn trước nửa đêm tối nay theo giờ máy |
 | Phát âm | Web Speech API trên trình duyệt, `flutter_tts` trên Android |
 | Nhắc ôn | `flutter_local_notifications`, không cần server |
 | Từ điển | [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary) (SQLite, CC BY-SA 4.0), phải ghi nguồn kèm nội dung ATTRIBUTION.md |
