@@ -42,3 +42,13 @@ input[type=text], input[type=search], select, textarea { background: var(--surfa
 
 a.button { display: inline-block; text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1.4rem; }
 a.button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+.review { display: grid; gap: 1rem; max-width: 640px; margin: 0 auto; }
+.review progress { accent-color: var(--accent); }
+.flashcard { min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .5rem; cursor: pointer; padding: 2rem 1rem; }
+.flashcard h2 { font-size: 2.2rem; margin: 0; overflow-wrap: anywhere; }
+.flashcard p { margin: 0; }
+.answer { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; width: 100%; display: grid; gap: .4rem; justify-items: center; }
+.meaning { font-size: 1.25rem; font-weight: 600; }
+.ratings { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.ratings button { padding: .8rem .25rem; }

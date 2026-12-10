@@ -13,6 +13,7 @@ import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
 import { Login, renderGoogleButton } from './pages/Login';
+import { Review } from './pages/Review';
 import { Settings } from './pages/Settings';
 import { Today } from './pages/Today';
 import { ServicesContext, useServices, type Services } from './services';
@@ -21,6 +22,7 @@ const CardsRoute = () => { const { store, api: a } = useServices(); return <Card
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
 const DecksRoute = () => { const { store } = useServices(); return <Decks store={store} />; };
 const SettingsRoute = () => { const { api: a, db: d, sync: sy, session: se } = useServices(); return <Settings api={a} db={d} sync={sy} session={se} onSignOut={() => {}} />; };
+const ReviewRoute = () => { const { db: d, store } = useServices(); return <Review db={d} store={store} speak={(t) => speak(t)} now={Date.now} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -31,6 +33,7 @@ export function AppRoutes() {
       <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} session={s} adopt={(email, discard) => adoptAccount(localDb, email, discard)} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
+        <Route path="/review" element={<ReviewRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />
         <Route path="/decks" element={<DecksRoute />} />
