@@ -82,7 +82,8 @@ describe('nghĩa AI đến sau', () => {
     expect(rowTexts()).toEqual(['bờ sông', 'Ngân hàng.', 'Dãy, hàng.']);
     expect(qa('[data-role=meaning]')[0].textContent).toContain('AI');
     expect(checked()).toEqual([true, false, false]);
-    expect(root.textContent).toContain('gemma-4');
+    expect(root.textContent).not.toContain('gemma-4'); // no source line in the popup
+    expect(root.textContent).not.toContain('Nguồn');
     expect(q('[data-role=status]').textContent).not.toContain('đang chọn');
   });
   test('đã chạm vào danh sách: lựa chọn của người dùng giữ nguyên, nghĩa AI hiện thêm không tích', () => {
@@ -157,7 +158,7 @@ describe('lưu', () => {
     expect(card.row).toMatchObject({ id: CARD_ID, deck_id: 'd-chung', word: 'bank', lemma: 'bank', meaning_vi: '["Bờ sông."]', meaning_source: 'dict',
       source_sentence: 'We sat on the bank of the river.', source_url: 'https://a.test/x', example: 'The river burst its banks.', updated_at: 1000 });
     expect(state.row).toMatchObject({ card_id: CARD_ID, due_at: 1000 });
-    expect(q('[data-role=status]').textContent).toContain('Đã lưu vào Chung');
+    expect(q('[data-role=save-status]').textContent).toContain('Đã lưu vào Chung');
   });
   test('lưu vào bộ và tag đã chọn; nghĩa tích thêm được lưu theo thứ tự', async () => {
     const p = setup(); ready(p);
@@ -194,14 +195,14 @@ describe('lưu', () => {
     saveReply = { ok: false, error: 'offline' };
     click('[data-role=save]');
     await tick();
-    expect(q('[data-role=status]').textContent).toContain('Mất mạng');
+    expect(q('[data-role=save-status]').textContent).toContain('Mất mạng');
     expect(checked()).toEqual([true, true, false]);
     saveReply = { ok: true, data: {} };
     click('[data-role=save]');
     await tick();
     expect(saves).toHaveLength(2);
     expect((saves[1][0].row as { id: string }).id).toBe(saves[0][0].row.id);
-    expect(q('[data-role=status]').textContent).toContain('Đã lưu');
+    expect(q('[data-role=save-status]').textContent).toContain('Đã lưu');
   });
   test('Lưu khoá khi không nghĩa nào được tích', () => {
     const p = setup(); ready(p);
@@ -366,5 +367,83 @@ describe('sửa sau review', () => {
     expect(after.value).toBe('abcdef');
     expect(root.activeElement).toBe(after);
     expect(after.selectionStart).toBe(3);
+  });
+});
+
+describe('trạng thái tải ngay tại nơi bấm', () => {
+  const pendingSave = () => {
+    let finish!: (r: Reply<unknown>) => void;
+    const p = setup({ onSave: (c) => { saves.push(c); return new Promise((r) => { finish = r; }); } });
+    ready(p);
+    return { finish: (r: Reply<unknown>) => finish(r) };
+  };
+
+  test('mở popup: có vòng xoay khi đang tra và khi AI đang chọn; hết thì mất', () => {
+    const p = setup();
+    expect(q('[data-role=status] .spinner')).toBeTruthy();
+    ready(p);
+    expect(q('[data-role=status] .spinner')).toBeTruthy();
+    p.setAi(ai());
+    expect(q('[data-role=status] .spinner')).toBeNull();
+  });
+  test('chưa có danh sách bộ: ô bộ ghi đang tải', () => {
+    const p = setup();
+    p.setLookup(lookup());
+    expect(q('[data-role=deck]').textContent).toContain('Đang tải');
+    p.setSession({ signedIn: true, decks: DECKS, defaultDeckId: null });
+    expect(q('[data-role=deck]').textContent).not.toContain('Đang tải');
+  });
+  test('bấm Lưu: chính nút đó quay và bị khoá; xong thì báo ngay tại chỗ nút', async () => {
+    const s = pendingSave();
+    click('[data-role=save]');
+    const button = q('[data-role=save]') as HTMLButtonElement;
+    expect(button.textContent).toContain('Đang lưu');
+    expect(button.querySelector('.spinner')).toBeTruthy();
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    s.finish({ ok: true, data: {} });
+    await tick();
+    const footer = q('[data-role=actions]');
+    expect(footer.textContent).toContain('Đã lưu vào Chung');
+    expect(footer.querySelector('[data-role=undo]')).toBeTruthy();
+    expect(q('[data-role=status]').textContent).toBe('');
+  });
+  test('lưu lỗi: thông báo nằm cạnh nút Lưu, không ở đầu popup', async () => {
+    const s = pendingSave();
+    click('[data-role=save]');
+    s.finish({ ok: false, error: 'offline' });
+    await tick();
+    expect(q('[data-role=actions] [role=alert]').textContent).toContain('Mất mạng');
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(false);
+  });
+  test('bấm Hoàn tác: nút Hoàn tác quay đến khi xong', async () => {
+    const s = pendingSave();
+    click('[data-role=save]');
+    s.finish({ ok: true, data: {} });
+    await tick();
+    click('[data-role=undo]');
+    const undo = q('[data-role=undo]') as HTMLButtonElement;
+    expect(undo.querySelector('.spinner')).toBeTruthy();
+    expect(undo.disabled).toBe(true);
+    click('[data-role=undo]');
+    expect(saves).toHaveLength(2);
+    s.finish({ ok: true, data: {} });
+    await tick();
+    expect(q('[data-role=actions]').textContent).toContain('Đã hoàn tác');
+  });
+  test('bấm Đăng nhập: nút quay và bị khoá; huỷ đăng nhập thì bấm lại được', async () => {
+    let done!: () => void;
+    const onSignIn = vi.fn(() => new Promise<void>((r) => { done = r; }));
+    const p = setup({ onSignIn });
+    p.setLookup({ ok: false, error: 'auth' });
+    click('[data-role=signin]');
+    const button = () => q('[data-role=signin]') as HTMLButtonElement;
+    expect(button().querySelector('.spinner')).toBeTruthy();
+    expect(button().disabled).toBe(true);
+    click('[data-role=signin]');
+    expect(onSignIn).toHaveBeenCalledOnce();
+    done();
+    await tick();
+    expect(button().disabled).toBe(false);
   });
 });

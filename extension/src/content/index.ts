@@ -64,7 +64,7 @@ function openFor(sel: PickedText) {
       if (reply.ok && card?.deck_id) void chrome.storage.sync.set({ settings: { ...settings, defaultDeckId: card.deck_id } }); // "last used deck"
       return reply;
     },
-    onSignIn: async () => { const r = await send({ type: 'signIn' }); if (r.ok) void run(p, word, sentence); },
+    onSignIn: async () => { const r = await send({ type: 'signIn' }); if (r.ok) await run(p, word, sentence); },
     onRetry: () => void run(p, word, sentence),
     onClose: () => { popup = null; popupHost = null; },
     newId: () => crypto.randomUUID(),

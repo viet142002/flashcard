@@ -35,7 +35,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 
 ### E1. Icon khi bôi đen
 
-- Icon 24×24 px hiện cạnh cuối vùng chọn, không che chữ đang chọn.
+- Icon ngôi sao 24×24 px hiện cạnh cuối vùng chọn, không che chữ đang chọn. Chỉ hiện sau khi người dùng thả chuột (đang kéo thì chưa hiện).
 - Bấm icon mở E2; bấm ra ngoài hoặc cuộn xa thì ẩn.
 - Kiểu tự động: bỏ qua icon, mở E2 sau N ms (tối đa 5 từ).
 
@@ -53,7 +53,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 │ Ví dụ: The river burst its banks.│
 ├──────────────────────────────────┤
 │ Bộ: [Đọc báo ▾]   Tag: [+]       │
-│ Nguồn: tên model      [ Lưu thẻ ]│
+│                       [ Lưu thẻ ]│
 └──────────────────────────────────┘
 ```
 
@@ -61,6 +61,8 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 - Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn.
 - Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
 - Enter để lưu, Esc để đóng.
+- Popup không có dòng nguồn; nguồn từ điển ghi ở trang cài đặt.
+- Nút đang chạy (Lưu, Hoàn tác, Đăng nhập) hiện vòng xoay ngay trên nút và bị khoá; kết quả lưu hiện ngay tại chỗ nút Lưu.
 
 | Trạng thái | Hiển thị |
 | --- | --- |

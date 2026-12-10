@@ -24,7 +24,7 @@ export interface PopupOptions {
   url: string;
   speak(text: string): void;
   onSave(changes: SyncItem[]): Promise<Reply<unknown>>;
-  onSignIn(): void;
+  onSignIn(): void | Promise<void>;
   onRetry(): void;
   onClose(): void;
   newId(): string;
@@ -59,6 +59,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .foot { display: grid; gap: 6px; border-bottom: 0; } .foot .line { display: flex; gap: 8px; align-items: center; }
 select, input[type=text] { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 .status:empty { display: none; }
+.actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.note { margin-right: auto; } .error { color: #c92a2a; }
+@media (prefers-color-scheme: dark) { .error { color: #ff8787; } }
+.spinner { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 `;
 
 export function openPopup(o: PopupOptions): Popup {
@@ -77,6 +83,8 @@ export function openPopup(o: PopupOptions): Popup {
   let phase: 'edit' | 'saving' | 'saved' | 'undone' | 'saveError' = 'edit';
   let saveError: ApiError | null = null;
   let savedInput: SaveInput | null = null;
+  let signingIn = false;
+  let undoing = false;
   let focusItem: Item | null = null;
   const inputItem = new WeakMap<Element, Item>();
   const editable = () => phase === 'edit' || phase === 'saveError';
@@ -112,7 +120,7 @@ export function openPopup(o: PopupOptions): Popup {
 
   async function save() {
     if ((phase !== 'edit' && phase !== 'saveError') || !canSave()) return;
-    phase = 'saving'; render();
+    phase = 'saving'; saveError = null; render();
     const d = data();
     const input: SaveInput = {
       cardId, deckId: deckId!, word: o.word, lemma: d?.lemma ?? o.word.toLowerCase(), ipa: d?.ipa ?? '',
@@ -126,8 +134,10 @@ export function openPopup(o: PopupOptions): Popup {
   }
 
   async function undo() {
-    if (phase !== 'saved' || !savedInput) return;
+    if (phase !== 'saved' || !savedInput || undoing) return;
+    undoing = true; saveError = null; render();
     const reply = await o.onSave(buildUndo(savedInput, o.now()));
+    undoing = false;
     if (closed) return;
     if (reply.ok) phase = 'undone'; else { phase = 'saved'; saveError = reply.error; }
     render();
@@ -154,31 +164,54 @@ export function openPopup(o: PopupOptions): Popup {
   });
   for (const type of ['keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
 
-  function statusView(): { text: string; buttons: HTMLElement[] } {
-    const btn = (role: string, label: string, on: () => void, primary = false) => {
-      const b = h('button', { 'data-role': role, ...(primary ? { class: 'primary' } : {}) }, label);
-      b.addEventListener('click', on);
-      return b;
-    };
-    const signIn = () => ({ text: 'Cần đăng nhập để tra và lưu từ.', buttons: [btn('signin', 'Đăng nhập bằng Google', () => o.onSignIn(), true)] });
+  const btn = (role: string, label: string, on: () => void, o2: { primary?: boolean; busy?: string } = {}) => {
+    const el = h('button', { 'data-role': role, ...(o2.primary ? { class: 'primary' } : {}) });
+    // While its action runs, the pressed button itself shows the spinner and cannot be pressed again.
+    if (o2.busy) { el.append(spinner(), o2.busy); el.disabled = true; el.setAttribute('aria-busy', 'true'); }
+    else el.append(label);
+    el.addEventListener('click', on);
+    return el;
+  };
+  const spinner = () => h('span', { class: 'spinner', 'aria-hidden': 'true' });
+
+  async function signIn() {
+    if (signingIn) return;
+    signingIn = true; render();
+    try { await o.onSignIn(); } finally { signingIn = false; render(); }
+  }
+  const signInButton = () => btn('signin', 'Đăng nhập bằng Google', () => void signIn(), { primary: true, busy: signingIn ? 'Đang đăng nhập…' : undefined });
+
+  // Top line: lookup and AI progress only. Everything about saving appears next to the Save button.
+  function statusView(): { text: string; loading?: boolean; buttons: HTMLElement[] } {
+    const needSignIn = () => ({ text: 'Cần đăng nhập để tra và lưu từ.', buttons: [signInButton()] });
     const retry = () => btn('retry', 'Thử lại', () => { lookup = 'loading'; aiState = 'pending'; aiResult = null; phase = 'edit'; render(); o.onRetry(); });
-    if (phase === 'saving') return { text: 'Đang lưu…', buttons: [] };
-    if (phase === 'saved') return { text: `Đã lưu vào ${selectedDeck()?.name ?? ''}`, buttons: [btn('undo', 'Hoàn tác', () => void undo())] };
-    if (phase === 'undone') return { text: 'Đã hoàn tác.', buttons: [] };
-    if (phase === 'saveError') {
-      if (saveError === 'auth') return signIn();
-      return { text: saveError === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Lỗi máy chủ, chưa lưu được.', buttons: [] };
-    }
-    if (lookup === 'loading') return { text: 'Đang tra…', buttons: [] };
+    if (phase !== 'edit') return { text: '', buttons: [] };
+    if (lookup === 'loading') return { text: 'Đang tra…', loading: true, buttons: [] };
     if ('error' in lookup) {
-      if (lookup.error === 'auth') return signIn();
+      if (lookup.error === 'auth') return needSignIn();
       return { text: lookup.error === 'offline' ? 'Mất mạng.' : 'Lỗi máy chủ.', buttons: [retry()] };
     }
-    if (session && !session.signedIn) return signIn();
-    if (aiState === 'pending') return { text: 'AI đang chọn nghĩa…', buttons: [] };
+    if (session && !session.signedIn) return needSignIn();
+    if (aiState === 'pending') return { text: 'AI đang chọn nghĩa…', loading: true, buttons: [] };
     if (aiState === 'limit') return { text: 'Hết lượt AI hôm nay', buttons: [] };
     if (aiState === 'error') return { text: 'Không gọi được AI, đang dùng nghĩa từ điển.', buttons: [] };
     return { text: '', buttons: [] };
+  }
+
+  function actionsView(): HTMLElement[] {
+    const note = (text: string, alert = false) => h('span', { 'data-role': 'save-status', class: alert ? 'note error' : 'note', role: alert ? 'alert' : 'status' }, text);
+    saveButton = btn('save', 'Lưu thẻ', () => void save(), { primary: true, busy: phase === 'saving' ? 'Đang lưu…' : undefined });
+    if (phase !== 'saving') saveButton.disabled = !canSave() || !editable();
+    if (phase === 'saved') {
+      const undoButton = btn('undo', 'Hoàn tác', () => void undo(), { busy: undoing ? 'Đang hoàn tác…' : undefined });
+      return [saveError ? note('Không hoàn tác được, thử lại.', true) : note(`✓ Đã lưu vào ${selectedDeck()?.name ?? ''}`), undoButton];
+    }
+    if (phase === 'undone') return [note('Đã hoàn tác.')];
+    if (phase === 'saveError') {
+      if (saveError === 'auth') return [note('Cần đăng nhập lại.', true), signInButton()];
+      return [note(saveError === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Lỗi máy chủ, chưa lưu được.', true), saveButton];
+    }
+    return [saveButton];
   }
 
   function sentenceView(): HTMLElement {
@@ -228,7 +261,7 @@ export function openPopup(o: PopupOptions): Popup {
     items.forEach((i) => { if (i.editing && i.text.trim() && i !== focusItem && i !== typing) i.editing = false; });
     const d = data();
     const status = statusView();
-    const statusEl = h('div', { class: 'status', 'data-role': 'status' }, status.text, ...status.buttons);
+    const statusEl = h('div', { class: 'status', 'data-role': 'status' }, ...(status.loading ? [spinner()] : []), ...(status.text ? [status.text] : []), ...status.buttons);
 
     const head = h('div', { class: 'head' }, h('b', { 'data-role': 'word' }, o.word));
     if (d?.ipa) head.append(h('span', { class: 'ipa' }, d.ipa));
@@ -259,17 +292,14 @@ export function openPopup(o: PopupOptions): Popup {
       const foot = h('div', { class: 'foot' });
       const deck = h('select', { 'data-role': 'deck' });
       for (const dk of session?.decks ?? []) deck.append(h('option', { value: dk.id }, dk.name));
+      if (!session) { deck.append(h('option', { value: '' }, 'Đang tải bộ thẻ…')); deck.disabled = true; }
       if (deckId) deck.value = deckId;
       deck.addEventListener('change', () => { deckId = deck.value; });
       const tag = h('input', { type: 'text', 'data-role': 'tag', placeholder: 'tag' });
       tag.value = tags;
       tag.addEventListener('input', () => { tags = tag.value; });
       foot.append(h('div', { class: 'line' }, 'Bộ:', deck, 'Tag:', tag));
-      const source = h('span', { class: 'muted' }, `Nguồn: ${aiResult ? aiResult.model : 'từ điển'}`);
-      saveButton = h('button', { 'data-role': 'save', class: 'primary' }, 'Lưu thẻ');
-      saveButton.addEventListener('click', () => void save());
-      saveButton.disabled = !canSave() || !canEdit;
-      foot.append(h('div', { class: 'line' }, source, h('span', { class: 'grow', style: 'flex:1' }), ...(phase === 'saved' || phase === 'undone' ? [] : [saveButton])));
+      foot.append(h('div', { class: 'actions', 'data-role': 'actions' }, ...actionsView()));
       box.append(foot);
     }
 

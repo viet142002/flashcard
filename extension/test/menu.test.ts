@@ -104,6 +104,11 @@ describe('cài đặt (E4)', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['news.test'] }));
     expect(root.querySelectorAll('[data-role=remove-host]')).toHaveLength(1);
   });
+  test('ghi nguồn từ điển theo giấy phép (popup không còn dòng nguồn)', () => {
+    draw();
+    expect(root.textContent).toContain('CC BY-SA 4.0');
+    expect(root.querySelector('a')!.getAttribute('href')).toBe('https://github.com/skypediacode/english-vietnamese-dictionary');
+  });
   test('đăng xuất', () => {
     const { onSignOut } = draw();
     click('[data-role=signout]');

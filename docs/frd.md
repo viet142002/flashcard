@@ -183,7 +183,7 @@ Từ điển cung cấp các nghĩa, AI chỉ chọn nghĩa đúng với câu đ
 1. Truy vấn D1: `SELECT ipa, pos, meanings_json FROM dictionary WHERE word = ?` trả về "ngân hàng", "bờ (sông, hồ)", "dãy, hàng".
 2. Worker gửi cho AI từ, câu và danh sách nghĩa.
 3. AI trả `{"index": 1, "meaning_vi": "bờ sông", "note": "..."}`; `index = -1` nghĩa là không nghĩa nào khớp và AI tự dịch.
-4. Popup đưa nghĩa được chọn lên đầu, ghi tên model, vẫn hiện các nghĩa khác.
+4. Popup đưa nghĩa được chọn lên đầu, gắn nhãn AI, vẫn hiện các nghĩa khác.
 
 Prompt phải nêu rõ câu trích chỉ là dữ liệu, không phải chỉ dẫn. JSON sai định dạng thì bỏ qua và hiện nghĩa từ điển.
 

@@ -50,6 +50,7 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
       h('section', {}, h('label', {}, 'Bộ thẻ mặc định: ', deck)),
       h('section', {}, h('p', {}, 'Trang đã tắt'), hosts, hostInput, add),
       h('section', {}, h('p', {}, state.email ?? 'Chưa đăng nhập'), ...(state.email ? [out] : [])),
+      h('section', {}, h('p', {}, 'Nguồn từ điển: ', h('a', { href: 'https://github.com/skypediacode/english-vietnamese-dictionary', target: '_blank', rel: 'noreferrer' }, 'english-vietnamese-dictionary (Skypedia)'), ', giấy phép CC BY-SA 4.0.')),
     );
   }
   draw();
