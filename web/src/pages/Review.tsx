@@ -159,6 +159,7 @@ export function Review({ db, store, speak, now }: { db: Db; store: Store; speak(
             {current.source_sentence && <p>{flipped ? current.source_sentence : blank(current.source_sentence, current.word)}</p>}
             {flipped && (
               <div className="answer">
+                {current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
                 {parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
                 {current.example && (
                   <div className="word-line muted">

@@ -4,7 +4,7 @@ import { normalizeSettings } from './lib/settings';
 import type { Msg } from './messages';
 import type { Reply, Summary } from './types';
 
-export interface MenuState { signedIn: boolean; email?: string; summary?: Summary; host: string; hostEnabled: boolean; webUrl: string }
+export interface MenuState { signedIn: boolean; email?: string; summary?: Summary; loading?: boolean; host: string; hostEnabled: boolean; webUrl: string }
 export interface MenuHandlers { onToggleHost(): void; onSignIn(): void; onOpenWeb(): void; onOpenOptions(): void }
 
 const firstMeaning = (json: string): string => {
@@ -18,6 +18,7 @@ export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): v
     kids.push(h('p', {}, 'Đăng nhập để tra và lưu từ.'), button('signin', 'Đăng nhập bằng Google', hd.onSignIn));
   } else {
     kids.push(h('p', {}, s.email ?? ''));
+    if (s.loading) kids.push(h('p', { role: 'status' }, 'Đang tải…'));
     if (s.summary) {
       kids.push(h('p', {}, `AI còn lại hôm nay: ${s.summary.aiRemaining}`), h('p', {}, `Thẻ đến hạn: ${s.summary.due}`));
       if (s.summary.recent.length) {
@@ -47,11 +48,11 @@ async function main() {
     const settings = normalizeSettings((await chrome.storage.sync.get('settings')).settings);
     const session = await send({ type: 'session' });
     const signedIn = session.ok && session.data.signedIn;
-    const summary = signedIn ? await send({ type: 'summary' }) : null;
-    renderMenu(root, {
-      signedIn: signedIn && !(summary && !summary.ok && summary.error === 'auth'), email: session.ok ? session.data.email : undefined,
-      summary: summary?.ok ? summary.data : undefined, host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
-    }, {
+    const state: MenuState = {
+      signedIn, email: session.ok ? session.data.email : undefined, loading: signedIn,
+      host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
+    };
+    const handlers: MenuHandlers = {
       onToggleHost: async () => {
         const next = settings.disabledHosts.includes(host) ? settings.disabledHosts.filter((x) => x !== host) : [...settings.disabledHosts, host];
         await chrome.storage.sync.set({ settings: { ...settings, disabledHosts: next } });
@@ -60,7 +61,11 @@ async function main() {
       onSignIn: async () => { await send({ type: 'signIn' }); void draw(); },
       onOpenWeb: () => void chrome.tabs.create({ url: config.webUrl }),
       onOpenOptions: () => void chrome.runtime.openOptionsPage(),
-    });
+    };
+    renderMenu(root, state, handlers); // everything local shows at once; the summary needs the network
+    if (!signedIn) return;
+    const summary = await send({ type: 'summary' });
+    renderMenu(root, { ...state, loading: false, signedIn: summary.ok || summary.error !== 'auth', summary: summary.ok ? summary.data : undefined }, handlers);
   }
   await draw();
 }

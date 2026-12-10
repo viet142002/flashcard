@@ -156,7 +156,7 @@ export function openPopup(o: PopupOptions): Popup {
     const d = data();
     const input: SaveInput = {
       cardId, deckId: deckId!, word: o.word, lemma: d?.lemma ?? o.word.toLowerCase(), ipa: d?.ipa ?? '',
-      example: d?.entries.flatMap((e) => e.examples)[0] ?? '', sentence: o.sentence, url: o.url, tags: tags.trim(),
+      example: d?.entries.flatMap((e) => e.examples)[0] ?? '', sentence: o.sentence, sentenceVi: translated.sentence, url: o.url, tags: tags.trim(),
       meanings: items.filter((i) => i.checked).map((i) => ({ text: i.text, from: i.from })), now: o.now(),
     };
     const reply = await o.onSave(buildSave(input));

@@ -2,7 +2,7 @@ import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from './app';
 import type { SyncItem, SyncTable } from './types';
 
-type F = { t: 'uuid' | 'str' | 'int' | 'num' | 'jsonArr'; opt?: boolean; nullable?: boolean; max?: number };
+type F = { t: 'uuid' | 'str' | 'int' | 'num' | 'jsonArr'; opt?: boolean; nullable?: boolean; max?: number; keep?: boolean };
 const uuid: F = { t: 'uuid' };
 const int: F = { t: 'int' };
 const str = (max: number, opt = true): F => ({ t: 'str', max, opt });
@@ -11,7 +11,7 @@ const SPEC: Record<SyncTable, Record<string, F>> = {
   decks: { id: uuid, name: str(200, false), updated_at: int, deleted_at: { t: 'int', nullable: true } },
   cards: {
     id: uuid, deck_id: uuid, word: str(64, false), lemma: str(64, false), meaning_vi: { t: 'jsonArr', max: 2000 },
-    ipa: str(200), example: str(2000), source_sentence: str(2000), source_url: str(2048), tags: str(500), meaning_source: str(32),
+    ipa: str(200), example: str(2000), source_sentence: str(2000), sentence_vi: { ...str(2000), keep: true }, source_url: str(2048), tags: str(500), meaning_source: str(32),
     updated_at: int, deleted_at: { t: 'int', nullable: true },
   },
   review_states: {
@@ -29,6 +29,7 @@ function clean(table: SyncTable, row: unknown): Record<string, string | number |
   for (const [col, f] of Object.entries(SPEC[table])) {
     const v = (row as Record<string, unknown>)[col];
     if (v === undefined || v === null) {
+      if (f.keep) continue; // old clients do not send it: leave the stored value alone
       if (f.nullable) { out[col] = null; continue; }
       if (!f.opt) return null;
       out[col] = f.t === 'str' ? '' : 0;
@@ -116,7 +117,7 @@ export const pushHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
 
 export const PULL_SQL: Record<SyncTable, string> = {
   decks: 'SELECT id, name, is_default, updated_at, deleted_at, seq FROM decks WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
-  cards: 'SELECT id, deck_id, word, lemma, meaning_vi, ipa, example, source_sentence, source_url, tags, meaning_source, updated_at, deleted_at, seq FROM cards WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
+  cards: 'SELECT id, deck_id, word, lemma, meaning_vi, ipa, example, source_sentence, sentence_vi, source_url, tags, meaning_source, updated_at, deleted_at, seq FROM cards WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
   review_states: 'SELECT card_id, state, due_at, last_review_at, stability, difficulty, reps, lapses, updated_at, seq FROM review_states WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
   review_logs: 'SELECT id, card_id, rating, mode, reviewed_at, seq FROM review_logs WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
 };

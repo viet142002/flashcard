@@ -27,9 +27,9 @@ export function CardDetail({ store, speak, openUrl }: CardDetailProps) {
   );
 }
 
-interface Form { word: string; meanings: string[]; ipa: string; example: string; source_sentence: string; source_url: string; deck_id: string; tags: string }
+interface Form { word: string; meanings: string[]; ipa: string; example: string; source_sentence: string; sentence_vi: string; source_url: string; deck_id: string; tags: string }
 const toForm = (c: Card): Form => ({
-  word: c.word, meanings: parseMeanings(c.meaning_vi), ipa: c.ipa, example: c.example, source_sentence: c.source_sentence,
+  word: c.word, meanings: parseMeanings(c.meaning_vi), ipa: c.ipa, example: c.example, source_sentence: c.source_sentence, sentence_vi: c.sentence_vi ?? '',
   source_url: c.source_url, deck_id: c.deck_id, tags: c.tags,
 });
 
@@ -88,6 +88,7 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
         <label>Phiên âm <input type="text" value={form.ipa} onChange={(e) => set('ipa', e.target.value)} /></label>
         <label>Ví dụ <textarea rows={2} value={form.example} onChange={(e) => set('example', e.target.value)} /></label>
         <label>Câu gốc <textarea rows={2} value={form.source_sentence} onChange={(e) => set('source_sentence', e.target.value)} /></label>
+        <label>Nghĩa câu gốc <textarea rows={2} value={form.sentence_vi} onChange={(e) => set('sentence_vi', e.target.value)} /></label>
         <label>Link trang <input type="text" value={form.source_url} onChange={(e) => set('source_url', e.target.value)} /></label>
         <label>Bộ
           <select value={form.deck_id} onChange={(e) => set('deck_id', e.target.value)}>

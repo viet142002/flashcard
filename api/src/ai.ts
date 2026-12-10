@@ -5,9 +5,10 @@ import { resolveLemma } from './lemma';
 import type { Deps } from './types';
 
 export const MODEL = '@cf/google/gemma-4-26b-a4b-it';
-export const DAILY_LIMIT = 50;
+export const DEFAULT_LIMIT = 50; // same as the column default of users.ai_limit
 const MAX_MEANINGS = 30;
 const MAX_TRANSLATION = 600;
+const TIMEOUT_MS = 12_000; // with both translations the median is 3.7 s, so 5 s cut off about one call in ten
 
 export interface AiResult { index: number; meaning_vi: string; note: string; sentence_vi: string; example_vi: string; model: string }
 
@@ -45,9 +46,12 @@ export function parseReply(text: string, meaningCount: number): Omit<AiResult, '
 
 export const utcDay = (nowMs: number) => new Date(nowMs).toISOString().slice(0, 10);
 
+const dailyLimit = async (db: D1Database, userId: string) =>
+  (await db.prepare('SELECT ai_limit FROM users WHERE id = ?').bind(userId).first<{ ai_limit: number }>())?.ai_limit ?? DEFAULT_LIMIT;
+
 export async function remainingToday(db: D1Database, userId: string, nowMs: number): Promise<number> {
   const row = await db.prepare('SELECT count FROM ai_usage WHERE user_id = ? AND day = ?').bind(userId, utcDay(nowMs)).first<{ count: number }>();
-  return Math.max(0, DAILY_LIMIT - (row?.count ?? 0));
+  return Math.max(0, (await dailyLimit(db, userId)) - (row?.count ?? 0));
 }
 
 export const aiHandler = (deps: Deps): MiddlewareHandler<AppEnv> => async (c) => {
@@ -65,9 +69,10 @@ export const aiHandler = (deps: Deps): MiddlewareHandler<AppEnv> => async (c) =>
   if (hit) return c.json({ ...JSON.parse(hit.result_json), remaining: await remainingToday(db, userId, deps.now()) });
 
   // The limiter lives in SQL so two parallel requests cannot both take the last slot.
-  const used = await db.prepare(
+  const limit = await dailyLimit(db, userId);
+  const used = limit > 0 && await db.prepare( // the first row of a day is inserted without the WHERE below
     'INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count')
-    .bind(userId, utcDay(deps.now()), DAILY_LIMIT).first<{ count: number }>();
+    .bind(userId, utcDay(deps.now()), limit).first<{ count: number }>();
   if (!used) return c.json({ error: 'ai_limit' }, 429);
 
   const meanings = [...new Set(entries.flatMap((e) => e.meanings))].slice(0, MAX_MEANINGS);
@@ -77,15 +82,16 @@ export const aiHandler = (deps: Deps): MiddlewareHandler<AppEnv> => async (c) =>
   try {
     const text = await Promise.race([
       deps.runModel(c.env, buildMessages(word, sentence, meanings, example), abort.signal),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => { abort.abort(); reject(new Error('timeout')); }, deps.aiTimeoutMs ?? 5000); }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => { abort.abort(); reject(new Error('timeout')); }, deps.aiTimeoutMs ?? TIMEOUT_MS); }),
     ]);
     const parsed = parseReply(text, meanings.length);
     if (!parsed) throw new Error('bad reply');
     const result: AiResult = { ...parsed, model: MODEL };
     await db.prepare('INSERT OR REPLACE INTO ai_cache (key, result_json, created_at) VALUES (?, ?, ?)')
       .bind(key, JSON.stringify(result), deps.now()).run();
-    return c.json({ ...result, remaining: DAILY_LIMIT - used.count });
-  } catch {
+    return c.json({ ...result, remaining: limit - used.count });
+  } catch (e) {
+    console.warn('ai_unavailable:', e instanceof Error ? e.message : 'unknown'); // visible in `wrangler tail`
     return c.json({ error: 'ai_unavailable' }, 502);
   } finally {
     clearTimeout(timer);

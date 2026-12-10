@@ -32,6 +32,13 @@ beforeEach(async () => {
 });
 
 describe('push và pull', () => {
+  test('sentence_vi được lưu; client cũ không gửi trường này thì không xoá mất', async () => {
+    await push([card(1, { sentence_vi: 'Chúng tôi ngồi trên bờ.' })]);
+    await push([card(1, { updated_at: 20, tags: 'moi' })]);
+    const { body } = await pull();
+    expect(body.items.find((i) => i.table === 'cards')!.row).toMatchObject({ tags: 'moi', sentence_vi: 'Chúng tôi ngồi trên bờ.' });
+  });
+
   test('thẻ được lưu đủ cột, thuộc người dùng của phiên dù body ghi user_id khác', async () => {
     const c = card(1, { user_id: 'u-b' });
     const res = await push([c, state(1), log(1)]);

@@ -12,13 +12,13 @@ export const parseMeanings = (json: string): string[] => {
 export const parseTags = (tags: string): string[] => [...new Set(tags.split(',').map((t) => t.trim()).filter(Boolean))];
 
 // Limits mirror what the API accepts; anything longer would be rejected by /sync/push and block the whole batch.
-export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ipa' | 'example' | 'source_sentence' | 'source_url' | 'tags' | 'meaning_source'>): string | null {
+export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ipa' | 'example' | 'source_sentence' | 'sentence_vi' | 'source_url' | 'tags' | 'meaning_source'>): string | null {
   if (!c.word.trim() || c.word.length > 64) return 'Từ phải có từ 1 đến 64 ký tự.';
   if (c.lemma.length > 64) return 'Dạng gốc của từ tối đa 64 ký tự.';
   const meanings = parseMeanings(c.meaning_vi);
   if (!meanings.length || meanings.some((m) => !m.trim()) || c.meaning_vi.length > 2000) return 'Cần ít nhất một nghĩa, tổng độ dài tối đa 2000 ký tự.';
   if (c.ipa.length > 200) return 'Phiên âm tối đa 200 ký tự.';
-  if (c.example.length > 2000 || c.source_sentence.length > 2000) return 'Ví dụ và câu gốc tối đa 2000 ký tự.';
+  if (c.example.length > 2000 || c.source_sentence.length > 2000 || (c.sentence_vi?.length ?? 0) > 2000) return 'Ví dụ và câu gốc tối đa 2000 ký tự.';
   if (c.source_url.length > 2048) return 'Link trang tối đa 2048 ký tự.';
   if (c.tags.length > 500) return 'Tag tối đa 500 ký tự.';
   if (c.meaning_source.length > 32) return 'Nguồn nghĩa tối đa 32 ký tự.';

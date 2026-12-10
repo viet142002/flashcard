@@ -3,7 +3,7 @@ import { buildSave, buildUndo, cleanUrl, type SaveInput } from '../src/lib/cards
 
 const input = (over: Partial<SaveInput> = {}): SaveInput => ({
   cardId: '00000000-0000-4000-8000-000000000101', deckId: '00000000-0000-4000-8000-000000000001',
-  word: 'Banks', lemma: 'bank', ipa: '/bæŋk/', example: 'On the bank.', sentence: 'We sat on the banks.',
+  word: 'Banks', lemma: 'bank', ipa: '/bæŋk/', example: 'On the bank.', sentenceVi: '', sentence: 'We sat on the banks.',
   url: 'https://a.test/p', tags: 'news', meanings: [{ text: 'bờ sông', from: 'ai' }, { text: 'ngân hàng', from: 'dict' }], now: 1000, ...over,
 });
 
@@ -12,7 +12,7 @@ describe('buildSave', () => {
     const [card, state] = buildSave(input());
     expect(card).toEqual({ table: 'cards', row: {
       id: '00000000-0000-4000-8000-000000000101', deck_id: '00000000-0000-4000-8000-000000000001', word: 'Banks', lemma: 'bank',
-      meaning_vi: '["bờ sông","ngân hàng"]', ipa: '/bæŋk/', example: 'On the bank.', source_sentence: 'We sat on the banks.',
+      meaning_vi: '["bờ sông","ngân hàng"]', ipa: '/bæŋk/', example: 'On the bank.', source_sentence: 'We sat on the banks.', sentence_vi: '',
       source_url: 'https://a.test/p', tags: 'news', meaning_source: 'ai', updated_at: 1000, deleted_at: null } });
     expect(state).toEqual({ table: 'review_states', row: {
       card_id: '00000000-0000-4000-8000-000000000101', state: 0, due_at: 1000, last_review_at: null,

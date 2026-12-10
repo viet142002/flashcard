@@ -1,0 +1,1 @@
+ALTER TABLE cards ADD COLUMN sentence_vi TEXT NOT NULL DEFAULT '';

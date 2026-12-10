@@ -64,6 +64,14 @@ npx wrangler d1 execute flashcard --remote --file=../spike/phase0/data/dict-sql/
 Chạy lại một file không gây trùng dòng (`INSERT OR REPLACE`) nhưng vẫn tốn dòng ghi.
 Kiểm tra số dòng: `npx wrangler d1 execute flashcard --remote --command "select count(*) from dictionary"` (kỳ vọng 117.214).
 
+## Đổi hạn mức AI của một người
+
+Mặc định 50 lượt/ngày, lưu ở `users.ai_limit`, có hiệu lực ngay, không cần deploy. Đặt 0 để tắt AI cho người đó.
+
+```powershell
+npx wrangler d1 execute flashcard --remote --command "update users set ai_limit = 200 where email = '<email>'"
+```
+
 ## 5. Deploy và thử
 
 ```powershell

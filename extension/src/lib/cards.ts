@@ -2,7 +2,7 @@ import type { SyncItem } from '../types';
 
 export interface SaveInput {
   cardId: string; deckId: string; word: string; lemma: string; ipa: string; example: string;
-  sentence: string; url: string; tags: string;
+  sentence: string; sentenceVi: string; url: string; tags: string;
   meanings: { text: string; from: 'ai' | 'dict' | 'manual' }[];
   now: number;
 }
@@ -13,7 +13,7 @@ function cardRow(i: SaveInput, extra: { deleted_at: number | null; updated_at: n
   const source = meanings.some((m) => m.from === 'ai') ? 'ai' : meanings.some((m) => m.from === 'manual') ? 'manual' : 'dict';
   return {
     id: i.cardId, deck_id: i.deckId, word: i.word, lemma: i.lemma.toLowerCase(), meaning_vi: JSON.stringify(meanings.map((m) => m.text)),
-    ipa: i.ipa, example: i.example, source_sentence: i.sentence, source_url: i.url, tags: i.tags, meaning_source: source, ...extra,
+    ipa: i.ipa, example: i.example, source_sentence: i.sentence, sentence_vi: i.sentenceVi, source_url: i.url, tags: i.tags, meaning_source: source, ...extra,
   };
 }
 

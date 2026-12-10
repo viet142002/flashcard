@@ -45,7 +45,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 - Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
 - Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng text (không `innerHTML`).
-- Giới hạn tần suất request theo người dùng làm ở giai đoạn 5. Từ giai đoạn 1 đã có hạn mức AI 50 lượt/ngày và danh sách email.
+- Giới hạn tần suất request theo người dùng làm ở giai đoạn 5. Từ giai đoạn 1 đã có hạn mức AI theo ngày (mặc định 50) và danh sách email.
 - Chỉ email đã xác minh và có trong danh sách trên Worker mới tạo được tài khoản.
 - CSV/TSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 - `DELETE /me` xoá toàn bộ dữ liệu của người dùng. Thêm bảng mới có dữ liệu người dùng thì cập nhật nó.
@@ -63,22 +63,22 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 
 ### Hạn mức free (reset 00:00 UTC)
 - Workers 100.000 request; D1 5 triệu dòng đọc, 100.000 dòng ghi, 500 MB; Workers AI 10.000 neuron.
-- AI tối đa 50 lượt mỗi người mỗi ngày, luôn kiểm tra `ai_cache` trước.
+- AI tối đa `users.ai_limit` lượt mỗi người mỗi ngày (mặc định 50), luôn kiểm tra `ai_cache` trước.
 - Không quét toàn bảng trong request; truy vấn phải có index.
 - Nạp từ điển phải chia nhiều ngày.
 
 ### Tra từ và AI
 Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → AI (nếu còn lượt) → từ điển → ô tự gõ.
 - `POST /lookup` trả ngay từ điển và cache; chỉ `POST /lookup/ai` gọi AI và tính lượt.
-- Cả chuỗi nhà cung cấp AI dùng chung giới hạn 5 giây.
+- Cả chuỗi nhà cung cấp AI dùng chung giới hạn 12 giây.
 - Gặp 429: đánh dấu nhà cung cấp hết đến giờ reset và bỏ qua.
-- Bản đầu chỉ bật Workers AI với `@cf/google/gemma-4-26b-a4b-it`, luôn gửi `chat_template_kwargs: {"enable_thinking": false}` (bật suy luận thì quá 5 giây và tốn gấp 3 neuron). Gemini tắt mặc định.
+- Bản đầu chỉ bật Workers AI với `@cf/google/gemma-4-26b-a4b-it`, luôn gửi `chat_template_kwargs: {"enable_thinking": false}` (bật suy luận thì chậm hơn nhiều và tốn gấp 3 neuron). Gemini tắt mặc định.
 - JSON của AI sai định dạng thì bỏ qua, hiện nghĩa từ điển.
 - Người dùng luôn sửa hoặc tự gõ được nghĩa. AI lỗi không được chặn việc lưu thẻ.
 - Ghi nguồn từ điển theo giấy phép.
 
 ### Hành vi sản phẩm
-- Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 5 giây.
+- Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 12 giây.
 - AI trả về sau không được đổi lựa chọn người dùng đã bấm.
 - Gõ lại, trắc nghiệm, nghe chỉ đổi lịch thẻ đến hạn (đúng = Được, sai = Quên).
 - Tối đa 20 thẻ mới mỗi ngày; thẻ ôn lại không giới hạn.
@@ -130,7 +130,7 @@ Lệnh thật, chạy trong thư mục của từng phần. Phần chưa dựng 
 | `web/` | `npm run typecheck`, `npm test`, `npm run build` |
 | `app/` (giai đoạn 3) | `flutter analyze`, `flutter test` |
 
-Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn 50 lượt và 20 thẻ mới, lọc ô CSV.
+Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung đột, FSRS, thứ tự fallback tra từ, giới hạn lượt AI và 20 thẻ mới, lọc ô CSV.
 
 ## 8. Điểm chưa chốt trong docs
 

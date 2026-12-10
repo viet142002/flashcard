@@ -1,7 +1,7 @@
 export interface Deck { id: string; name: string; is_default: number; updated_at: number; deleted_at: number | null; seq: number }
 export interface Card {
   id: string; deck_id: string; word: string; lemma: string; meaning_vi: string; ipa: string; example: string;
-  source_sentence: string; source_url: string; tags: string; meaning_source: string; updated_at: number; deleted_at: number | null; seq: number;
+  source_sentence: string; sentence_vi?: string; source_url: string; tags: string; meaning_source: string; updated_at: number; deleted_at: number | null; seq: number;
 }
 export interface ReviewState {
   card_id: string; state: number; due_at: number; last_review_at: number | null; stability: number; difficulty: number;

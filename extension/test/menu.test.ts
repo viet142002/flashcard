@@ -52,6 +52,8 @@ describe('menu thanh công cụ (E3)', () => {
     expect(h.onOpenOptions).toHaveBeenCalledOnce();
   });
   test('thiếu summary (mất mạng) vẫn vẽ phần còn lại; chữ độc là chữ', () => {
+    renderMenu(root, state({ summary: undefined, loading: true }), handlers());
+    expect(root.textContent).toContain('Đang tải');
     renderMenu(root, state({ summary: undefined, email: '<img src=x onerror=1>' }), handlers());
     expect(q('[data-role=host-toggle]')).toBeTruthy();
     expect(root.querySelector('img')).toBeNull();

@@ -52,6 +52,14 @@ describe('mặt hỏi và đáp án', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nghe câu ví dụ' }));
     expect(speak).toHaveBeenLastCalledWith('Example bank.');
   });
+  test('nghĩa câu chỉ hiện sau khi lật', async () => {
+    await card('bank', 5, { sentence_vi: 'Câu đã dịch.' });
+    show();
+    await word('bank');
+    expect(screen.queryByText('Câu đã dịch.')).toBeNull();
+    flip();
+    expect(screen.getByText('Câu đã dịch.')).toBeInTheDocument();
+  });
   test('nội dung thẻ chứa HTML hiện nguyên chữ', async () => {
     const evil = '<img src=x onerror=alert(1)>';
     await card('e', 5, { word: evil, meaning_vi: JSON.stringify([evil]), example: evil, source_sentence: evil });

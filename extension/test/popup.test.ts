@@ -149,6 +149,13 @@ describe('trạng thái', () => {
 });
 
 describe('lưu', () => {
+  test('bản dịch câu của AI được lưu vào thẻ', async () => {
+    const p = setup(); ready(p);
+    p.setAi({ ok: true, data: { index: 0, meaning_vi: 'bờ', note: '', sentence_vi: 'Chúng tôi ngồi bên bờ sông.', example_vi: '', model: 'm', remaining: 1 } });
+    click('[data-role=save]');
+    await tick();
+    expect(saves[0][0].row).toMatchObject({ sentence_vi: 'Chúng tôi ngồi bên bờ sông.' });
+  });
   test('gửi đúng thẻ và review_state; bấm hai lần chỉ gọi một lần', async () => {
     const p = setup(); ready(p);
     click('[data-role=save]'); click('[data-role=save]');

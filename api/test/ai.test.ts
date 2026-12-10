@@ -53,6 +53,15 @@ describe('POST /lookup/ai', () => {
     expect(await res.json()).toEqual({ index: 0, meaning_vi: 'bờ sông', note: 'n', model: '@cf/google/gemma-4-26b-a4b-it', sentence_vi: '', example_vi: '', remaining: 49 });
     expect(JSON.parse(calls[0][1].content)).toEqual({ word: 'bank', sentence: 'We sat on the bank number 1.', meanings: ['Bờ.', 'Ngân hàng.'], example: '' });
   });
+  test.each([[0, [429]], [2, [200, 200, 429]], [60, [200]]])('users.ai_limit = %i quyết định hạn mức của người đó', async (limit, statuses) => {
+    await env.DB.prepare('DELETE FROM users').run();
+    await env.DB.prepare("INSERT INTO users (id, google_sub, email, created_at, seq, ai_limit) VALUES ('u1', 'u1', 'u1@x.com', 0, 0, ?)").bind(limit).run();
+    if (limit > 50) await env.DB.prepare("INSERT INTO ai_usage VALUES ('u1', '2026-12-09', 55)").run();
+    const got: number[] = [];
+    for (let n = 0; n < statuses.length; n++) got.push((await ask(n)).status);
+    expect(got).toEqual(statuses);
+    await env.DB.prepare('DELETE FROM users').run();
+  });
   test('lượt thứ 50 thành công, lượt thứ 51 trả 429', async () => {
     await env.DB.prepare("INSERT INTO ai_usage VALUES ('u1', '2026-12-09', 47)").run();
     const remaining: number[] = [];
