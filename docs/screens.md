@@ -58,7 +58,8 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 ```
 
 - Rộng 360 px, cao tối đa 480 px, nội dung dài thì cuộn; tự lật vị trí khi sát mép.
-- Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn.
+- Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn. Bấm cả dòng để tích.
+- Mặc định hiện nghĩa AI và 3 nghĩa từ điển đầu; còn lại nằm sau nút "Xem thêm". Thanh bộ, tag và nút Lưu ghim ở đáy popup.
 - Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
 - Enter để lưu, Esc để đóng.
 - Popup không có dòng nguồn; nguồn từ điển ghi ở trang cài đặt.
@@ -118,7 +119,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
-- Offline: nhãn "Đang offline, sẽ đồng bộ sau".
+- Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
+- Ba kiểu học chưa có chỉ ghi một dòng chữ "sắp có", không dựng thành nút.
 - Chuỗi ngày học luôn hiển thị; một ngày được tính khi ôn ít nhất một thẻ, theo giờ trên thiết bị.
 
 ### A3. Phiên ôn
@@ -137,7 +139,7 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 └────────────────────────────┘
 ```
 
-Bốn nút chấm chỉ hiện sau khi lật thẻ.
+Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 
 | Kiểu | Mặt hỏi | Trả lời | Phản hồi |
 | --- | --- | --- | --- |

@@ -71,6 +71,7 @@ a.button.primary { background: var(--accent); color: var(--accent-fg); border-co
 @media (max-width: 899px) {
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filters .search { grid-column: 1 / -1; }
+  .filters select { font-size: .875rem; padding-inline: .2rem; }
   .list-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: .15rem; }
   .list-row input[type=checkbox] { width: 1.25rem; height: 1.25rem; }
   .card-meta { grid-column: 2; font-size: .85rem; }
