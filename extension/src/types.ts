@@ -1,6 +1,6 @@
 export interface Settings { mode: 'click' | 'auto'; delayMs: number; defaultDeckId: string | null; disabledHosts: string[] }
 export interface DictEntry { pos: string; ipa: string; meanings: string[]; examples: string[] }
-export interface AiResult { index: number; meaning_vi: string; note: string; model: string }
+export interface AiResult { index: number; meaning_vi: string; note: string; sentence_vi?: string; example_vi?: string; model: string }
 export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[]; ai: AiResult | null }
 export interface Deck { id: string; name: string; is_default: number }
 export interface Summary { due: number; aiRemaining: number; recent: { id: string; word: string; meaning_vi: string; updated_at: number }[] }

@@ -50,8 +50,8 @@ describe('POST /lookup/ai', () => {
   test('trả kết quả kèm tên model và số lượt còn lại; tin nhắn gồm nghĩa từ điển', async () => {
     const res = await ask(1);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ index: 0, meaning_vi: 'bờ sông', note: 'n', model: '@cf/google/gemma-4-26b-a4b-it', remaining: 49 });
-    expect(JSON.parse(calls[0][1].content)).toEqual({ word: 'bank', sentence: 'We sat on the bank number 1.', meanings: ['Bờ.', 'Ngân hàng.'] });
+    expect(await res.json()).toEqual({ index: 0, meaning_vi: 'bờ sông', note: 'n', model: '@cf/google/gemma-4-26b-a4b-it', sentence_vi: '', example_vi: '', remaining: 49 });
+    expect(JSON.parse(calls[0][1].content)).toEqual({ word: 'bank', sentence: 'We sat on the bank number 1.', meanings: ['Bờ.', 'Ngân hàng.'], example: '' });
   });
   test('lượt thứ 50 thành công, lượt thứ 51 trả 429', async () => {
     await env.DB.prepare("INSERT INTO ai_usage VALUES ('u1', '2026-12-09', 47)").run();
@@ -102,5 +102,31 @@ describe('POST /lookup/ai', () => {
     expect((await post({ sentence: 'a b' })).status).toBe(400);
     expect((await post({ word: 'bank', sentence: 'a' }, 'u1', false)).status).toBe(401);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('bản dịch câu và câu ví dụ', () => {
+  const full = '{"index":0,"meaning_vi":"bờ","note":"","sentence_vi":"Chúng tôi ngồi bên bờ sông.","example_vi":"Con sông tràn bờ."}';
+  test('đọc được hai bản dịch; thiếu hoặc sai kiểu thì rỗng chứ không hỏng cả câu trả lời', () => {
+    expect(parseReply(full, 1)).toMatchObject({ meaning_vi: 'bờ', sentence_vi: 'Chúng tôi ngồi bên bờ sông.', example_vi: 'Con sông tràn bờ.' });
+    expect(parseReply('{"index":0,"meaning_vi":"bờ"}', 1)).toMatchObject({ sentence_vi: '', example_vi: '' });
+    expect(parseReply('{"index":0,"meaning_vi":"bờ","sentence_vi":5,"example_vi":null}', 1)).toMatchObject({ meaning_vi: 'bờ', sentence_vi: '', example_vi: '' });
+  });
+  test('bản dịch quá dài bị cắt', () => {
+    const long = JSON.stringify({ index: 0, meaning_vi: 'a', sentence_vi: 'x'.repeat(5000), example_vi: 'y'.repeat(5000) });
+    expect(parseReply(long, 1)!.sentence_vi).toHaveLength(600);
+    expect(parseReply(long, 1)!.example_vi).toHaveLength(600);
+  });
+  test('câu ví dụ từ điển được gửi trong phần dữ liệu và bản dịch trả về client', async () => {
+    await env.DB.batch(['dictionary', 'ai_cache', 'ai_usage'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+    await env.DB.prepare("INSERT INTO dictionary VALUES ('bank', 'noun', '', '[\"Bờ.\"]', '[\"The river burst its banks.\"]')").run();
+    let sent: { role: string; content: string }[] = [];
+    const app = createApp({ verifyGoogle: async () => null, now: () => 5000, uuid: () => 'x', runModel: async (_e, m) => { sent = m; return full; } });
+    const res = await app.request('/lookup/ai', { method: 'POST', body: JSON.stringify({ word: 'bank', sentence: 'We sat on the bank.' }),
+      headers: { Authorization: `Bearer ${await signSession('u1', env.SESSION_SECRET, 5000)}` } }, env);
+    expect(await res.json()).toMatchObject({ sentence_vi: 'Chúng tôi ngồi bên bờ sông.', example_vi: 'Con sông tràn bờ.' });
+    expect(JSON.parse(sent[1].content).example).toBe('The river burst its banks.');
+    expect(sent[0].content).not.toContain('burst');
+    expect(sent[0].content).toContain('sentence_vi');
   });
 });

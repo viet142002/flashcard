@@ -61,6 +61,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 - Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn. Bấm cả dòng để tích.
 - Mặc định hiện nghĩa AI và 3 nghĩa từ điển đầu; còn lại nằm sau nút "Xem thêm". Thanh bộ, tag và nút Lưu ghim ở đáy popup.
 - Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
+- Khi AI trả về, hiện bản dịch tiếng Việt ngay dưới câu đang đọc và dưới câu ví dụ.
 - Enter để lưu, Esc để đóng.
 - Popup không có dòng nguồn; nguồn từ điển ghi ở trang cài đặt.
 - Từ loại hiện dạng nhãn. Ô chọn bộ và tag ẩn mặc định, mở bằng "Thêm chi tiết"; không mở thì lưu vào bộ mặc định.

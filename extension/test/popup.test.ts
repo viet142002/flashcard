@@ -542,3 +542,39 @@ test('từ dài hay nhiều nhãn cũng không đẩy nút đóng xuống dòng:
   expect(css).toMatch(/\.head \.close \{[^}]*position: absolute;[^}]*top: 8px;[^}]*right: 8px/);
   expect(q('[data-role=close]').classList.contains('close')).toBe(true);
 });
+
+describe('bản dịch câu', () => {
+  const both = { sentence_vi: 'Chúng tôi ngồi bên bờ sông.', example_vi: 'Con sông tràn bờ.' };
+
+  test('AI trả về thì hiện dịch dưới câu đang đọc và dưới câu ví dụ', () => {
+    const p = setup(); ready(p);
+    expect(q('[data-role=sentence-vi]')).toBeNull();
+    p.setAi(ai(both));
+    expect(q('[data-role=sentence-vi]').textContent).toBe(both.sentence_vi);
+    expect(q('[data-role=example-vi]').textContent).toBe(both.example_vi);
+  });
+  test('kết quả đã cache cũng hiện dịch', () => {
+    const p = setup();
+    ready(p, lookup({ ai: { index: 0, meaning_vi: 'bờ', note: '', model: 'm', ...both } }));
+    expect(q('[data-role=sentence-vi]').textContent).toBe(both.sentence_vi);
+  });
+  test('kết quả cũ không có bản dịch: không có dòng trống', () => {
+    const p = setup(); ready(p);
+    p.setAi(ai());
+    expect(q('[data-role=sentence-vi]')).toBeNull();
+    expect(q('[data-role=example-vi]')).toBeNull();
+  });
+  test('AI về khi đã bấm Lưu: vẫn hiện dịch, lựa chọn không đổi', () => {
+    const p = setup({ onSave: () => new Promise(() => {}) }); ready(p);
+    click('[data-role=save]');
+    p.setAi(ai(both));
+    expect(q('[data-role=sentence-vi]').textContent).toBe(both.sentence_vi);
+    expect(checked()).toEqual([true, false, false]);
+  });
+  test('bản dịch chứa HTML hiện nguyên chữ', () => {
+    const p = setup(); ready(p);
+    p.setAi(ai({ sentence_vi: '<img src=x onerror=alert(1)>', example_vi: '<script>x</script>' }));
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('script')).toBeNull();
+  });
+});

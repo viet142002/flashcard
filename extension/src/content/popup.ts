@@ -70,6 +70,7 @@ button.icon { display: grid; place-items: center; padding: 4px; border-color: tr
 .row input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .row input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 .ipa, .pos, .muted { color: var(--muted); }
+.vi { margin-top: 4px; color: var(--fg); font-style: italic; }
 .sentence { color: var(--muted); } mark { background: transparent; color: var(--fg); font-weight: 700; }
 .row { display: flex; gap: 8px; align-items: center; } .row input[type=text] { flex: 1; }
 .pick { flex: 1; display: flex; gap: 10px; align-items: center; padding: 7px 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 8px; cursor: pointer; } .pick:hover { background: rgba(127,127,127,.12); } .pick .text { flex: 1; }
@@ -113,6 +114,9 @@ export function openPopup(o: PopupOptions): Popup {
   let undoing = false;
   let expanded = false;
   let showDetails = false;
+  // Kept apart from the meaning selection: a translation is worth showing even when it arrives after Save.
+  let translated = { sentence: '', example: '' };
+  const keepTranslation = (r: AiResult) => { translated = { sentence: r.sentence_vi ?? '', example: r.example_vi ?? '' }; };
   let focusItem: Item | null = null;
   const inputItem = new WeakMap<Element, Item>();
   const editable = () => phase === 'edit' || phase === 'saveError';
@@ -212,7 +216,7 @@ export function openPopup(o: PopupOptions): Popup {
   // Top line: lookup and AI progress only. Everything about saving appears next to the Save button.
   function statusView(): { text: string; loading?: boolean; buttons: HTMLElement[] } {
     const needSignIn = () => ({ text: 'Cần đăng nhập để tra và lưu từ.', buttons: [signInButton()] });
-    const retry = () => btn('retry', 'Thử lại', () => { lookup = 'loading'; aiState = 'pending'; aiResult = null; phase = 'edit'; render(); o.onRetry(); });
+    const retry = () => btn('retry', 'Thử lại', () => { lookup = 'loading'; aiState = 'pending'; aiResult = null; translated = { sentence: '', example: '' }; phase = 'edit'; render(); o.onRetry(); });
     if (phase !== 'edit') return { text: '', buttons: [] };
     if (lookup === 'loading') return { text: 'Đang tra…', loading: true, buttons: [] };
     if ('error' in lookup) {
@@ -247,6 +251,7 @@ export function openPopup(o: PopupOptions): Popup {
     const at = o.sentence.toLowerCase().indexOf(o.word.toLowerCase());
     if (at < 0) box.append(o.sentence);
     else box.append(o.sentence.slice(0, at), h('mark', {}, o.sentence.slice(at, at + o.word.length)), o.sentence.slice(at + o.word.length));
+    if (translated.sentence) box.append(h('div', { class: 'vi', 'data-role': 'sentence-vi' }, translated.sentence));
     return box;
   }
 
@@ -324,7 +329,11 @@ export function openPopup(o: PopupOptions): Popup {
       }
       box.append(list);
       const example = d.entries.flatMap((e) => e.examples)[0];
-      if (example) box.append(h('div', { class: 'example muted' }, `Ví dụ: ${example}`));
+      if (example) {
+        const block = h('div', { class: 'example muted' }, `Ví dụ: ${example}`);
+        if (translated.example) block.append(h('div', { class: 'vi', 'data-role': 'example-vi' }, translated.example));
+        box.append(block);
+      }
 
       const foot = h('div', { class: 'foot' });
       const deck = h('select', { 'data-role': 'deck' });
@@ -374,6 +383,7 @@ export function openPopup(o: PopupOptions): Popup {
       if (!r.ok) { lookup = { error: r.error }; render(); return; }
       const again = data() !== null; // a re-run after signing in must not throw away the user's choices
       lookup = { data: r.data };
+      if (r.data.ai) keepTranslation(r.data.ai);
       if (again) { if (r.data.ai) applyAi(r.data.ai); render(); return; }
       const list = flat();
       items = list.map((text, i) => ({ text, from: 'dict', checked: i === 0, editing: false, flatIndex: i }));
@@ -384,7 +394,7 @@ export function openPopup(o: PopupOptions): Popup {
     },
     setAi(r) {
       if (closed || lookup === 'loading' || 'error' in lookup) return;
-      if (r.ok) applyAi({ index: r.data.index, meaning_vi: r.data.meaning_vi, note: r.data.note, model: r.data.model });
+      if (r.ok) { keepTranslation(r.data); applyAi(r.data); }
       else aiState = r.error === 'limit' ? 'limit' : 'error';
       render();
     },
