@@ -5,6 +5,7 @@ import type { AiResult, ApiError, Deck, LookupResult, PickedText, Reply, SyncIte
 const WIDTH = 360;
 const MAX_HEIGHT = 480;
 const MARGIN = 8;
+const SHOWN = 3; // dictionary senses visible before "Xem thêm"
 const POS_LABEL: Record<string, string> = { noun: 'danh từ', verb: 'động từ', adj: 'tính từ', adv: 'trạng từ', prep: 'giới từ' };
 
 export function placePopup(anchor: PickedText['rect'], view: { width: number; height: number }): { left: number; top?: number; bottom?: number } {
@@ -51,7 +52,12 @@ const CSS = `
 .head { display: flex; gap: 8px; align-items: center; } .head .grow { flex: 1; }
 .ipa, .pos, .muted { color: var(--muted); }
 .sentence { color: var(--muted); } mark { background: transparent; color: var(--fg); font-weight: 700; }
-.row { display: flex; gap: 8px; align-items: center; padding: 3px 0; } .row .text { flex: 1; } .row input[type=text] { flex: 1; }
+.row { display: flex; gap: 8px; align-items: center; } .row input[type=text] { flex: 1; }
+.pick { flex: 1; display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 6px; cursor: pointer; } .pick:hover { background: rgba(127,127,127,.12); } .pick .text { flex: 1; }
+button.ghost { border-color: transparent; color: var(--muted); } button.ghost:hover { border-color: var(--line); color: var(--fg); }
+button.link { border: 0; padding: 4px; margin-right: 8px; color: var(--accent); }
+.box::-webkit-scrollbar { width: 10px; } .box::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
+.box::-webkit-scrollbar-thumb { background: rgba(127,127,127,.4); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; } .box::-webkit-scrollbar-thumb:hover { background: rgba(127,127,127,.65); background-clip: content-box; }
 .badge { font-size: 11px; background: var(--accent); color: var(--accent-fg); border-radius: 4px; padding: 0 5px; }
 button { cursor: pointer; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 4px 10px; }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -85,6 +91,7 @@ export function openPopup(o: PopupOptions): Popup {
   let savedInput: SaveInput | null = null;
   let signingIn = false;
   let undoing = false;
+  let expanded = false;
   let focusItem: Item | null = null;
   const inputItem = new WeakMap<Element, Item>();
   const editable = () => phase === 'edit' || phase === 'saveError';
@@ -231,8 +238,8 @@ export function openPopup(o: PopupOptions): Popup {
     cb.checked = item.checked;
     cb.disabled = !editable();
     cb.addEventListener('change', () => { item.checked = cb.checked; touched = true; refreshSave(); });
-    row.append(cb);
     if (item.editing) {
+      row.append(cb);
       const input = h('input', { type: 'text', 'data-role': 'edit-input' });
       input.value = item.text;
       input.disabled = !editable();
@@ -240,9 +247,10 @@ export function openPopup(o: PopupOptions): Popup {
       input.addEventListener('input', () => { item.text = input.value; item.from = 'manual'; touched = true; refreshSave(); });
       row.append(input);
     } else {
-      row.append(h('span', { class: 'text', 'data-role': 'text' }, item.text));
-      if (item.from === 'ai') row.append(h('span', { class: 'badge' }, 'AI'));
-      const edit = h('button', { 'data-role': 'edit', title: 'Sửa nghĩa' }, '✎');
+      const pick = h('label', { class: 'pick' }, cb, h('span', { class: 'text', 'data-role': 'text' }, item.text));
+      if (item.from === 'ai') pick.append(h('span', { class: 'badge' }, 'AI'));
+      row.append(pick);
+      const edit = h('button', { 'data-role': 'edit', class: 'ghost', title: 'Sửa nghĩa', 'aria-label': 'Sửa nghĩa' }, '✎');
       edit.disabled = !editable();
       edit.addEventListener('click', () => { finishEdits(); item.editing = true; touched = true; focusItem = item; render(); });
       row.append(edit);
@@ -279,7 +287,16 @@ export function openPopup(o: PopupOptions): Popup {
 
     const canEdit = !!d && editable();
     if (d) {
-      const list = h('div', { class: 'list' }, ...items.map(rowView));
+      // Collapsed: the AI meaning, anything ticked or being typed, and the first few dictionary senses.
+      let plain = 0;
+      const compact = items.filter((i) => i.from === 'ai' || (plain++ < SHOWN) || i.checked || i.editing);
+      const visible = expanded ? items : compact;
+      const list = h('div', { class: 'list' }, ...visible.map((i) => rowView(i, items.indexOf(i))));
+      if (compact.length < items.length) {
+        const more = btn('more', expanded ? 'Thu gọn' : `Xem thêm ${items.length - compact.length} nghĩa`, () => { expanded = !expanded; render(); });
+        more.className = 'link';
+        list.append(more);
+      }
       if (canEdit) {
         const add = h('button', { 'data-role': 'add' }, '+ Tự gõ nghĩa');
         add.addEventListener('click', () => { finishEdits(); const fresh: Item = { text: '', from: 'manual', checked: true, editing: true }; items.push(fresh); touched = true; focusItem = fresh; render(); });

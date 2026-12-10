@@ -460,3 +460,39 @@ describe('nút Lưu luôn trong tầm mắt', () => {
     expect(root.querySelector('style')!.textContent).toMatch(/\.foot \{[^}]*position: sticky;[^}]*bottom: 0/);
   });
 });
+
+describe('danh sách nghĩa gọn', () => {
+  const many = (n: number) => lookup({ entries: [{ pos: 'noun', ipa: '', meanings: Array.from({ length: n }, (_, i) => `nghĩa ${i + 1}`), examples: [] }] });
+
+  test('chỉ hiện 3 nghĩa đầu và nút Xem thêm; bấm thì hiện hết, bấm lại thì thu gọn', () => {
+    const p = setup(); ready(p, many(8));
+    expect(rowTexts()).toEqual(['nghĩa 1', 'nghĩa 2', 'nghĩa 3']);
+    expect(q('[data-role=more]').textContent).toBe('Xem thêm 5 nghĩa');
+    click('[data-role=more]');
+    expect(rowTexts()).toHaveLength(8);
+    click('[data-role=more]');
+    expect(rowTexts()).toHaveLength(3);
+  });
+  test('nghĩa AI và nghĩa đã tích luôn hiện dù đang thu gọn', () => {
+    const p = setup(); ready(p, many(8));
+    click('[data-role=more]');
+    (qa('[data-role=meaning] input[type=checkbox]')[6] as HTMLInputElement).click();
+    click('[data-role=more]');
+    expect(rowTexts()).toEqual(['nghĩa 1', 'nghĩa 2', 'nghĩa 3', 'nghĩa 7']);
+    p.setAi(ai({ index: -1, meaning_vi: 'theo AI' }));
+    expect(rowTexts()).toEqual(['theo AI', 'nghĩa 1', 'nghĩa 2', 'nghĩa 3', 'nghĩa 7']);
+  });
+  test('từ 3 nghĩa trở xuống thì không có nút Xem thêm', () => {
+    const p = setup(); ready(p, many(3));
+    expect(q('[data-role=more]')).toBeNull();
+  });
+  test('bấm vào chữ của nghĩa cũng tích hoặc bỏ tích; bấm ✎ thì không đổi tích', () => {
+    const p = setup(); ready(p);
+    (qa('[data-role=meaning] [data-role=text]')[1]).click();
+    expect(checked()).toEqual([true, true, false]);
+    (qa('[data-role=meaning] [data-role=text]')[1]).click();
+    expect(checked()).toEqual([true, false, false]);
+    (qa('[data-role=edit]')[2]).click();
+    expect(checked()).toEqual([true, false, false]);
+  });
+});
