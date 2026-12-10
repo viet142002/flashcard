@@ -33,8 +33,8 @@ npm run build
 
 | # | Việc | Kết quả |
 | --- | --- | --- |
-| 1 | Đăng nhập Google thành công; email ngoài danh sách bị từ chối | chưa kiểm |
-| 2 | Thẻ đã lưu bằng extension xuất hiện sau lần đồng bộ đầu | chưa kiểm |
+| 1 | Đăng nhập Google thành công; email ngoài danh sách bị từ chối | đăng nhập đạt (10/12/2026); chưa thử email ngoài danh sách |
+| 2 | Thẻ đã lưu bằng extension xuất hiện sau lần đồng bộ đầu | đạt (10/12/2026) |
 | 3 | Sửa nghĩa trên web, thay đổi lên server; lưu thêm bằng extension thì web hiện sau tối đa 60 giây hoặc khi quay lại tab | chưa kiểm |
 | 4 | Xoá thẻ rồi hoàn tác trong 5 giây; sau 5 giây không hoàn tác được | chưa kiểm |
 | 5 | Tạo bộ, chuyển thẻ, xoá bộ (chọn chuyển thẻ); bộ "Chung" không xoá được | chưa kiểm |
