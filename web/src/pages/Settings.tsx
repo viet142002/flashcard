@@ -4,6 +4,7 @@ import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
 import type { Session } from '../lib/session';
+import { speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
 
@@ -14,6 +15,8 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   const [email] = useState(() => session.email());
   const [ai, setAi] = useState<number | 'error' | null>(null);
   const [syncNote, setSyncNote] = useState('');
+  const [voice, setVoice] = useState(() => speechPrefs.get());
+  const changeVoice = (next: SpeechPrefs) => { speechPrefs.set(next); setVoice(speechPrefs.get()); };
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
@@ -48,6 +51,19 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         <h2>Tài khoản</h2>
         <p>{email}</p>
         <button onClick={() => void askSignOut()}>Đăng xuất</button>
+      </section>
+      <section className="card">
+        <h2>Giọng đọc</h2>
+        <label>Giọng
+          <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'] })}>
+            <option value="en-US">Giọng Mỹ</option>
+            <option value="en-GB">Giọng Anh</option>
+          </select>
+        </label>
+        <label>Tốc độ đọc: {voice.rate}
+          <input type="range" min="0.5" max="1.5" step="0.1" value={voice.rate} onChange={(e) => changeVoice({ ...voice, rate: Number(e.target.value) })} />
+        </label>
+        <button onClick={() => speak('This is how it sounds.')}>Nghe thử</button>
       </section>
       <section className="card">
         <h2>Lượt AI hôm nay</h2>
