@@ -4,7 +4,7 @@ import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
 import type { Session } from '../lib/session';
-import { speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
+import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
 
@@ -17,6 +17,13 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   const [syncNote, setSyncNote] = useState('');
   const [voice, setVoice] = useState(() => speechPrefs.get());
   const changeVoice = (next: SpeechPrefs) => { speechPrefs.set(next); setVoice(speechPrefs.get()); };
+  const [voices, setVoices] = useState(englishVoices);
+  useEffect(() => {
+    const load = () => setVoices(englishVoices()); // the list arrives after the page opens
+    globalThis.speechSynthesis?.addEventListener?.('voiceschanged', load);
+    load();
+    return () => globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', load);
+  }, []);
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
@@ -55,9 +62,15 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
       <section className="card">
         <h2>Giọng đọc</h2>
         <label>Giọng
-          <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'] })}>
+          <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'], voiceURI: '' })}>
             <option value="en-US">Giọng Mỹ</option>
             <option value="en-GB">Giọng Anh</option>
+          </select>
+        </label>
+        <label>Giọng cụ thể trên máy này
+          <select value={voices.some((v) => v.voiceURI === voice.voiceURI) ? voice.voiceURI : ''} onChange={(e) => changeVoice({ ...voice, voiceURI: e.target.value })}>
+            <option value="">Mặc định theo giọng ở trên</option>
+            {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
           </select>
         </label>
         <label>Tốc độ đọc: {voice.rate}

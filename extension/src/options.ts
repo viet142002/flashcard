@@ -1,10 +1,11 @@
 import { h } from './dom';
 import { normalizeSettings } from './lib/settings';
+import { englishVoices, speak } from './lib/speech';
 import type { Msg } from './messages';
 import type { Deck, Reply, Settings } from './types';
 
-export type OptionsState = Settings & { decks: Deck[]; email?: string };
-export interface OptionsHandlers { onChange(next: Settings): void; onSignOut(): void }
+export type OptionsState = Settings & { decks: Deck[]; email?: string; voices: { voiceURI: string; name: string; lang: string }[] };
+export interface OptionsHandlers { onChange(next: Settings): void; onTestVoice(s: Settings): void; onSignOut(): void }
 
 // "https://News.com/a?x=1" and "news.com" both mean the host news.com.
 const toHost = (raw: string): string => {
@@ -13,7 +14,7 @@ const toHost = (raw: string): string => {
 };
 
 export function renderOptions(root: HTMLElement, state: OptionsState, hd: OptionsHandlers): void {
-  let cur: Settings = { mode: state.mode, delayMs: state.delayMs, defaultDeckId: state.defaultDeckId, disabledHosts: state.disabledHosts };
+  let cur: Settings = normalizeSettings(state); // drops decks, email and voices
   const commit = (patch: Partial<Settings>) => { cur = normalizeSettings({ ...cur, ...patch }); hd.onChange(cur); draw(); };
 
   function draw() {
@@ -30,6 +31,16 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
     if (cur.defaultDeckId) deck.value = cur.defaultDeckId;
     deck.disabled = state.decks.length === 0;
     deck.addEventListener('change', () => commit({ defaultDeckId: deck.value }));
+
+    const voice = h('select', { 'data-role': 'voice' }, h('option', { value: '' }, 'Mặc định (giọng Mỹ)'),
+      ...state.voices.map((v) => h('option', { value: v.voiceURI }, `${v.name} (${v.lang})`)));
+    voice.value = state.voices.some((v) => v.voiceURI === cur.voiceURI) ? cur.voiceURI : '';
+    voice.addEventListener('change', () => commit({ voiceURI: voice.value }));
+    const rate = h('input', { type: 'range', min: '0.5', max: '1.5', step: '0.1', 'data-role': 'rate' });
+    rate.value = String(cur.rate);
+    rate.addEventListener('change', () => commit({ rate: Number(rate.value) }));
+    const test = h('button', { 'data-role': 'test-voice' }, 'Nghe thử');
+    test.addEventListener('click', () => hd.onTestVoice(cur));
 
     const hostInput = h('input', { type: 'text', 'data-role': 'host-input', placeholder: 'ví dụ news.example.com' });
     const add = h('button', { 'data-role': 'add-host' }, 'Thêm');
@@ -48,6 +59,8 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
       h('section', {}, h('label', {}, 'Kiểu hiện popup: ', mode)),
       h('section', {}, h('label', {}, 'Thời gian chờ (ms): ', delay)),
       h('section', {}, h('label', {}, 'Bộ thẻ mặc định: ', deck)),
+      h('section', {}, h('label', {}, 'Giọng đọc: ', voice)),
+      h('section', {}, h('label', {}, `Tốc độ đọc (${cur.rate}): `, rate), ' ', test),
       h('section', {}, h('p', {}, 'Trang đã tắt'), hosts, hostInput, add),
       h('section', {}, h('p', {}, state.email ?? 'Chưa đăng nhập'), ...(state.email ? [out] : [])),
       h('section', {}, h('p', {}, 'Nguồn từ điển: ', h('a', { href: 'https://github.com/skypediacode/english-vietnamese-dictionary', target: '_blank', rel: 'noreferrer' }, 'english-vietnamese-dictionary (Skypedia)'), ', giấy phép CC BY-SA 4.0.')),
@@ -64,11 +77,13 @@ async function main() {
     const session = await send({ type: 'session' });
     const signedIn = session.ok && session.data.signedIn;
     const decks = signedIn ? await send({ type: 'decks' }) : null;
-    renderOptions(root, { ...settings, decks: decks?.ok ? decks.data : [], email: signedIn ? session.data.email : undefined }, {
+    renderOptions(root, { ...settings, voices: englishVoices(), decks: decks?.ok ? decks.data : [], email: signedIn ? session.data.email : undefined }, {
       onChange: (next) => void chrome.storage.sync.set({ settings: next }),
+      onTestVoice: (s) => speak('This is how it sounds.', s),
       onSignOut: async () => { await send({ type: 'signOut' }); void draw(); },
     });
   }
+  speechSynthesis.onvoiceschanged = () => void draw(); // the list arrives after the page opens
   await draw();
 }
 

@@ -1,5 +1,6 @@
 import { cleanUrl } from '../lib/cards';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/settings';
+import { englishVoices, speak } from '../lib/speech';
 import { createTrigger } from '../lib/trigger';
 import type { Msg } from '../messages';
 import type { Deck, PickedText, Reply, Settings, SyncItem } from '../types';
@@ -57,7 +58,7 @@ function openFor(sel: PickedText) {
 
   const p = openPopup({
     host, anchor: sel.rect, word, sentence, url,
-    speak: (text) => { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speechSynthesis.speak(u); },
+    speak: (text) => speak(text, settings),
     onSave: async (changes: SyncItem[]) => {
       const reply = await send({ type: 'save', changes });
       const card = changes.find((c) => c.table === 'cards' && c.row.deleted_at === null)?.row as { deck_id?: string } | undefined;
@@ -100,5 +101,6 @@ watchSelection(document, {
 });
 document.addEventListener('scroll', () => { if (iconHost && Math.abs(window.scrollY - iconScrollY) > 80) hideIcon(); }, { passive: true });
 
+englishVoices(); // Chrome loads the voice list on first request; ask now so the first click has it
 void chrome.storage.sync.get('settings').then((v) => { settings = normalizeSettings(v.settings); });
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'sync' && changes.settings) settings = normalizeSettings(changes.settings.newValue); });

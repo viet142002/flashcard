@@ -93,6 +93,8 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 | Thời gian chờ N | Thanh trượt 200–2.000 ms, chỉ bật ở kiểu Tự động | 500 ms |
 | Bộ thẻ mặc định | Danh sách chọn | Bộ dùng gần nhất; lần đầu là "Chung" |
 | Trang đã tắt | Danh sách, thêm và xoá | Trống |
+| Giọng đọc | Danh sách giọng tiếng Anh của trình duyệt, nút nghe thử | Giọng Mỹ mặc định |
+| Tốc độ đọc | Thanh trượt 0,5–1,5 | 1 |
 | Tài khoản | Đăng xuất |  |
 
 ## Web và app: ôn tập
@@ -194,7 +196,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 ### A9. Cài đặt và tài khoản
 
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
-- Giọng đọc Anh hoặc Mỹ, tốc độ đọc.
+- Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
 - Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
 

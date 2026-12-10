@@ -66,12 +66,19 @@ describe('menu thanh công cụ (E3)', () => {
 describe('cài đặt (E4)', () => {
   const decks: Deck[] = [{ id: 'd1', name: 'Chung', is_default: 1 }, { id: 'd2', name: 'Báo', is_default: 0 }];
   const draw = (over: Partial<Settings> = {}) => {
-    const onChange = vi.fn(); const onSignOut = vi.fn();
-    renderOptions(root, { ...DEFAULT_SETTINGS, ...over, decks, email: 'a@x.com' }, { onChange, onSignOut });
-    return { onChange, onSignOut };
+    const onChange = vi.fn(); const onSignOut = vi.fn(); const onTestVoice = vi.fn();
+    renderOptions(root, { ...DEFAULT_SETTINGS, ...over, decks, email: 'a@x.com', voices: [{ voiceURI: 'v-gb', name: 'Daniel', lang: 'en-GB' }] }, { onChange, onSignOut, onTestVoice });
+    return { onChange, onSignOut, onTestVoice };
   };
   const set = (sel: string, value: string, event = 'change') => { (q(sel) as HTMLInputElement).value = value; q(sel).dispatchEvent(new Event(event, { bubbles: true })); };
 
+  test('chọn giọng và nghe thử dùng đúng giọng đã chọn', () => {
+    const { onChange, onTestVoice } = draw();
+    set('[data-role=voice]', 'v-gb');
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, voiceURI: 'v-gb' });
+    click('[data-role=test-voice]');
+    expect(onTestVoice).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, voiceURI: 'v-gb' });
+  });
   test('kiểu hiện popup có hai lựa chọn; đổi sang tự động gọi onChange đã chuẩn hoá', () => {
     const { onChange } = draw();
     expect([...q('[data-role=mode]').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Bấm icon', 'Tự động']);

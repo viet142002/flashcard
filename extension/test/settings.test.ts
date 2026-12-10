@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/lib/settings';
 
 test('mặc định khi dữ liệu lạ', () => {
-  expect(DEFAULT_SETTINGS).toEqual({ mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [] });
+  expect(DEFAULT_SETTINGS).toEqual({ mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [], voiceURI: '', rate: 1 });
   expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
   expect(normalizeSettings('x')).toEqual(DEFAULT_SETTINGS);
   expect(normalizeSettings({ mode: 'x' }).mode).toBe('click');
@@ -12,6 +12,10 @@ test('kẹp delayMs trong 200–2000', () => {
   expect(normalizeSettings({ delayMs: 5000 }).delayMs).toBe(2000);
   expect(normalizeSettings({ delayMs: 'abc' }).delayMs).toBe(500);
   expect(normalizeSettings({ delayMs: 700.6 }).delayMs).toBe(701);
+});
+test('giọng đọc phải là chuỗi; tốc độ kẹp trong 0,5–1,5', () => {
+  expect(normalizeSettings({ voiceURI: 3, rate: 9 })).toMatchObject({ voiceURI: '', rate: 1.5 });
+  expect(normalizeSettings({ voiceURI: 'v1', rate: 0.1 })).toMatchObject({ voiceURI: 'v1', rate: 0.5 });
 });
 test('host viết thường, bỏ trùng và rỗng; deck id phải là chuỗi', () => {
   expect(normalizeSettings({ disabledHosts: ['A.com', 'a.com', ' ', 3, 'b.org'] }).disabledHosts).toEqual(['a.com', 'b.org']);
