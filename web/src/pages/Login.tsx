@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { Confirm } from '../components/Confirm';
 import type { Api } from '../lib/api';
 import type { Session } from '../lib/session';
 
 export interface LoginProps {
   api: Api;
   session: Session;
-  adopt(email: string): Promise<void>;
+  adopt(email: string, discard?: boolean): Promise<number>;
   onSignedIn(): void;
   renderGoogleButton(el: HTMLElement, onCredential: (idToken: string) => void): void;
 }
@@ -21,15 +22,26 @@ export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: L
   const buttonBox = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
+  const [blocked, setBlocked] = useState<{ pending: number; token: string; email: string } | null>(null);
+
+  const finish = (token: string, email: string) => { session.set(token, email); onSignedIn(); };
+  async function discardAndSignIn() {
+    const { token, email } = blocked!;
+    setBlocked(null);
+    await adopt(email, true);
+    finish(token, email);
+  }
+
   useEffect(() => {
     if (!buttonBox.current) return;
     renderGoogleButton(buttonBox.current, async (idToken) => {
       setState({ busy: true, error: null });
       const reply = await api.login(idToken);
       if (reply.ok) {
-        await adopt(reply.data.user.email); // before the token is stored: storing it starts the sync
-        session.set(reply.data.token, reply.data.user.email);
-        onSignedIn();
+        const { email } = reply.data.user;
+        const pending = await adopt(email); // before the token is stored: storing it starts the sync
+        if (pending) { setState({ busy: false, error: null }); setBlocked({ pending, token: reply.data.token, email }); return; }
+        finish(reply.data.token, email);
         return;
       }
       setState({ busy: false, error: MESSAGES[reply.error] });
@@ -46,6 +58,9 @@ export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: L
       {state.busy && <p role="status">Đang đăng nhập…</p>}
       {state.error && <p role="alert" className="error">{state.error}</p>}
       <p><a href="#/privacy">Quyền riêng tư</a></p>
+      <Confirm open={!!blocked} danger title="Đổi tài khoản?" confirmLabel="Xoá và đăng nhập"
+        body={`Trình duyệt này còn ${blocked?.pending ?? 0} thay đổi chưa đồng bộ của tài khoản khác. Đăng nhập bằng ${blocked?.email ?? ''} sẽ xoá chúng.`}
+        onConfirm={() => void discardAndSignIn()} onCancel={() => setBlocked(null)} />
     </main>
   );
 }

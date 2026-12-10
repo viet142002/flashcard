@@ -10,7 +10,7 @@ const renderGoogleButton = vi.fn((el: HTMLElement, cb: (t: string) => void) => {
 const make = (reply: Reply<{ token: string; user: { id: string; email: string } }> | Promise<never>) => {
   const api = { login: vi.fn(async () => reply) } as unknown as Api;
   const onSignedIn = vi.fn();
-  const view = render(<Login api={api} session={session} adopt={async () => {}} onSignedIn={onSignedIn} renderGoogleButton={renderGoogleButton} />);
+  const view = render(<Login api={api} session={session} adopt={async () => 0} onSignedIn={onSignedIn} renderGoogleButton={renderGoogleButton} />);
   return { api, onSignedIn, view };
 };
 

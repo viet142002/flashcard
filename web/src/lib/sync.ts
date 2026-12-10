@@ -10,6 +10,8 @@ const DEBOUNCE_MS = 1_000;
 export type SyncResult = { ok: true; pushed: number; pulled: number } | { ok: false; error: ApiError };
 export interface SyncStatus { running: boolean; last: SyncResult | null }
 
+// The server rejects a row whose deck or card it has not seen, so parents always go first whatever order they were edited in.
+const RANK = { decks: 0, cards: 1, review_states: 2, review_logs: 3 } as const;
 const PKEY = { decks: 'id', cards: 'id', review_states: 'card_id', review_logs: 'id' } as const;
 
 // Server rows are applied like this: newer updated_at wins; a row still waiting in the outbox only loses to a strictly newer one.
@@ -51,7 +53,7 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
   async function push(): Promise<{ pushed: number } | { error: ApiError }> {
     let pushed = 0;
     for (;;) {
-      const rows = await db.outbox.orderBy('at').limit(BATCH).toArray();
+      const rows = (await db.outbox.toArray()).sort((a, b) => RANK[a.table] - RANK[b.table] || a.at - b.at).slice(0, BATCH);
       if (!rows.length) return { pushed };
       const reply = await api.push(rows.map(({ table, row }) => ({ table, row })));
       if (!reply.ok) return { error: reply.error };
@@ -120,16 +122,17 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
       window.addEventListener('focus', run);
       window.addEventListener('online', run);
       const interval = setInterval(run, PERIODIC_MS);
-      db.outbox.hook('creating', () => { onLocalChange(); });
-      db.outbox.hook('updating', () => { onLocalChange(); });
+      const hook = () => { onLocalChange(); }; // one reference, so stop() can remove exactly what was added
+      db.outbox.hook('creating', hook);
+      db.outbox.hook('updating', hook);
       run();
       return () => {
         window.removeEventListener('focus', run);
         window.removeEventListener('online', run);
         clearInterval(interval);
         if (debounce) clearTimeout(debounce);
-        db.outbox.hook('creating').unsubscribe(onLocalChange as never);
-        db.outbox.hook('updating').unsubscribe(onLocalChange as never);
+        db.outbox.hook('creating').unsubscribe(hook);
+        db.outbox.hook('updating').unsubscribe(hook);
       };
     },
   };

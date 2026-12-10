@@ -31,8 +31,8 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   async function signOut() {
     setUnsynced(null);
     if (sync.getStatus().running) await sync.syncNow(); // let the run in flight finish, or it would write after the wipe
+    session.clear(); // stops the periodic sync, so nothing can pull data back in after the wipe
     await clearLocal(db);
-    session.clear();
     onSignOut();
   }
   async function askSignOut() {

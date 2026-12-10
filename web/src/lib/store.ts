@@ -41,7 +41,9 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
   async function rewriteTags(tag: string, change: (tags: string[]) => string[]): Promise<void> {
     await db.transaction('rw', all, async () => {
       for (const c of await db.cards.filter((x) => parseTags(x.tags).includes(tag)).toArray()) {
-        await writeCard({ ...c, tags: change(parseTags(c.tags)).join(', '), updated_at: bump(c.updated_at) });
+        const tags = change(parseTags(c.tags)).join(', ');
+        if (tags.length > 500) throw new Error('Tag tối đa 500 ký tự.'); // throwing aborts the whole transaction
+        await writeCard({ ...c, tags, updated_at: bump(c.updated_at) });
       }
     });
   }

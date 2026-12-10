@@ -28,7 +28,7 @@ export function AppRoutes() {
   const token = useSyncExternalStore(s.onChange, s.get);
   return (
     <Routes>
-      <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} session={s} adopt={(email) => adoptAccount(localDb, email)} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
+      <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} session={s} adopt={(email, discard) => adoptAccount(localDb, email, discard)} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
         <Route path="/cards" element={<CardsRoute />} />

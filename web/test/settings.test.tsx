@@ -91,7 +91,7 @@ describe('đổi tài khoản trên cùng trình duyệt', () => {
     await seedLocal();
     await adoptAccount(ctx.db, 'A@x.com');
     expect(await ctx.db.outbox.count()).toBe(1);
-    await adoptAccount(ctx.db, 'b@x.com');
+    await adoptAccount(ctx.db, 'b@x.com', true);
     expect(await ctx.db.outbox.count()).toBe(0);
     expect(await ctx.db.decks.count()).toBe(0);
     expect(await ctx.db.meta.get('seq')).toBeUndefined();
@@ -103,7 +103,7 @@ describe('đổi tài khoản trên cùng trình duyệt', () => {
     let credential!: (t: string) => void;
     vi.mocked(ctx.api.login).mockResolvedValue({ ok: true, data: { token: 'N', user: { id: 'u', email: 'b@x.com' } } });
     render(<Login api={ctx.api} session={ctx.session} onSignedIn={() => order.push('signed-in')} renderGoogleButton={(_el, cb) => { credential = cb; }}
-      adopt={async (email) => { await Promise.resolve(); order.push(`adopt:${email}:${ctx.session.get()}`); }} />);
+      adopt={async (email) => { await Promise.resolve(); order.push(`adopt:${email}:${ctx.session.get()}`); return 0; }} />);
     credential('idtok');
     await waitFor(() => expect(order).toEqual(['adopt:b@x.com:null', 'signed-in']));
     expect(ctx.session.get()).toBe('N');
