@@ -45,11 +45,12 @@ async function main() {
   try { const u = new URL(tab?.url ?? ''); if (u.protocol === 'http:' || u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch { /* not a web page */ }
 
   async function draw() {
-    const settings = normalizeSettings((await chrome.storage.sync.get('settings')).settings);
-    const session = await send({ type: 'session' });
-    const signedIn = session.ok && session.data.signedIn;
+    // Read storage directly: asking the service worker would wait for it to start before anything shows.
+    const [synced, local] = await Promise.all([chrome.storage.sync.get('settings'), chrome.storage.local.get(['token', 'email'])]);
+    const settings = normalizeSettings(synced.settings);
+    const signedIn = !!local.token;
     const state: MenuState = {
-      signedIn, email: session.ok ? session.data.email : undefined, loading: signedIn,
+      signedIn, email: local.email as string | undefined, loading: signedIn,
       host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
     };
     const handlers: MenuHandlers = {

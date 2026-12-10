@@ -70,7 +70,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 ### Tra từ và AI
 Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → AI (nếu còn lượt) → từ điển → ô tự gõ.
 - `POST /lookup` trả ngay từ điển và cache; chỉ `POST /lookup/ai` gọi AI và tính lượt.
-- Cả chuỗi nhà cung cấp AI dùng chung giới hạn 12 giây.
+- Cả chuỗi nhà cung cấp AI dùng chung giới hạn 15 giây.
 - Gặp 429: đánh dấu nhà cung cấp hết đến giờ reset và bỏ qua.
 - Bản đầu chỉ bật Workers AI với `@cf/google/gemma-4-26b-a4b-it`, luôn gửi `chat_template_kwargs: {"enable_thinking": false}` (bật suy luận thì chậm hơn nhiều và tốn gấp 3 neuron). Gemini tắt mặc định.
 - JSON của AI sai định dạng thì bỏ qua, hiện nghĩa từ điển.
@@ -78,7 +78,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 - Ghi nguồn từ điển theo giấy phép.
 
 ### Hành vi sản phẩm
-- Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 12 giây.
+- Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 15 giây.
 - AI trả về sau không được đổi lựa chọn người dùng đã bấm.
 - Gõ lại, trắc nghiệm, nghe chỉ đổi lịch thẻ đến hạn (đúng = Được, sai = Quên).
 - Tối đa 20 thẻ mới mỗi ngày; thẻ ôn lại không giới hạn.

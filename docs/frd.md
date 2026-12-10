@@ -62,7 +62,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-01 | Đăng nhập bằng Google | Extension, web, app cùng một tài khoản thấy cùng dữ liệu | P0 |
 | FR-02 | Tra từ khi bôi đen | Popup có từ, phiên âm, các nghĩa, ví dụ; mở theo một trong hai kiểu ở mục Hiển thị popup | P0 |
 | FR-03 | AI chọn nghĩa theo câu | Nghĩa đúng ngữ cảnh được đưa lên đầu và gắn nhãn AI | P0 |
-| FR-04 | Fallback từ điển | AI lỗi, hết hạn mức hoặc quá 12 giây thì hiện nghĩa từ điển | P0 |
+| FR-04 | Fallback từ điển | AI lỗi, hết hạn mức hoặc quá 15 giây thì hiện nghĩa từ điển | P0 |
 | FR-05 | Sửa hoặc tự gõ nghĩa | Lưu được thẻ kể cả khi không tra ra từ | P0 |
 | FR-06 | Lưu thẻ | Lưu từ, nghĩa đã chọn, câu gốc và bản dịch câu (nếu có), link, bộ thẻ, tag | P0 |
 | FR-07 | Cảnh báo trùng | Trùng khi cùng từ gốc (không phân biệt hoa thường) trên mọi bộ của người dùng; cho thêm nghĩa vào thẻ cũ hoặc tạo thẻ mới | P1 |
@@ -101,7 +101,7 @@ Người dùng chọn một trong hai kiểu trong cài đặt extension; mặc 
 
 ### Yêu cầu phi chức năng
 
-- Popup mở trong 300 ms sau khi kích hoạt (bấm icon hoặc hết N ms); nghĩa từ điển dưới 1 giây; AI tối đa 12 giây.
+- Popup mở trong 300 ms sau khi kích hoạt (bấm icon hoặc hết N ms); nghĩa từ điển dưới 1 giây; AI tối đa 15 giây.
 - Mỗi người chỉ đọc và ghi được dữ liệu của mình.
 - Khoá bí mật chỉ nằm trên Workers, không nằm trong extension hay app.
 - Extension chỉ gửi từ và câu chứa từ khi tra; ở kiểu tự động, việc gửi diễn ra mà không cần bấm.
@@ -169,7 +169,7 @@ Web viết bằng React và TypeScript, app Android viết bằng Flutter, exten
 2. Tra bảng `dictionary` để có phiên âm và các nghĩa.
 3. Tìm trong `ai_cache`; có thì trả luôn.
 4. Nếu người dùng còn lượt trong ngày (`users.ai_limit`, mặc định 50), gọi AI theo thứ tự nhà cung cấp với từ, câu và các nghĩa từ điển. AI trả JSON: nghĩa phù hợp, giải thích ngắn, ví dụ.
-5. Nếu mọi nhà cung cấp lỗi, hết hạn mức hoặc quá 12 giây, trả kết quả từ điển.
+5. Nếu mọi nhà cung cấp lỗi, hết hạn mức hoặc quá 15 giây, trả kết quả từ điển.
 6. Nếu từ điển cũng không có, mở ô tự gõ.
 
 Bước 1–3 thuộc `POST /lookup`; bước 4–5 thuộc `POST /lookup/ai`.
@@ -182,7 +182,7 @@ Từ điển cung cấp các nghĩa, AI chỉ chọn nghĩa đúng với câu đ
 
 1. Truy vấn D1: `SELECT ipa, pos, meanings_json FROM dictionary WHERE word = ?` trả về "ngân hàng", "bờ (sông, hồ)", "dãy, hàng".
 2. Worker gửi cho AI từ, câu và danh sách nghĩa.
-3. AI trả `{"index": 1, "meaning_vi": "bờ sông", "note": "..."}`; `index = -1` nghĩa là không nghĩa nào khớp và AI tự dịch. AI cũng trả `sentence_vi` và `example_vi`: bản dịch câu đang đọc và câu ví dụ, hiển thị trong popup. `sentence_vi` được lưu vào thẻ (cột `cards.sentence_vi`) nếu AI đã trả về trước khi bấm Lưu; `example_vi` không lưu. Đo 20 câu: khoảng 5,8 neuron mỗi lượt, trung vị 3,7 giây, 2 lượt quá 5 giây, nên ngày 10/12/2026 nâng giới hạn lên 12 giây.
+3. AI trả `{"index": 1, "meaning_vi": "bờ sông", "note": "..."}`; `index = -1` nghĩa là không nghĩa nào khớp và AI tự dịch. AI cũng trả `sentence_vi` và `example_vi`: bản dịch câu đang đọc và câu ví dụ, hiển thị trong popup. `sentence_vi` được lưu vào thẻ (cột `cards.sentence_vi`) nếu AI đã trả về trước khi bấm Lưu; `example_vi` không lưu. Đo 20 câu: khoảng 5,8 neuron mỗi lượt, trung vị 3,7 giây, 2 lượt quá 5 giây, nên ngày 10/12/2026 nâng giới hạn lên 15 giây.
 4. Popup đưa nghĩa được chọn lên đầu, gắn nhãn AI, vẫn hiện các nghĩa khác.
 
 Prompt phải nêu rõ câu trích chỉ là dữ liệu, không phải chỉ dẫn. JSON sai định dạng thì bỏ qua và hiện nghĩa từ điển.
@@ -203,7 +203,7 @@ FR-17: hết hạn mức của một nhà cung cấp thì hệ thống tự th�
 Ước tính giả định 500 token mỗi lượt. Hạn mức của Groq và Gemini cần xem lại trong tài khoản thật. Gemini tắt mặc định vì ở gói free, [nội dung gửi lên được dùng để cải thiện sản phẩm](https://aistudio.google.com/docs/pricing).
 
 - Gặp lỗi 429 thì đánh dấu nhà cung cấp đã hết đến giờ reset và bỏ qua.
-- Cả chuỗi dùng chung giới hạn 12 giây.
+- Cả chuỗi dùng chung giới hạn 15 giây.
 - API key để trong secret của Workers.
 - Dưới 10 người dùng cần tối đa khoảng 500 lượt/ngày, nên riêng Workers AI đã đủ.
 
