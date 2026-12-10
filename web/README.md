@@ -61,7 +61,7 @@ ode_modules.binwrangler deploy
 
 | # | Việc | Kết quả |
 | --- | --- | --- |
-| 1 | Đăng nhập, thấy số thẻ đến hạn, một lần bấm tới thẻ đầu tiên | chưa kiểm |
+| 1 | Đăng nhập, thấy số thẻ đến hạn, một lần bấm tới thẻ đầu tiên | đăng nhập đạt (10/12/2026); chưa xác nhận phần ôn |
 | 2 | Ôn hết một phiên bằng chuột; một phiên khác bằng bàn phím | chưa kiểm |
 | 3 | Sau khi ôn, mở ở máy hoặc cửa sổ ẩn danh khác: lịch ôn và chuỗi ngày khớp | chưa kiểm |
 | 4 | Phát âm đọc được; đổi giọng Anh/Mỹ nghe khác | chưa kiểm |
