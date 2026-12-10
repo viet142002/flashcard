@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Confirm } from '../components/Confirm';
+import { clearLocal } from '../lib/account';
+import type { Api } from '../lib/api';
+import type { Db } from '../lib/db';
+import type { Session } from '../lib/session';
+import type { Sync } from '../lib/sync';
+import { useLive } from '../lib/useLive';
+
+const DAILY_AI = 50;
+const DICTIONARY = 'https://github.com/skypediacode/english-vietnamese-dictionary';
+
+export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: Db; sync: Sync; session: Session; onSignOut(): void }) {
+  const [email] = useState(() => session.email());
+  const [ai, setAi] = useState<number | 'error' | null>(null);
+  const [syncNote, setSyncNote] = useState('');
+  const [unsynced, setUnsynced] = useState<number | null>(null);
+  const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
+
+  useEffect(() => {
+    let alive = true;
+    void api.summary().then((r) => { if (alive) setAi(r.ok ? r.data.aiRemaining : 'error'); });
+    return () => { alive = false; };
+  }, [api]);
+
+  async function syncNow() {
+    setSyncNote('Đang đồng bộ…');
+    const r = await sync.syncNow();
+    setSyncNote(r.ok ? 'Đồng bộ xong.' : r.error === 'offline' ? 'Mất mạng, sẽ đồng bộ sau.' : 'Lỗi đồng bộ, thử lại sau.');
+  }
+  async function signOut() {
+    setUnsynced(null);
+    if (sync.getStatus().running) await sync.syncNow(); // let the run in flight finish, or it would write after the wipe
+    await clearLocal(db);
+    session.clear();
+    onSignOut();
+  }
+  async function askSignOut() {
+    const pending = await sync.pendingCount();
+    if (pending > 0) setUnsynced(pending);
+    else await signOut();
+  }
+
+  return (
+    <>
+      <h1>Cài đặt</h1>
+      <section className="card">
+        <h2>Tài khoản</h2>
+        <p>{email}</p>
+        <button onClick={() => void askSignOut()}>Đăng xuất</button>
+      </section>
+      <section className="card">
+        <h2>Lượt AI hôm nay</h2>
+        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : `Đã dùng ${DAILY_AI - ai}, còn ${ai}.`}</p>
+      </section>
+      <section className="card">
+        <h2>Đồng bộ</h2>
+        <p>Đồng bộ lần cuối: {lastSync ? new Date(lastSync).toLocaleString('vi-VN') : 'chưa lần nào'}</p>
+        <button onClick={() => void syncNow()}>Đồng bộ ngay</button>
+        {syncNote && <p role="status">{syncNote}</p>}
+      </section>
+      <section className="card">
+        <h2>Nguồn từ điển</h2>
+        <p>
+          <a href={DICTIONARY} target="_blank" rel="noreferrer">english-vietnamese-dictionary (Skypedia)</a>, giấy phép CC BY-SA 4.0.
+          Dựa trên MinhQND Dictionary, Wiktionary và các nguồn mở khác ghi trong ATTRIBUTION.md của kho này.
+        </p>
+      </section>
+      <section className="card">
+        <h2>Xoá tài khoản</h2>
+        <button className="danger" disabled>Xoá tài khoản</button>
+        <p className="muted">Có ở bản phát hành.</p>
+      </section>
+
+      <Confirm open={unsynced !== null} danger title="Đăng xuất khi chưa đồng bộ?" confirmLabel="Vẫn đăng xuất"
+        body={`Còn ${unsynced ?? 0} thay đổi chưa gửi lên máy chủ. Đăng xuất sẽ xoá chúng khỏi trình duyệt này.`}
+        onConfirm={() => void signOut()} onCancel={() => setUnsynced(null)} />
+    </>
+  );
+}

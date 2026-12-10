@@ -7,8 +7,9 @@ export function createSession(storage: Storage) {
   const emit = () => listeners.forEach((fn) => fn());
   return {
     get: (): string | null => storage.getItem(KEY),
-    set(token: string) { storage.setItem(KEY, token); emit(); },
-    clear() { storage.removeItem(KEY); emit(); },
+    email: (): string | null => storage.getItem('email'),
+    set(token: string, email?: string) { if (email) storage.setItem('email', email); storage.setItem(KEY, token); emit(); },
+    clear() { storage.removeItem(KEY); storage.removeItem('email'); emit(); },
     onChange(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }

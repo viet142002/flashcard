@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from '../lib/api';
-import { session } from '../lib/session';
+import type { Session } from '../lib/session';
 
 export interface LoginProps {
   api: Api;
+  session: Session;
+  adopt(email: string): Promise<void>;
   onSignedIn(): void;
   renderGoogleButton(el: HTMLElement, onCredential: (idToken: string) => void): void;
 }
@@ -15,7 +17,7 @@ const MESSAGES = {
   server: 'Lỗi máy chủ, thử lại sau.',
 } as const;
 
-export function Login({ api, onSignedIn, renderGoogleButton }: LoginProps) {
+export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: LoginProps) {
   const buttonBox = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
@@ -24,10 +26,17 @@ export function Login({ api, onSignedIn, renderGoogleButton }: LoginProps) {
     renderGoogleButton(buttonBox.current, async (idToken) => {
       setState({ busy: true, error: null });
       const reply = await api.login(idToken);
-      if (reply.ok) { session.set(reply.data.token); onSignedIn(); return; }
+      if (reply.ok) {
+        await adopt(reply.data.user.email); // before the token is stored: storing it starts the sync
+        session.set(reply.data.token, reply.data.user.email);
+        onSignedIn();
+        return;
+      }
       setState({ busy: false, error: MESSAGES[reply.error] });
     });
-  }, [api, onSignedIn, renderGoogleButton]);
+    // render the Google button once; the callbacks it captures do not change meaning between renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, renderGoogleButton]);
 
   return (
     <main style={{ maxWidth: 420, margin: '12vh auto', padding: '0 1rem', textAlign: 'center' }}>

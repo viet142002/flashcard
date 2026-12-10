@@ -3,6 +3,7 @@ import { createHashRouter, Link, Navigate, Route, RouterProvider, Routes } from 
 import { Shell } from './components/Shell';
 import { config } from './config';
 import { createApi } from './lib/api';
+import { adoptAccount } from './lib/account';
 import { db } from './lib/db';
 import { session } from './lib/session';
 import { speak } from './lib/speech';
@@ -12,28 +13,28 @@ import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
 import { Login, renderGoogleButton } from './pages/Login';
+import { Settings } from './pages/Settings';
 import { Today } from './pages/Today';
 import { ServicesContext, useServices, type Services } from './services';
-
-const Placeholder = ({ title }: { title: string }) => <><h1>{title}</h1></>;
 
 const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} />; };
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
 const DecksRoute = () => { const { store } = useServices(); return <Decks store={store} />; };
+const SettingsRoute = () => { const { api: a, db: d, sync: sy, session: se } = useServices(); return <Settings api={a} db={d} sync={sy} session={se} onSignOut={() => {}} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
-  const { session: s, api, renderGoogleButton: gsiButton } = useServices();
+  const { session: s, api, db: localDb, renderGoogleButton: gsiButton } = useServices();
   const token = useSyncExternalStore(s.onChange, s.get);
   return (
     <Routes>
-      <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
+      <Route path="/login" element={token ? <Navigate to="/" replace /> : <main><Login api={api} session={s} adopt={(email) => adoptAccount(localDb, email)} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />
         <Route path="/decks" element={<DecksRoute />} />
-        <Route path="/settings" element={<Placeholder title="Cài đặt" />} />
+        <Route path="/settings" element={<SettingsRoute />} />
         <Route path="*" element={<><h1>Không tìm thấy</h1><Link to="/">Hôm nay</Link></>} />
       </Route>
     </Routes>
