@@ -126,7 +126,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
 - Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
-- Ba kiểu học chưa có chỉ ghi một dòng chữ "sắp có", không dựng thành nút.
+- Dưới nút Bắt đầu ôn (lật thẻ) là ba nút Gõ từ, Trắc nghiệm, Nghe; bấm một lần là tới câu đầu tiên. Ôn xong hết thì ba nút vẫn bấm được, ghi "Luyện tập (không đổi lịch)".
+- Nút Trắc nghiệm hoặc Nghe bị khoá thì ghi lý do bên dưới.
 - Chuỗi ngày học luôn hiển thị; một ngày được tính khi ôn ít nhất một thẻ, theo giờ trên thiết bị.
 
 ### A3. Phiên ôn
@@ -156,7 +157,10 @@ Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu ri
 
 - Phím tắt trên web: Space lật thẻ, phím 1–4 để chấm, R nghe lại.
 - Gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
-- Chưa đủ 4 thẻ thì khoá Trắc nghiệm và nói lý do.
+- Chưa đủ 4 thẻ có nghĩa đầu khác nhau thì khoá Trắc nghiệm và nói lý do.
+- Gõ lại từ, trắc nghiệm, nghe học hàng đợi hôm nay. Hàng đợi trống thì luyện toàn bộ thẻ, thứ tự ngẫu nhiên, không ghi lịch, không tính chuỗi ngày.
+- Gõ lại từ: hiện thêm câu gốc đã che từ; chấp nhận cả dạng gốc; có nút "Không biết" (tính là sai).
+- Trình duyệt không có Web Speech API thì khoá Nghe.
 - Thoát giữa chừng vẫn giữ kết quả các thẻ đã chấm.
 
 ### A4. Kết quả phiên ôn

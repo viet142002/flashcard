@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppRoutes } from '../src/App';
 import { intervalLabel } from '../src/lib/schedule';
 import { Review } from '../src/pages/Review';
@@ -41,11 +41,39 @@ describe('nút chấm', () => {
   });
 });
 
-test('Hôm nay: ba kiểu học sắp có gộp thành một dòng chữ, không còn là nút', async () => {
-  await newCard('a');
-  renderAt(<Today db={ctx.db} now={() => clock.now} />, ctx.services);
-  expect(await screen.findByText('Gõ từ, Trắc nghiệm, Nghe: sắp có.')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Trắc nghiệm/ })).toBeNull();
+describe('Hôm nay: ba kiểu học', () => {
+  const stub = () => vi.stubGlobal('speechSynthesis', { getVoices: () => [], speak: vi.fn(), cancel: vi.fn() });
+  const show = () => renderAt(<Today db={ctx.db} now={() => clock.now} />, ctx.services);
+  const link = (name: string) => screen.getByRole('link', { name });
+  const four = async () => {
+    for (const id of ['a', 'b', 'c', 'd']) { await newCard(id); await ctx.db.cards.update(id, { meaning_vi: JSON.stringify([id]) }); }
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('ba liên kết vào ba kiểu', async () => {
+    stub(); await four(); show();
+    await screen.findByRole('link', { name: 'Gõ từ' });
+    expect(link('Gõ từ')).toHaveAttribute('href', '/review/type');
+    expect(link('Trắc nghiệm')).toHaveAttribute('href', '/review/choice');
+    expect(link('Nghe')).toHaveAttribute('href', '/review/listen');
+  });
+  test('chưa đủ 4 nghĩa thì khoá Trắc nghiệm và nói lý do', async () => {
+    stub(); await newCard('a'); show();
+    expect(await screen.findByRole('button', { name: 'Trắc nghiệm' })).toBeDisabled();
+    expect(screen.getByText('Cần ít nhất 4 thẻ có nghĩa khác nhau')).toBeInTheDocument();
+  });
+  test('không có giọng đọc thì khoá Nghe và nói lý do', async () => {
+    vi.stubGlobal('speechSynthesis', undefined); await newCard('a'); show();
+    expect(await screen.findByRole('button', { name: 'Nghe' })).toBeDisabled();
+    expect(screen.getByText('Trình duyệt này không đọc được giọng nói.')).toBeInTheDocument();
+  });
+  test('đã ôn xong vẫn vào luyện được', async () => {
+    stub(); await four();
+    for (const id of ['a', 'b', 'c', 'd']) await ctx.db.reviewStates.update(id, { reps: 2, due_at: clock.now + 30 * 86_400_000 });
+    show();
+    expect(await screen.findByText('Luyện tập (không đổi lịch)')).toBeInTheDocument();
+    expect(link('Gõ từ')).toHaveAttribute('href', '/review/type');
+  });
 });
 
 describe('nhãn mất mạng', () => {

@@ -251,7 +251,7 @@ describe('Nghe', () => {
     stub(); await card('one', 3);
     const { container } = show('listen');
     await input();
-    expect(speak).toHaveBeenCalledWith('one');
+    await waitFor(() => expect(speak).toHaveBeenCalledWith('one'));
     for (const hidden of ['one', '/one/', 'nghĩa one']) expect(container.textContent).not.toContain(hidden);
     expect(container.textContent).not.toContain('is here');
   });
@@ -259,6 +259,7 @@ describe('Nghe', () => {
     stub(); await card('one', 3);
     show('listen');
     const box = await input();
+    await waitFor(() => expect(speak).toHaveBeenCalled()); // the autoplay runs in an effect
     speak.mockClear();
     click('Nghe lại');
     fireEvent.keyDown(window, { key: 'r' });

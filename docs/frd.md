@@ -128,7 +128,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `decks` | id, user\_id, name, updated\_at, deleted\_at, seq |
 | `cards` | id, user\_id, deck\_id, word, lemma, meaning\_vi (mảng JSON, nghĩa đầu là nghĩa chính), ipa, example, source\_sentence, source\_url, tags, meaning\_source, updated\_at, deleted\_at, seq |
 | `review_states` | card\_id, user\_id (server chép từ chủ thẻ), state, due\_at, last\_review\_at, stability, difficulty, reps, lapses, updated\_at, seq |
-| `review_logs` | id, card\_id, user\_id (server chép từ chủ thẻ), rating, mode, reviewed\_at, seq |
+| `review_logs` | id, card\_id, user\_id (server chép từ chủ thẻ), rating, mode (`flip`, `type`, `choice`, `listen`), reviewed\_at, seq |
 | `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
 | `ai_cache` | key (từ + hash câu), result\_json, created\_at |
 | `ai_usage` | user\_id, day, count |
@@ -232,6 +232,8 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 | 5. Mời người dùng | Giới hạn lượt, quyền riêng tư, xoá tài khoản, phát hành | Một người khác cài và dùng được | 1 tuần |
 
 ### Đã chốt thêm
+
+- Ngày 15/12/2026: Gõ lại từ và trắc nghiệm trên web (thuộc giai đoạn 4) được làm sớm, cùng kiểu Nghe.
 
 - Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức đo được khoảng 2.900.
 - Chỉ hỗ trợ Chrome và Edge.

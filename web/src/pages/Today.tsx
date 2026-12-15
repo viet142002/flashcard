@@ -1,9 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { State } from '../components/State';
+import type { Mode } from '../types';
 import type { Db } from '../lib/db';
+import { canSpeak } from '../lib/speech';
 import { todayPlan } from '../lib/study';
 import { useLive } from '../lib/useLive';
+
+const MODES: [Exclude<Mode, 'flip'>, string][] = [['type', 'Gõ từ'], ['choice', 'Trắc nghiệm'], ['listen', 'Nghe']];
+
+function Modes({ choiceReady, practice }: { choiceReady: boolean; practice: boolean }) {
+  const locked: Partial<Record<Mode, string>> = {
+    choice: choiceReady ? undefined : 'Cần ít nhất 4 thẻ có nghĩa khác nhau',
+    listen: canSpeak() ? undefined : 'Trình duyệt này không đọc được giọng nói.',
+  };
+  return (
+    <>
+      {practice && <p className="muted">Luyện tập (không đổi lịch)</p>}
+      <div className="modes">
+        {MODES.map(([mode, label]) => (locked[mode]
+          ? <button key={mode} disabled>{label}</button>
+          : <Link key={mode} className="button" to={`/review/${mode}`}>{label}</Link>))}
+      </div>
+      {Object.values(locked).map((why) => why && <p key={why} className="muted modes-why">{why}</p>)}
+    </>
+  );
+}
 
 export function Today({ db, now }: { db: Db; now(): number }) {
   // Nothing in the database changes when a card becomes due or midnight passes, so look again every minute.
@@ -36,7 +58,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
                   {data.nextDueAt && <p className="muted">Thẻ tiếp theo đến hạn: {new Date(data.nextDueAt).toLocaleString('vi-VN')}</p>}
                 </>
               )}
-              <p className="muted" style={{ fontSize: '.85rem', marginBottom: 0 }}>Gõ từ, Trắc nghiệm, Nghe: sắp có.</p>
+              <Modes choiceReady={data.choiceReady} practice={data.queue.length === 0} />
             </div>
             <p><strong>Chuỗi ngày: {data.streak}</strong></p>
             {data.byDeck.length > 0 && (

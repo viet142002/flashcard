@@ -44,7 +44,7 @@ describe('recordReview', () => {
 });
 
 describe('Hôm nay (A2)', () => {
-  test('số thẻ đến hạn, nút Bắt đầu ôn một lần bấm, chuỗi ngày, theo bộ, kiểu khác bị khoá', async () => {
+  test('số thẻ đến hạn, nút Bắt đầu ôn một lần bấm, chuỗi ngày, theo bộ, ba kiểu khác', async () => {
     await card('a'); await card('b', { reps: 2, due: at(9) }); await card('later', { reps: 2, due: at(20) });
     await ctx.db.reviewLogs.put({ id: 'l', card_id: 'later', rating: 3, mode: 'flip', reviewed_at: at(9), seq: 1 });
     show();
@@ -52,7 +52,7 @@ describe('Hôm nay (A2)', () => {
     expect(screen.getByRole('link', { name: 'Bắt đầu ôn' })).toHaveAttribute('href', '/review');
     expect(screen.getByText('Chuỗi ngày: 1')).toBeInTheDocument();
     expect(screen.getByText('Chung: 2')).toBeInTheDocument();
-    expect(screen.getByText(/sắp có/i)).toBeInTheDocument();
+    expect(screen.queryByText(/sắp có/i)).toBeNull();
   });
   test('chưa có thẻ nào: hướng dẫn cài extension hoặc thêm tay', async () => {
     show();

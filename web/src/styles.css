@@ -87,6 +87,10 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .options button.option-ok { border-color: var(--ok); color: var(--ok); opacity: 1; }
 .options button.option-bad { border-color: var(--danger); color: var(--danger); opacity: 1; }
 
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
+.modes > * { padding: .6rem .25rem; text-align: center; }
+.modes-why { font-size: .85rem; margin: .5rem 0 0; }
+
 /* Card list */
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto)); gap: .75rem; margin-bottom: 1rem; }
 .card-main { flex: 1; min-width: 0; display: flex; gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
