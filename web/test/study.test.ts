@@ -86,3 +86,12 @@ describe('streakDays', () => {
     expect(streakDays(times, NOW)).toBe(expected);
   });
 });
+
+test('choiceReady: cần 4 nghĩa đầu khác nhau, thẻ đã xoá không tính', async () => {
+  const meaning = (id: string, m: string) => db.cards.update(id, { meaning_vi: JSON.stringify([m]) });
+  for (const id of ['a', 'b', 'c']) { await card(id); await meaning(id, id); }
+  await card('gone', { deleted: true }); await meaning('gone', 'khác');
+  expect((await todayPlan(db, NOW)).choiceReady).toBe(false);
+  await card('d'); await meaning('d', 'd');
+  expect((await todayPlan(db, NOW)).choiceReady).toBe(true);
+});

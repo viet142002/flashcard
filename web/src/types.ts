@@ -1,3 +1,4 @@
+export type Mode = 'flip' | 'type' | 'choice' | 'listen';
 export interface Deck { id: string; name: string; is_default: number; updated_at: number; deleted_at: number | null; seq: number }
 export interface Card {
   id: string; deck_id: string; word: string; lemma: string; meaning_vi: string; ipa: string; example: string;

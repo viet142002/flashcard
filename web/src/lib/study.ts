@@ -1,3 +1,4 @@
+import { distinctMeanings } from './answer';
 import type { Db } from './db';
 
 export const NEW_PER_DAY = 20;
@@ -21,6 +22,7 @@ export interface TodayPlan {
   byDeck: { deckId: string; name: string; count: number }[];
   nextDueAt: number | null;
   streak: number;
+  choiceReady: boolean;
 }
 
 export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
@@ -61,5 +63,6 @@ export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
     byDeck: [...perDeck].map(([deckId, count]) => ({ deckId, name: names.get(deckId) ?? '', count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     nextDueAt: later.length ? Math.min(...later) : null,
     streak: streakDays(logs.map((l) => l.reviewed_at), nowMs),
+    choiceReady: distinctMeanings(cards) >= 4,
   };
 }

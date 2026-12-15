@@ -1,4 +1,4 @@
-import type { Card, Deck, ReviewState, SyncTable } from '../types';
+import type { Card, Deck, ReviewState, SyncTable, Mode } from '../types';
 import type { Db } from './db';
 import { schedule, type Rating } from './schedule';
 
@@ -51,7 +51,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
 
   return {
     // One rating: new schedule plus an append-only log, both queued for the server. False when the card is gone.
-    async recordReview(cardId: string, rating: Rating): Promise<boolean> {
+    async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<boolean> {
       return db.transaction('rw', [...all, db.reviewLogs], async () => {
         const card = await db.cards.get(cardId);
         if (!card || card.deleted_at !== null) return false;
@@ -61,7 +61,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         const next = { ...schedule(prev, rating, now), updated_at: bump(prev.updated_at) };
         await db.reviewStates.put(next);
         await enqueue('review_states', cardId, next);
-        const log = { id: o.uuid(), card_id: cardId, rating, mode: 'flip', reviewed_at: now, seq: 0 };
+        const log = { id: o.uuid(), card_id: cardId, rating, mode, reviewed_at: now, seq: 0 };
         await db.reviewLogs.put(log);
         await enqueue('review_logs', log.id, log);
         return true;

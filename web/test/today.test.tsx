@@ -92,3 +92,10 @@ describe('tự cập nhật', () => {
     await waitFor(() => expect(screen.getByText('1 thẻ đến hạn')).toBeInTheDocument());
   });
 });
+
+test('recordReview ghi đúng mode vào log và outbox', async () => {
+  await card('a');
+  await ctx.store.recordReview('a', 1, 'listen');
+  expect((await ctx.db.reviewLogs.toArray())[0]!.mode).toBe('listen');
+  expect((await ctx.db.outbox.toArray()).find((o) => o.table === 'review_logs')!.row.mode).toBe('listen');
+});
