@@ -82,6 +82,11 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .diff b { overflow-wrap: anywhere; }
 .mark-bad { color: var(--danger); text-decoration: underline wavy; }
 
+.options { display: grid; gap: .5rem; }
+.options button { padding: .8rem; text-align: left; border-width: 2px; overflow-wrap: anywhere; }
+.options button.option-ok { border-color: var(--ok); color: var(--ok); opacity: 1; }
+.options button.option-bad { border-color: var(--danger); color: var(--danger); opacity: 1; }
+
 /* Card list */
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto)); gap: .75rem; margin-bottom: 1rem; }
 .card-main { flex: 1; min-width: 0; display: flex; gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }

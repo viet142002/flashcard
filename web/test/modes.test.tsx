@@ -171,12 +171,75 @@ describe('route', () => {
     expect(await screen.findByRole('heading', { name: 'Hôm nay' })).toBeInTheDocument();
   });
   test('đổi kiểu không mang theo tiến độ cũ', async () => {
-    await card('one', 0, {}, 1); await card('two', 0, {}, 2);
+    for (const [i, id] of ['one', 'two', 'three', 'four'].entries()) await card(id, 0, {}, i + 1);
     renderAt(<><Link to="/review/choice">đổi kiểu</Link><AppRoutes /></>, ctx.services, '/review/type');
     await type('one');
     await next();
-    await screen.findByText('2 / 2');
+    await screen.findByText('2 / 4');
     fireEvent.click(screen.getByRole('link', { name: 'đổi kiểu' }));
     expect(await screen.findByText(/^1 \/ \d$/)).toBeInTheDocument();
+  });
+});
+
+describe('Trắc nghiệm', () => {
+  const options = () => screen.queryAllByRole('button', { name: /^[1-4]\. / }) as HTMLButtonElement[];
+  const four = async () => { await card('one', 3); await card('two', 4); await card('three', 5); await card('four', 6); };
+  const ready = async () => { await screen.findByRole('heading', { name: 'one' }); await waitFor(() => expect(options()).toHaveLength(4)); };
+  const right = () => options().find((b) => b.textContent!.includes('nghĩa one'))!;
+  const wrong = () => options().find((b) => !b.textContent!.includes('nghĩa one'))!;
+  test('chưa đủ 4 nghĩa khác nhau thì khoá và nói lý do', async () => {
+    await card('one', 3); await card('two', 4); await card('three', 5); await card('four', 6, { meaning_vi: '["nghĩa one"]' });
+    show('choice');
+    expect(await screen.findByText('Cần ít nhất 4 thẻ có nghĩa khác nhau')).toBeInTheDocument();
+    expect(options()).toHaveLength(0);
+  });
+  test('từ, phiên âm, 4 đáp án và chỉ một đáp án đúng', async () => {
+    await four();
+    show('choice');
+    await ready();
+    expect(screen.getByText('/one/')).toBeInTheDocument();
+    expect(options().filter((b) => b.textContent!.includes('nghĩa one'))).toHaveLength(1);
+  });
+  test('đúng: rating 3, đánh dấu ✓', async () => {
+    await four();
+    const record = vi.spyOn(ctx.store, 'recordReview');
+    show('choice');
+    await ready();
+    fireEvent.click(right());
+    await screen.findByText('✓ Đúng');
+    expect(record).toHaveBeenCalledWith('one', 3, 'choice');
+    expect(right().textContent).toContain('✓');
+    expect(screen.getAllByRole('heading', { name: 'one' })).toHaveLength(1);
+  });
+  test('sai: rating 1, ✗ ở đáp án chọn, ✓ ở đáp án đúng, khoá nút, giữ thứ tự', async () => {
+    await four();
+    const record = vi.spyOn(ctx.store, 'recordReview');
+    show('choice');
+    await ready();
+    const before = options().map((b) => b.textContent);
+    const picked = wrong();
+    fireEvent.click(picked);
+    await screen.findByText('✗ Sai');
+    expect(record).toHaveBeenCalledWith('one', 1, 'choice');
+    expect(picked.textContent).toContain('✗');
+    expect(right().textContent).toContain('✓');
+    expect(options().every((b) => b.disabled)).toBe(true);
+    expect(options().map((b) => b.textContent!.replace(/ [✓✗]$/, ''))).toEqual(before);
+  });
+  test('phím 2 chọn đáp án thứ hai; giữ phím, Ctrl không tính; hai đáp án liền chỉ ghi một lượt', async () => {
+    await four();
+    const record = vi.spyOn(ctx.store, 'recordReview');
+    show('choice');
+    await ready();
+    fireEvent.keyDown(window, { key: '2', repeat: true });
+    fireEvent.keyDown(window, { key: '2', ctrlKey: true });
+    expect(record).not.toHaveBeenCalled();
+    const second = options()[1]!.textContent!;
+    fireEvent.keyDown(window, { key: '2' });
+    fireEvent.click(options()[0]!);
+    await screen.findByRole('button', { name: 'Tiếp' });
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('one', second.includes('nghĩa one') ? 3 : 1, 'choice');
+    expect(options()[1]!.textContent).toMatch(/[✓✗]$/);
   });
 });

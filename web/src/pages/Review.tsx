@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { SpeakButton } from '../components/SpeakButton';
+import { Choice } from '../components/study/Choice';
 import { Typing } from '../components/study/Typing';
-import { blank, primaryMeaning, shuffle } from '../lib/answer';
+import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { parseMeanings, type Store } from '../lib/store';
@@ -21,6 +22,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   // 'redo': the forgotten words again. 'all': nothing is due, so every card. Neither touches the schedule.
   const [practice, setPractice] = useState<false | 'redo' | 'all'>(false);
   const [verdict, setVerdict] = useState<boolean | null>(null);
+  const [pool, setPool] = useState<Card[]>([]); // where Trắc nghiệm takes its wrong answers from
   const [results, setResults] = useState<{ id: string; word: string; rating: Rating }[]>([]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -37,6 +39,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       const plan = await todayPlan(db, now());
       if (mode === 'flip') return { ids: plan.queue, all: false };
       const cards = await db.cards.filter((c) => c.deleted_at === null).toArray();
+      if (alive) setPool(cards);
       const usable = cards.filter((c) => mode === 'listen' || primaryMeaning(c)).map((c) => c.id);
       const due = plan.queue.filter((x) => usable.includes(x));
       return due.length ? { ids: due, all: false } : { ids: shuffle(usable), all: true };
@@ -68,9 +71,15 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   const advance = () => { setFlipped(false); setVerdict(null); setCard(null); setIndex((i) => i + 1); };
 
   // The three other modes: right is Được, wrong is Quên, saved as soon as the answer is given.
-  async function answer(correct: boolean) {
-    if (busy.current || ratedAt.current === index || !current) return;
+  // False when ignored (already answering), so the question does not highlight an answer that was not taken.
+  function answer(correct: boolean): boolean {
+    if (busy.current || ratedAt.current === index || !current) return false;
     busy.current = true;
+    void save(current, correct);
+    return true;
+  }
+
+  async function save(current: Card, correct: boolean) {
     const rating: Rating = correct ? 3 : 1;
     try {
       if (!practice && !(await store.recordReview(current.id, rating, mode))) { advance(); return; }
@@ -130,6 +139,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       ? <div role="alert" className="card"><p className="error">{error}</p><button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button></div>
       : <p role="status" className="muted">Đang tải…</p>;
   }
+  if (mode === 'choice' && distinctMeanings(pool) < 4) return <div className="card"><p>Cần ít nhất 4 thẻ có nghĩa khác nhau</p>{home}</div>;
   if (queue.length === 0) return <div className="card"><p>{mode === 'flip' ? 'Không có thẻ đến hạn' : 'Chưa có thẻ để luyện'}</p>{home}</div>;
 
   if (index >= queue.length) {
@@ -174,16 +184,21 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         </div>
       ) : !current ? <p role="status" className="muted">Đang tải…</p> : mode !== 'flip' ? (
         <>
-          {mode === 'type' && <Typing key={index} card={current} verdict={verdict} onAnswer={(c) => void answer(c)} />}
+          {mode === 'type' && <Typing key={index} card={current} verdict={verdict} onAnswer={answer} />}
+          {mode === 'choice' && <Choice key={index} card={current} pool={pool} verdict={verdict} speak={speak} onAnswer={answer} />}
           {verdict !== null && (
             <>
               <p role="status" className={verdict ? 'verdict verdict-ok' : 'verdict verdict-bad'}>{verdict ? '✓ Đúng' : '✗ Sai'}</p>
               <div className="card answer-card">
-                <div className="word-line">
-                  <h2>{current.word}</h2>
-                  <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
-                </div>
-                {current.ipa && <p className="muted">{current.ipa}</p>}
+                {mode !== 'choice' && (
+                  <>
+                    <div className="word-line">
+                      <h2>{current.word}</h2>
+                      <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
+                    </div>
+                    {current.ipa && <p className="muted">{current.ipa}</p>}
+                  </>
+                )}
                 {mode !== 'type' && parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
                 {current.source_sentence && <p>{current.source_sentence}</p>}
                 {current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
