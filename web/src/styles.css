@@ -72,7 +72,7 @@ button.speak { display: inline-grid; place-items: center; width: 2.4rem; height:
 button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 @media (hover: none) { .rate kbd { display: none; } }
 
-.flashcard.question { cursor: default; }
+.flashcard.question { cursor: default; min-height: 200px; }
 .question input[type=text] { max-width: 20rem; text-align: center; font-size: 1.25rem; }
 .answer-card { display: grid; gap: .4rem; justify-items: center; text-align: center; }
 .answer-card h2, .answer-card p, .verdict { margin: 0; }
