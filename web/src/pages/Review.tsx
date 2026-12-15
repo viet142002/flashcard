@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { SpeakButton } from '../components/SpeakButton';
 import { Choice } from '../components/study/Choice';
+import { Result } from '../components/study/Result';
 import { Typing } from '../components/study/Typing';
 import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
 import type { Db } from '../lib/db';
@@ -23,6 +24,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   // 'redo': the forgotten words again. 'all': nothing is due, so every card. Neither touches the schedule.
   const [practice, setPractice] = useState<false | 'redo' | 'all'>(false);
   const [verdict, setVerdict] = useState<boolean | null>(null);
+  const [typed, setTyped] = useState('');
   const [pool, setPool] = useState<Card[]>([]); // where Trắc nghiệm takes its wrong answers from
   const [results, setResults] = useState<{ id: string; word: string; rating: Rating }[]>([]);
   const [error, setError] = useState('');
@@ -73,9 +75,10 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
 
   // The three other modes: right is Được, wrong is Quên, saved as soon as the answer is given.
   // False when ignored (already answering), so the question does not highlight an answer that was not taken.
-  function answer(correct: boolean): boolean {
+  function answer(correct: boolean, text = ''): boolean {
     if (busy.current || ratedAt.current === index || !current) return false;
     busy.current = true;
+    setTyped(text);
     void save(current, correct);
     return true;
   }
@@ -186,28 +189,9 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         </div>
       ) : !current ? <p role="status" className="muted">Đang tải…</p> : mode !== 'flip' ? (
         <>
-          {(mode === 'type' || mode === 'listen') && <Typing key={index} card={current} listen={mode === 'listen'} verdict={verdict} speak={speak} onAnswer={answer} />}
+          {(mode === 'type' || mode === 'listen') && verdict === null && <Typing key={index} card={current} listen={mode === 'listen'} speak={speak} onAnswer={answer} />}
           {mode === 'choice' && <Choice key={index} card={current} pool={pool} verdict={verdict} speak={speak} onAnswer={answer} />}
-          {verdict !== null && (
-            <>
-              <p role="status" className={verdict ? 'verdict verdict-ok' : 'verdict verdict-bad'}>{verdict ? '✓ Đúng' : '✗ Sai'}</p>
-              <div className="card answer-card">
-                {mode !== 'choice' && (
-                  <>
-                    <div className="word-line">
-                      <h2>{current.word}</h2>
-                      <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
-                    </div>
-                    {current.ipa && <p className="muted">{current.ipa}</p>}
-                  </>
-                )}
-                {mode !== 'type' && parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
-                {current.source_sentence && <p>{current.source_sentence}</p>}
-                {current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
-              </div>
-              <button className="primary" autoFocus onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={advance}>Tiếp</button>
-            </>
-          )}
+          {verdict !== null && <Result card={current} mode={mode} correct={verdict} typed={typed} speak={speak} onNext={advance} />}
         </>
       ) : (
         <>

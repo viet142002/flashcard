@@ -161,6 +161,7 @@ Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu ri
 - Gõ lại từ, trắc nghiệm, nghe học hàng đợi hôm nay. Hàng đợi trống thì luyện toàn bộ thẻ, thứ tự ngẫu nhiên, không ghi lịch, không tính chuỗi ngày.
 - Gõ lại từ: hiện thêm câu gốc đã che từ; chấp nhận cả dạng gốc; có nút "Không biết" (tính là sai).
 - Trình duyệt không có Web Speech API thì khoá Nghe.
+- Sau khi trả lời Gõ lại từ hoặc Nghe: một thẻ kết quả gồm đúng/sai, từ đúng (tô chữ thiếu), chữ đã gõ, nghĩa, câu gốc. Trắc nghiệm chỉ thêm câu gốc vì từ và nghĩa đã có trên màn.
 - Thoát giữa chừng vẫn giữ kết quả các thẻ đã chấm.
 
 ### A4. Kết quả phiên ôn

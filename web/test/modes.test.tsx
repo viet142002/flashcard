@@ -285,3 +285,30 @@ describe('Nghe', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
+
+describe('bố cục sau khi trả lời', () => {
+  test('Trắc nghiệm: thẻ đáp án chỉ hiện câu gốc, không lặp nghĩa', async () => {
+    await card('one', 3); await card('two', 4); await card('three', 5); await card('four', 6);
+    show('choice');
+    fireEvent.click(await screen.findByRole('button', { name: /nghĩa one/ }));
+    expect(await screen.findByText('The one is here.')).toBeInTheDocument();
+    expect(screen.getAllByText(/nghĩa one/)).toHaveLength(1);
+  });
+  test('Gõ từ sai: một thẻ kết quả gồm đúng/sai, từ (đúng một lần), nghĩa; hết ô nhập', async () => {
+    await card('London', 3);
+    show('type');
+    await type('lndon');
+    const result = await screen.findByTestId('result');
+    expect(result).toHaveTextContent('✗ Sai');
+    expect(result).toHaveTextContent('nghĩa London');
+    expect(result).toHaveTextContent('Bạn gõ: lndon');
+    expect(screen.getByRole('heading', { name: 'London' }).querySelector('.mark-bad')).toHaveTextContent('o');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+  test('Gõ từ đúng: không có dòng "Bạn gõ"', async () => {
+    await card('one', 3);
+    show('type');
+    await type('one');
+    expect(await screen.findByTestId('result')).not.toHaveTextContent('Bạn gõ');
+  });
+});

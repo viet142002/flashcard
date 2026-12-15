@@ -15,6 +15,7 @@ button { cursor: pointer; border: 1px solid var(--line); background: var(--surfa
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 button.danger { color: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=text], input[type=search], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; width: 100%; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
 .muted { color: var(--muted); }
@@ -72,7 +73,9 @@ button.speak { display: inline-grid; place-items: center; width: 2.4rem; height:
 button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 @media (hover: none) { .rate kbd { display: none; } }
 
-.flashcard.question { cursor: default; min-height: 200px; }
+.flashcard.question { cursor: default; min-height: 150px; padding-block: 1.25rem; }
+.listen-speak button.speak { width: 5rem; height: 5rem; }
+.listen-speak svg { width: 2.25rem; height: 2.25rem; }
 .question input[type=text] { max-width: 20rem; text-align: center; font-size: 1.25rem; }
 .answer-card { display: grid; gap: .4rem; justify-items: center; text-align: center; }
 .answer-card h2, .answer-card p, .verdict { margin: 0; }
@@ -88,7 +91,7 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .options button.option-bad { border-color: var(--danger); color: var(--danger); opacity: 1; }
 
 .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
-.modes > * { padding: .6rem .25rem; text-align: center; }
+.modes > a.button, .modes > button { padding: .6rem 0; text-align: center; white-space: nowrap; font-size: .95rem; }
 .modes-why { font-size: .85rem; margin: .5rem 0 0; }
 
 /* Card list */
