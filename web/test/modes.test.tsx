@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Link, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppRoutes } from '../src/App';
 import { Review } from '../src/pages/Review';
 import type { Card, Mode } from '../src/types';
@@ -241,5 +241,46 @@ describe('Trắc nghiệm', () => {
     expect(record).toHaveBeenCalledTimes(1);
     expect(record).toHaveBeenCalledWith('one', second.includes('nghĩa one') ? 3 : 1, 'choice');
     expect(options()[1]!.textContent).toMatch(/[✓✗]$/);
+  });
+});
+
+describe('Nghe', () => {
+  const stub = () => vi.stubGlobal('speechSynthesis', { getVoices: () => [], speak: vi.fn(), cancel: vi.fn() });
+  afterEach(() => vi.unstubAllGlobals());
+  test('đọc từ khi vào câu và không để lộ chữ', async () => {
+    stub(); await card('one', 3);
+    const { container } = show('listen');
+    await input();
+    expect(speak).toHaveBeenCalledWith('one');
+    for (const hidden of ['one', '/one/', 'nghĩa one']) expect(container.textContent).not.toContain(hidden);
+    expect(container.textContent).not.toContain('is here');
+  });
+  test('nghe lại bằng nút và phím R; R trong ô nhập là chữ', async () => {
+    stub(); await card('one', 3);
+    show('listen');
+    const box = await input();
+    speak.mockClear();
+    click('Nghe lại');
+    fireEvent.keyDown(window, { key: 'r' });
+    fireEvent.keyDown(box, { key: 'r' });
+    expect(speak.mock.calls).toEqual([['one'], ['one']]);
+  });
+  test('đúng: chấm mode listen, hiện từ và nghĩa; câu kế đọc từ kế', async () => {
+    stub(); await card('one', 3); await card('two', 4);
+    const record = vi.spyOn(ctx.store, 'recordReview');
+    show('listen');
+    await type('one');
+    await screen.findByText('✓ Đúng');
+    expect(record).toHaveBeenCalledWith('one', 3, 'listen');
+    expect(screen.getByRole('heading', { name: 'one' })).toBeInTheDocument();
+    expect(screen.getByText('nghĩa one')).toBeInTheDocument();
+    await next();
+    await waitFor(() => expect(speak).toHaveBeenLastCalledWith('two'));
+  });
+  test('trình duyệt không có giọng đọc: nói lý do, không có ô nhập', async () => {
+    vi.stubGlobal('speechSynthesis', undefined); await card('one', 3);
+    show('listen');
+    expect(await screen.findByText('Trình duyệt này không đọc được giọng nói.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

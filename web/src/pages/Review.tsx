@@ -6,6 +6,7 @@ import { Typing } from '../components/study/Typing';
 import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
+import { canSpeak } from '../lib/speech';
 import { parseMeanings, type Store } from '../lib/store';
 import { todayPlan } from '../lib/study';
 import type { Card, Mode, ReviewState } from '../types';
@@ -140,6 +141,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       : <p role="status" className="muted">Đang tải…</p>;
   }
   if (mode === 'choice' && distinctMeanings(pool) < 4) return <div className="card"><p>Cần ít nhất 4 thẻ có nghĩa khác nhau</p>{home}</div>;
+  if (mode === 'listen' && !canSpeak()) return <div className="card"><p>Trình duyệt này không đọc được giọng nói.</p>{home}</div>;
   if (queue.length === 0) return <div className="card"><p>{mode === 'flip' ? 'Không có thẻ đến hạn' : 'Chưa có thẻ để luyện'}</p>{home}</div>;
 
   if (index >= queue.length) {
@@ -184,7 +186,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         </div>
       ) : !current ? <p role="status" className="muted">Đang tải…</p> : mode !== 'flip' ? (
         <>
-          {mode === 'type' && <Typing key={index} card={current} verdict={verdict} onAnswer={answer} />}
+          {(mode === 'type' || mode === 'listen') && <Typing key={index} card={current} listen={mode === 'listen'} verdict={verdict} speak={speak} onAnswer={answer} />}
           {mode === 'choice' && <Choice key={index} card={current} pool={pool} verdict={verdict} speak={speak} onAnswer={answer} />}
           {verdict !== null && (
             <>

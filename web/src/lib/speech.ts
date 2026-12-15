@@ -19,6 +19,8 @@ export const speechPrefs = {
   set(p: SpeechPrefs) { localStorage.setItem(KEY, JSON.stringify({ ...p, rate: clamp(p.rate) })); },
 };
 
+export const canSpeak = (): boolean => typeof speechSynthesis !== 'undefined' && !!speechSynthesis;
+
 // Reads text with the device voice. Does nothing where the browser has no speech synthesis.
 export function speak(text: string, o: { lang?: string; rate?: number } = {}): void {
   if (typeof speechSynthesis === 'undefined' || !speechSynthesis) return;
