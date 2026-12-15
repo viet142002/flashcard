@@ -72,6 +72,16 @@ button.speak { display: inline-grid; place-items: center; width: 2.4rem; height:
 button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 @media (hover: none) { .rate kbd { display: none; } }
 
+.flashcard.question { cursor: default; }
+.question input[type=text] { max-width: 20rem; text-align: center; font-size: 1.25rem; }
+.answer-card { display: grid; gap: .4rem; justify-items: center; text-align: center; }
+.answer-card h2, .answer-card p, .verdict { margin: 0; }
+.verdict { text-align: center; font-weight: 600; font-size: 1.25rem; }
+.verdict-ok { color: var(--ok); }
+.verdict-bad { color: var(--danger); }
+.diff b { overflow-wrap: anywhere; }
+.mark-bad { color: var(--danger); text-decoration: underline wavy; }
+
 /* Card list */
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto)); gap: .75rem; margin-bottom: 1rem; }
 .card-main { flex: 1; min-width: 0; display: flex; gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }

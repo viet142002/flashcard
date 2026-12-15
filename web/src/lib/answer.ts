@@ -27,6 +27,13 @@ export function diffChars(typed: string, target: string): { typed: Mark[]; targe
   return marks;
 }
 
+// Hides the word in a sentence: whole words only, so "in" does not eat "Spain".
+export function blank(sentence: string, word: string): string {
+  if (!word) return sentence;
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return sentence.replace(new RegExp(`(?<![A-Za-z])${literal}(?![A-Za-z])`, 'gi'), '___');
+}
+
 export const primaryMeaning = (card: { meaning_vi: string }): string => parseMeanings(card.meaning_vi)[0]?.trim() ?? '';
 
 export const distinctMeanings = (cards: { meaning_vi: string }[]): number =>

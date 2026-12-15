@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { createHashRouter, Link, Navigate, Route, RouterProvider, Routes } from 'react-router';
+import { createHashRouter, Link, Navigate, Route, RouterProvider, Routes, useParams } from 'react-router';
 import { Shell } from './components/Shell';
 import { config } from './config';
 import { createApi } from './lib/api';
@@ -23,6 +23,12 @@ const DetailRoute = () => { const { store } = useServices(); return <CardDetail 
 const DecksRoute = () => { const { store } = useServices(); return <Decks store={store} />; };
 const SettingsRoute = () => { const { api: a, db: d, sync: sy, session: se } = useServices(); return <Settings api={a} db={d} sync={sy} session={se} onSignOut={() => {}} />; };
 const ReviewRoute = () => { const { db: d, store } = useServices(); return <Review db={d} store={store} speak={(t) => speak(t)} now={Date.now} />; };
+const ModeRoute = () => {
+  const { db: d, store } = useServices();
+  const { mode } = useParams();
+  if (mode !== 'type' && mode !== 'choice' && mode !== 'listen') return <Navigate to="/" replace />;
+  return <Review key={mode} mode={mode} db={d} store={store} speak={(t) => speak(t)} now={Date.now} />;
+};
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -34,6 +40,7 @@ export function AppRoutes() {
       <Route element={token ? <Shell /> : <Navigate to="/login" replace />}>
         <Route path="/" element={<TodayRoute />} />
         <Route path="/review" element={<ReviewRoute />} />
+        <Route path="/review/:mode" element={<ModeRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />
         <Route path="/decks" element={<DecksRoute />} />
