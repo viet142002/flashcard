@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { Db } from '../src/lib/db';
 import { createStore, type Store } from '../src/lib/store';
+import type { ImportRow } from '../src/lib/transfer';
 import type { Card } from '../src/types';
 
 let db: Db;
@@ -161,5 +162,72 @@ describe('tag', () => {
     const x = await addCard({ tags: 'a, b' });
     await store.deleteTag('a');
     expect((await db.cards.get(x.id))!.tags).toBe('b');
+  });
+});
+
+describe('nhập hàng loạt', () => {
+  const row = (word: string, meanings: string[] = ['bờ sông'], over: Partial<ImportRow> = {}): ImportRow => ({
+    line: 1, word, meanings, ipa: '', example: '', source_sentence: '', sentence_vi: '', source_url: '', tags: '', ...over });
+  const run = (rows: ImportRow[], onDuplicate: 'skip' | 'merge' | 'new' = 'skip', deckId = DECK) => store.importCards(rows, { deckId, onDuplicate });
+  const meaningsOf = async (id: string) => JSON.parse((await db.cards.get(id))!.meaning_vi);
+
+  test('tạo thẻ mới', async () => {
+    expect(await run([row('Bank')])).toEqual({ created: 1, merged: 0, skipped: 0, errors: [] });
+    const [c] = await db.cards.toArray();
+    expect(c).toMatchObject({ word: 'Bank', lemma: 'bank', meaning_source: 'import', deck_id: DECK });
+    expect((await db.reviewStates.get(c.id))!.reps).toBe(0);
+    expect(await outboxKeys()).toEqual(expect.arrayContaining([`cards:${c.id}`, `review_states:${c.id}`]));
+  });
+  test('skip', async () => {
+    await addCard({ word: 'Bank' });
+    expect(await run([row('bank')])).toMatchObject({ created: 0, skipped: 1 });
+    expect(await db.cards.count()).toBe(1);
+  });
+  test('merge', async () => {
+    const old = await addCard({ meaning_vi: '["bờ sông"]', tags: 'x' });
+    expect(await run([row('bank', ['Bờ sông', 'ngân hàng'])], 'merge')).toMatchObject({ merged: 1, created: 0 });
+    expect(await meaningsOf(old.id)).toEqual(['bờ sông', 'ngân hàng']);
+    const after = (await db.cards.get(old.id))!;
+    expect(after).toMatchObject({ tags: 'x', ipa: '/bæŋk/' });
+    expect(after.updated_at).toBeGreaterThan(old.updated_at);
+  });
+  test('merge không có gì mới', async () => {
+    const old = await addCard({ meaning_vi: '["bờ sông"]' });
+    expect(await run([row('bank')], 'merge')).toMatchObject({ merged: 0, skipped: 1 });
+    expect(await db.cards.get(old.id)).toEqual(old);
+  });
+  test('merge nhiều thẻ trùng thì ghép vào thẻ mới nhất', async () => {
+    const older = await addCard({ meaning_vi: '["a"]', updated_at: 1 });
+    const newer = await addCard({ meaning_vi: '["b"]', updated_at: 5 });
+    await run([row('bank', ['c'])], 'merge');
+    expect(await meaningsOf(newer.id)).toEqual(['b', 'c']);
+    expect(await meaningsOf(older.id)).toEqual(['a']);
+  });
+  test('new', async () => {
+    await addCard();
+    await run([row('bank')], 'new');
+    expect(await db.cards.count()).toBe(2);
+  });
+  test('trùng trong cùng file', async () => {
+    expect(await run([row('bank'), row('BANK')])).toMatchObject({ created: 1, skipped: 1 });
+  });
+  test('thẻ đã xoá không tính là trùng', async () => {
+    await addCard({ deleted_at: 5 });
+    expect(await run([row('bank')])).toMatchObject({ created: 1 });
+  });
+  test('dòng lỗi bị loại, dòng đúng vẫn nhập', async () => {
+    const r = await run([row('ok'), row('no', [], { line: 2 }), row('x'.repeat(65), ['y'], { line: 3 })]);
+    expect(r.created).toBe(1);
+    expect(r.errors.map((e) => e.line)).toEqual([2, 3]);
+    expect(r.errors[0].reason).toMatch(/nghĩa/);
+    expect(r.errors[1].reason).toMatch(/64/);
+  });
+  test('quá giới hạn thì không nhập gì', async () => {
+    await expect(run(Array.from({ length: 1001 }, (_, i) => row(`w${i}`)))).rejects.toThrow(/1\.000 dòng/);
+    expect(await db.cards.count()).toBe(0);
+  });
+  test('bộ không tồn tại', async () => {
+    await expect(run([row('bank')], 'skip', 'nope')).rejects.toThrow(/bộ thẻ/);
+    expect(await db.cards.count()).toBe(0);
   });
 });

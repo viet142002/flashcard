@@ -1,3 +1,4 @@
+import { MAX_ROWS, type ImportRow } from './transfer';
 import type { Card, Deck, ReviewState, SyncTable, Mode } from '../types';
 import type { Db } from './db';
 import { schedule, type Rating } from './schedule';
@@ -5,6 +6,9 @@ import { schedule, type Rating } from './schedule';
 export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' }
 export interface DeckWithCount extends Deck { count: number }
 export type DeckDeletion = { moveTo: string } | { deleteCards: true };
+
+export type OnDuplicate = 'skip' | 'merge' | 'new';
+export interface ImportReport { created: number; merged: number; skipped: number; errors: { line: number; reason: string }[] }
 
 export const parseMeanings = (json: string): string[] => {
   try { const v = JSON.parse(json); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
@@ -37,6 +41,11 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
     await db.outbox.put({ table, id, row: { ...row }, at: Math.max(o.now(), last + 1) });
   }
   const writeCard = async (c: Card) => { await db.cards.put(c); await enqueue('cards', c.id, c); };
+  async function addNewState(cardId: string, now: number) {
+    const state: ReviewState = { card_id: cardId, state: 0, due_at: now, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: now, seq: 0 };
+    await db.reviewStates.put(state);
+    await enqueue('review_states', cardId, state);
+  }
   const writeDeck = async (d: Deck) => { await db.decks.put(d); await enqueue('decks', d.id, d); };
 
   async function rewriteTags(tag: string, change: (tags: string[]) => string[]): Promise<void> {
@@ -144,10 +153,51 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         const deck = await db.decks.get(i.deckId);
         if (!deck || deck.deleted_at !== null) throw new Error('Không tìm thấy bộ thẻ.');
         await writeCard(card);
-        const state: ReviewState = { card_id: card.id, state: 0, due_at: now, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: now, seq: 0 };
-        await db.reviewStates.put(state);
-        await enqueue('review_states', card.id, state);
+        await addNewState(card.id, now);
         return card;
+      });
+    },
+
+    // Valid rows are written even when others fail; the report names each rejected line.
+    async importCards(rows: ImportRow[], opts: { deckId: string; onDuplicate: OnDuplicate }): Promise<ImportReport> {
+      if (rows.length > MAX_ROWS) throw new Error('Mỗi lần nhập tối đa 1.000 dòng.');
+      return db.transaction('rw', all, async () => {
+        const deck = await db.decks.get(opts.deckId);
+        if (!deck || deck.deleted_at !== null) throw new Error('Không tìm thấy bộ thẻ.');
+        const report: ImportReport = { created: 0, merged: 0, skipped: 0, errors: [] };
+        const known = new Map<string, Card>();
+        const remember = (c: Card) => { for (const k of [c.word, c.lemma]) known.set(k.trim().toLowerCase(), c); };
+        // Oldest first, so the most recently updated card wins the key.
+        (await db.cards.filter((c) => c.deleted_at === null).toArray()).sort((a, b) => a.updated_at - b.updated_at).forEach(remember);
+        for (const r of rows) {
+          const now = o.now();
+          const word = r.word.trim();
+          const card: Card = {
+            id: o.uuid(), deck_id: deck.id, word, lemma: word.toLowerCase(), meaning_vi: JSON.stringify(r.meanings), ipa: r.ipa, example: r.example,
+            source_sentence: r.source_sentence, sentence_vi: r.sentence_vi, source_url: r.source_url, tags: r.tags, meaning_source: 'import', updated_at: now, deleted_at: null, seq: 0,
+          };
+          const error = validateCard(card);
+          if (error) { report.errors.push({ line: r.line, reason: error }); continue; }
+          const old = opts.onDuplicate === 'new' ? undefined : known.get(card.lemma);
+          if (!old) {
+            await writeCard(card);
+            await addNewState(card.id, now);
+            remember(card);
+            report.created++;
+            continue;
+          }
+          const meanings = parseMeanings(old.meaning_vi);
+          const have = new Set(meanings.map((m) => m.toLowerCase()));
+          const added = opts.onDuplicate === 'merge' ? r.meanings.filter((m) => !have.has(m.toLowerCase())) : [];
+          if (!added.length) { report.skipped++; continue; }
+          const next = { ...old, meaning_vi: JSON.stringify([...meanings, ...added]), updated_at: bump(old.updated_at) };
+          const tooLong = validateCard(next);
+          if (tooLong) { report.errors.push({ line: r.line, reason: tooLong }); continue; }
+          await writeCard(next);
+          remember(next);
+          report.merged++;
+        }
+        return report;
       });
     },
 
