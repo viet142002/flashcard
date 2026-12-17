@@ -60,7 +60,7 @@ Trùng khi từ (không phân biệt hoa thường) khớp `word` hoặc `lemma`
 - Thẻ mới: `lemma` là từ viết thường, `meaning_source` là `import`, lịch ôn là thẻ mới.
 - Mỗi dòng kiểm bằng `validateCard` sẵn có. Dòng lỗi bị loại, dòng đúng vẫn được nhập.
 - Ghi trong một transaction Dexie, đẩy lên server qua hàng đợi sẵn có (lô 20).
-- Giới hạn một lần nhập: 1.000 dòng và 2 MB. Vượt thì báo lỗi, không nhập phần nào. 1.000 thẻ tốn khoảng 100 request và dưới 10.000 dòng ghi D1.
+- Giới hạn một lần nhập: 1.000 dòng và 10 MB. Vượt thì báo lỗi, không nhập phần nào. 1.000 thẻ tốn khoảng 100 request và dưới 10.000 dòng ghi D1.
 
 ## Định dạng xuất
 

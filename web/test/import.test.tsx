@@ -75,7 +75,7 @@ describe('nhập', () => {
   test('file quá lớn', async () => {
     show();
     await upload('a'.repeat(MAX_BYTES + 1));
-    expect(await screen.findByRole('alert')).toHaveTextContent('2 MB');
+    expect(await screen.findByRole('alert')).toHaveTextContent('10 MB');
   });
   test('bấm hai lần chỉ nhập một lần', async () => {
     show();

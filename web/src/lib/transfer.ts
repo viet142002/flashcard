@@ -5,7 +5,7 @@ import { parseMeanings, parseTags } from './store';
 export type Field = 'word' | 'meaning' | 'ipa' | 'example' | 'source_sentence' | 'sentence_vi' | 'source_url' | 'tags' | 'skip';
 export interface ImportRow { line: number; word: string; meanings: string[]; ipa: string; example: string; source_sentence: string; sentence_vi: string; source_url: string; tags: string }
 export const MAX_ROWS = 1000;
-export const MAX_BYTES = 2 * 1024 * 1024;
+export const MAX_BYTES = 10 * 1024 * 1024;
 
 const NAMES: Record<string, Field> = {
   word: 'word', term: 'word', front: 'word', 'từ': 'word',

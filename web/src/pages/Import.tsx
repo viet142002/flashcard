@@ -10,7 +10,7 @@ const FIELDS: [Field, string][] = [
   ['word', 'Từ'], ['meaning', 'Nghĩa'], ['ipa', 'Phiên âm'], ['example', 'Ví dụ'], ['source_sentence', 'Câu gốc'],
   ['sentence_vi', 'Dịch câu'], ['source_url', 'Link'], ['tags', 'Tag'], ['skip', 'Bỏ qua'],
 ];
-const TOO_BIG = 'Dữ liệu vượt quá 2 MB. Hãy chia nhỏ rồi nhập từng phần.';
+const TOO_BIG = 'Dữ liệu vượt quá 10 MB. Hãy chia nhỏ rồi nhập từng phần.';
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.');
 
 function saveFile(name: string, content: string) {
@@ -91,7 +91,8 @@ function ImportSection({ store, decks }: { store: Store; decks: DeckWithCount[] 
   const mapping: Field[] = Array.from({ length: width }, (_, i) =>
     picked[i] ?? (hasHeader && detected ? detected[i] ?? 'skip' : i === source?.tagsColumn ? 'tags' : i === free[0] ? 'word' : i === free[1] ? 'meaning' : 'skip'));
   const data = hasHeader ? rows.slice(1) : rows;
-  const items = source ? toImportRows(data, mapping, source) : [];
+  // Cleaning every cell is slow for a large file, so it only reruns when the content or the columns change.
+  const items = useMemo(() => (source ? toImportRows(data, mapping, source) : []), [parsed, hasHeader, mapping.join()]);
   const mapped = mapping.includes('word') && mapping.includes('meaning');
   const error = fileError || ('error' in parsed ? parsed.error : data.length > MAX_ROWS ? 'Mỗi lần nhập tối đa 1.000 dòng.' : saveError);
   const target = deckId || decks.find((d) => d.is_default)?.id || decks[0]?.id || '';

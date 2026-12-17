@@ -198,7 +198,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Nhập CSV: chọn file, ghép cột, xem trước 5 dòng, chọn cách xử lý từ trùng, xem báo cáo dòng lỗi.
 - Xuất: chọn bộ, chọn CSV hoặc TSV cho Anki.
 - Nhập nhận cả TSV và chữ dán từ Quizlet. Từ trùng: bỏ qua (mặc định), thêm nghĩa vào thẻ cũ, hoặc tạo thẻ mới.
-- Mỗi lần nhập tối đa 1.000 dòng và 2 MB. File không chứa lịch ôn.
+- Mỗi lần nhập tối đa 1.000 dòng và 10 MB. File không chứa lịch ôn.
 
 ### A9. Cài đặt và tài khoản
 
