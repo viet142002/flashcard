@@ -82,11 +82,14 @@ function ImportSection({ store, decks }: { store: Store; decks: DeckWithCount[] 
 
   const rows = 'rows' in parsed ? parsed.rows : [];
   const source = 'source' in parsed ? parsed.source : null;
-  const detected = rows.length ? headerMapping(rows[0].cells) : null;
+  // Anki exports have no title row, so a card such as "word / nghĩa" must not be taken for one.
+  const detected = rows.length && !source?.anki ? headerMapping(rows[0].cells) : null;
   const hasHeader = header ?? detected !== null;
   const width = rows.reduce((n, r) => Math.max(n, r.cells.length), 2);
+  // Default: the Anki tags column, then Từ and Nghĩa on the first two columns that carry card content.
+  const free = Array.from({ length: width }, (_, i) => i).filter((i) => i !== source?.tagsColumn && !source?.skipColumns.includes(i));
   const mapping: Field[] = Array.from({ length: width }, (_, i) =>
-    picked[i] ?? (hasHeader && detected ? detected[i] ?? 'skip' : i === source?.tagsColumn ? 'tags' : i === 0 ? 'word' : i === 1 ? 'meaning' : 'skip'));
+    picked[i] ?? (hasHeader && detected ? detected[i] ?? 'skip' : i === source?.tagsColumn ? 'tags' : i === free[0] ? 'word' : i === free[1] ? 'meaning' : 'skip'));
   const data = hasHeader ? rows.slice(1) : rows;
   const items = source ? toImportRows(data, mapping, source) : [];
   const mapped = mapping.includes('word') && mapping.includes('meaning');

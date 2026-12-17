@@ -1,6 +1,6 @@
 export type Delimiter = '\t' | ',' | ';';
 export interface Row { line: number; cells: string[] }
-export interface Source { delimiter: Delimiter; anki: boolean; html: boolean; tagsColumn: number | null; body: string; skipped: number }
+export interface Source { delimiter: Delimiter; anki: boolean; html: boolean; tagsColumn: number | null; body: string; skipped: number; skipColumns: number[] }
 
 const NAMED: Record<string, Delimiter> = { tab: '\t', comma: ',', semicolon: ';', '\t': '\t', ',': ',', ';': ';' };
 
@@ -29,6 +29,8 @@ export function readSource(text: string): Source {
     tagsColumn: tags > 0 ? tags - 1 : null,
     body,
     skipped,
+    // Anki's optional id, notetype and deck columns are not card content.
+    skipColumns: ['guid column', 'notetype column', 'deck column'].map((k) => Number(headers.get(k)) - 1).filter((i) => i >= 0),
   };
 }
 
@@ -41,6 +43,16 @@ export function parseTable(body: string, delimiter: Delimiter, skipped = 0): Row
     if (cells.some((c) => c !== '')) rows.push({ line: start, cells });
     cells = []; field = '';
   };
+  // A quote only wraps a cell when its closing quote ends the cell; otherwise it is ordinary text.
+  // No closing quote at all stays a quoted cell, so it is reported below.
+  const wraps = (from: number) => {
+    for (let j = from + 1; j < body.length; j++) {
+      if (body[j] !== '"') continue;
+      if (body[j + 1] === '"') j++;
+      else return [undefined, delimiter, '\r', '\n'].includes(body[j + 1]);
+    }
+    return true;
+  };
   for (let i = 0; i < body.length; i++) {
     const c = body[i];
     if (c === '\n') line++;
@@ -48,7 +60,7 @@ export function parseTable(body: string, delimiter: Delimiter, skipped = 0): Row
       if (c !== '"') field += c;
       else if (body[i + 1] === '"') { field += '"'; i++; }
       else quoted = false;
-    } else if (c === '"' && field === '') { quoted = true; quoteLine = line; }
+    } else if (c === '"' && field === '' && wraps(i)) { quoted = true; quoteLine = line; }
     else if (c === delimiter) { cells.push(field); field = ''; }
     else if (c === '\n') { endRow(); start = line; }
     else if (c !== '\r') field += c;

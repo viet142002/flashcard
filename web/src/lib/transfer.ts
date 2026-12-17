@@ -38,7 +38,7 @@ export function toImportRows(rows: Row[], mapping: Field[], o: { html: boolean; 
     const url = get('source_url');
     const tags = get('tags');
     return {
-      line, word: get('word'),
+      line, word: get('word').replace(/\s+/g, ' '),
       meanings: get('meaning').split('\n').map((m) => m.trim()).filter(Boolean),
       ipa: get('ipa'), example: get('example'), source_sentence: get('source_sentence'), sentence_vi: get('sentence_vi'),
       // The card page opens this link, so anything but http(s) is dropped.

@@ -38,6 +38,15 @@ describe('nhập', () => {
     await upload('#separator:tab\n#tags column:3\nbank\tbờ\tx y\n');
     await waitFor(() => expect(screen.getByLabelText('Cột 3')).toHaveValue('tags'));
   });
+  test('file Anki có guid và notetype: Từ, Nghĩa nhảy sang cột còn lại', async () => {
+    show();
+    await upload('#separator:tab\n#guid column:1\n#notetype column:2\n#tags column:5\nabc\tBasic\tword\tnghĩa\tt1\n');
+    await waitFor(() => expect(screen.getByLabelText('Cột 3')).toHaveValue('word'));
+    expect(screen.getByLabelText('Cột 1')).toHaveValue('skip');
+    expect(screen.getByLabelText('Cột 2')).toHaveValue('skip');
+    expect(screen.getByLabelText('Cột 4')).toHaveValue('meaning');
+    expect(screen.getByLabelText('Cột 5')).toHaveValue('tags');
+  });
   test('dòng tiêu đề không thành thẻ', async () => {
     show();
     await paste('word,meaning\nbank,bờ');

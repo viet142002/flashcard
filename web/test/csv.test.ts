@@ -32,6 +32,15 @@ describe('parseTable', () => {
   });
 });
 
+test('dấu " không đóng đúng cuối ô là ký tự thường, không nuốt dòng sau', () => {
+  expect(cells('apple\t"táo\nbanana\tchuối "ngon"\ncat\tmèo', '\t')).toEqual([['apple', '"táo'], ['banana', 'chuối "ngon"'], ['cat', 'mèo']]);
+  expect(cells('run\t"run" (v.) chạy', '\t')).toEqual([['run', '"run" (v.) chạy']]);
+});
+
+test('readSource: cột guid, notetype, deck của Anki được bỏ qua', () => {
+  expect(readSource('#guid column:1\n#notetype column:2\n#deck column:3\na\tb').skipColumns).toEqual([0, 1, 2]);
+});
+
 test('writeTable: quoteAll, hoặc chỉ quote khi cần', () => {
   expect(writeTable([['a', 'b"c']], ',', true)).toBe('"a","b""c"');
   expect(writeTable([['#x', '"y', 'z', 'a\tb']], '\t', false)).toBe('"#x"\t"""y"\tz\t"a\tb"');

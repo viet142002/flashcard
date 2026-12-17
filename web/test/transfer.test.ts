@@ -13,6 +13,9 @@ describe('làm sạch', () => {
     expect(r.word).toBe('bank');
     expect(r.meanings).toEqual(['bờ; sông, lạch', 'ngân hàng']);
   });
+  test('từ từ Anki không giữ xuống dòng hay dấu cách không ngắt', () => {
+    expect(one(['<b>give</b>&nbsp;up<br><i>phr</i>', 'x'], ['word', 'meaning']).word).toBe('give up phr');
+  });
   test('dấu < thường không bị coi là HTML', () => {
     expect(one(['lt', 'a < b > c'], ['word', 'meaning']).meanings).toEqual(['a < b > c']);
   });
