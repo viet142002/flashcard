@@ -234,6 +234,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 ### Đã chốt thêm
 
 - Ngày 15/12/2026: Gõ lại từ và trắc nghiệm trên web (thuộc giai đoạn 4) được làm sớm, cùng kiểu Nghe.
+- Ngày 17/12/2026: Nhập và xuất trên web (FR-15, giai đoạn 4) được làm sớm.
 
 - Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức đo được khoảng 2.900.
 - Chỉ hỗ trợ Chrome và Edge.

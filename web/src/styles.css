@@ -117,3 +117,12 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 *::-webkit-scrollbar-thumb { background: rgba(127,127,160,.4); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(127,127,160,.65); background-clip: content-box; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgba(127,127,160,.5) transparent; } }
+
+/* Import and export */
+.stack { display: grid; gap: .75rem; }
+.stack h2 { margin: 0; font-size: 1.15rem; }
+.stack > button { justify-self: start; }
+.check { display: flex; gap: .5rem; align-items: center; }
+.preview { overflow-x: auto; }
+.preview table { border-collapse: collapse; width: 100%; }
+.preview th, .preview td { border: 1px solid var(--line); padding: .3rem .6rem; text-align: left; vertical-align: top; max-width: 20rem; overflow-wrap: anywhere; }

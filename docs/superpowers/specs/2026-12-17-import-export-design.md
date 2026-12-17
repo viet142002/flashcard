@@ -1,6 +1,6 @@
 # Thiết kế: Nhập và xuất thẻ trên web (FR-15, màn A8)
 
-Ngày 17/12/2026. Trạng thái: chờ duyệt.
+Ngày 17/12/2026. Trạng thái: đã duyệt.
 
 ## Mục đích
 

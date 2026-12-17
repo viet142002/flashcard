@@ -93,7 +93,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web.
+Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm.
 
 **Giai đoạn hiện tại: 2**
 
