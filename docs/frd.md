@@ -78,6 +78,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-17 | Chuyển nhà cung cấp AI | Hết hạn mức thì thử nhà cung cấp tiếp theo; làm khi cần | P1 |
 | FR-18 | Giới hạn thẻ mới | Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn | P0 |
 | FR-19 | Chuỗi ngày học | Màn Hôm nay hiển thị chuỗi; một ngày được tính khi ôn ít nhất một thẻ | P0 |
+| FR-20 | Gõ chữ (game) | Từ lấy từ thẻ rơi xuống, gõ hết từ để bắn; hai kiểu: từ hiện sẵn, hoặc nghĩa tiếng Việt rơi và gõ từ tiếng Anh; sidebar hiện nghĩa, phiên âm, ví dụ của từ vừa gõ; hết mạng (3) thì liệt kê từ bị rơi để luyện lại; có tạm dừng; tốc độ rơi chọn Dễ, Trung bình, Khó và tăng dần theo thời gian; không đổi lịch ôn | P2 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -234,6 +235,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 ### Đã chốt thêm
 
 - Ngày 15/12/2026: Gõ lại từ và trắc nghiệm trên web (thuộc giai đoạn 4) được làm sớm, cùng kiểu Nghe.
+- Ngày 17/12/2026: Nhập và xuất trên web (FR-15, giai đoạn 4) được làm sớm.
 
 - Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức đo được khoảng 2.900.
 - Chỉ hỗ trợ Chrome và Edge.

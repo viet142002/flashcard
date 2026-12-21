@@ -75,6 +75,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
       <div className="row" style={{ marginBottom: '1rem' }}>
         <h1 className="grow" style={{ margin: 0 }}>Thẻ</h1>
         <Link to="/decks">Bộ thẻ và tag</Link>
+        <Link to="/import">Nhập và xuất</Link>
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
       </div>
 

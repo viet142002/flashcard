@@ -56,13 +56,19 @@ describe('Confirm', () => {
 });
 
 describe('Shell và đăng nhập', () => {
-  test('ba mục điều hướng; mục đang mở có aria-current', async () => {
+  test('bốn mục điều hướng; mục đang mở có aria-current', async () => {
     const { services } = makeServices();
     renderAt(<AppRoutes />, services, '/cards');
     const nav = await screen.findByRole('navigation');
-    expect(nav.querySelectorAll('a')).toHaveLength(3);
+    expect(nav.querySelectorAll('a')).toHaveLength(4);
     expect(screen.getByRole('link', { name: 'Thẻ' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Hôm nay' })).not.toHaveAttribute('aria-current');
+  });
+  test('nút Đồng bộ ngay ở cuối menu gọi đồng bộ', async () => {
+    const { services, sync } = makeServices();
+    renderAt(<AppRoutes />, services, '/cards');
+    fireEvent.click(await screen.findByRole('button', { name: 'Đồng bộ ngay' }));
+    expect(sync.syncNow).toHaveBeenCalledTimes(1);
   });
   test('chưa đăng nhập vào /cards bị đưa về màn đăng nhập', async () => {
     const { services } = makeServices({ token: null });
