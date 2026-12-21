@@ -170,33 +170,20 @@ describe('start()', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] }); });
   afterEach(() => { vi.useRealTimers(); });
 
-  test('đồng bộ ngay, khi focus, khi online, mỗi 60 giây; sau khi huỷ thì dừng', async () => {
+  test('đồng bộ khi mở trang và khi focus; không tự đồng bộ theo giờ, khi online hay khi có thay đổi; huỷ thì dừng', async () => {
     const sync = make();
     const spy = vi.spyOn(sync, 'syncNow');
     const stop = sync.start();
     expect(spy).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('focus'));
+    expect(spy).toHaveBeenCalledTimes(2);
     window.dispatchEvent(new Event('online'));
-    expect(spy).toHaveBeenCalledTimes(3);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(spy).toHaveBeenCalledTimes(4);
+    await db.outbox.put(row(1));
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(spy).toHaveBeenCalledTimes(2);
     stop();
     window.dispatchEvent(new Event('focus'));
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(spy).toHaveBeenCalledTimes(4);
-  });
-  test('thay đổi cục bộ được đồng bộ sau 1 giây và gom thành một lần', async () => {
-    const sync = make();
-    const spy = vi.spyOn(sync, 'syncNow');
-    const stop = sync.start();
-    spy.mockClear();
-    await db.outbox.put(row(1));
-    await db.outbox.put(row(2));
-    await vi.advanceTimersByTimeAsync(999);
-    expect(spy).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(spy).toHaveBeenCalledTimes(1);
-    stop();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
 

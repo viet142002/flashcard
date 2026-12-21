@@ -4,8 +4,6 @@ import type { Db } from './db';
 
 const BATCH = 20;
 const MAX_PULL_PAGES = 50;
-const PERIODIC_MS = 60_000;
-const DEBOUNCE_MS = 1_000;
 
 export type SyncResult = { ok: true; pushed: number; pulled: number } | { ok: false; error: ApiError };
 export interface SyncStatus { running: boolean; last: SyncResult | null }
@@ -112,28 +110,12 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
     pendingCount: () => db.outbox.count(),
     getStatus: () => status,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
+    // Sync runs when the page opens or regains focus; otherwise only the "Đồng bộ ngay" button calls syncNow.
     start(): () => void {
       const run = () => { void self.syncNow(); };
-      let debounce: ReturnType<typeof setTimeout> | null = null;
-      const onLocalChange = () => {
-        if (debounce) clearTimeout(debounce);
-        debounce = setTimeout(() => { debounce = null; run(); }, DEBOUNCE_MS);
-      };
       window.addEventListener('focus', run);
-      window.addEventListener('online', run);
-      const interval = setInterval(run, PERIODIC_MS);
-      const hook = () => { onLocalChange(); }; // one reference, so stop() can remove exactly what was added
-      db.outbox.hook('creating', hook);
-      db.outbox.hook('updating', hook);
       run();
-      return () => {
-        window.removeEventListener('focus', run);
-        window.removeEventListener('online', run);
-        clearInterval(interval);
-        if (debounce) clearTimeout(debounce);
-        db.outbox.hook('creating').unsubscribe(hook);
-        db.outbox.hook('updating').unsubscribe(hook);
-      };
+      return () => window.removeEventListener('focus', run);
     },
   };
   return self;
