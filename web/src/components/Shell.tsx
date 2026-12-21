@@ -17,8 +17,12 @@ export function Shell() {
       <nav aria-label="Điều hướng">
         <NavLink to="/" end>Hôm nay</NavLink>
         <NavLink to="/cards">Thẻ</NavLink>
+        <NavLink to="/game">Gõ chữ</NavLink>
         <NavLink to="/settings">Cài đặt</NavLink>
-        <span className={`sync-status${!status.running && status.last && !status.last.ok ? ' problem' : ''}`} role="status">{syncLabel(status.running, status.last)}</span>
+        <div className="sync-box">
+          <span className={`sync-status${!status.running && status.last && !status.last.ok ? ' problem' : ''}`} role="status">{syncLabel(status.running, status.last)}</span>
+          <button className="sync-now" disabled={status.running} onClick={() => void sync.syncNow()}>Đồng bộ ngay</button>
+        </div>
       </nav>
       <main><Outlet /></main>
     </div>

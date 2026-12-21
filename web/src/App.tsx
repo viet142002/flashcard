@@ -12,6 +12,7 @@ import { createSync } from './lib/sync';
 import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
+import { TypeGame } from './pages/Game';
 import { ImportPage } from './pages/Import';
 import { Login, renderGoogleButton } from './pages/Login';
 import { Review } from './pages/Review';
@@ -31,6 +32,7 @@ const ModeRoute = () => {
   if (mode !== 'type' && mode !== 'choice' && mode !== 'listen') return <Navigate to="/" replace />;
   return <Review key={mode} mode={mode} db={d} store={store} speak={(t) => speak(t)} now={Date.now} />;
 };
+const GameRoute = () => { const { db: d } = useServices(); return <TypeGame db={d} speak={(t) => speak(t)} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
 export function AppRoutes() {
@@ -43,6 +45,7 @@ export function AppRoutes() {
         <Route path="/" element={<TodayRoute />} />
         <Route path="/review" element={<ReviewRoute />} />
         <Route path="/review/:mode" element={<ModeRoute />} />
+        <Route path="/game" element={<GameRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />
         <Route path="/import" element={<ImportRoute />} />
