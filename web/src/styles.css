@@ -141,8 +141,8 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-lives i { width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--danger); }
 .game-lives i.on { background: var(--danger); }
 .game-field { position: relative; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
-.game-fall { position: absolute; transform: translateY(-100%); padding: .1rem .5rem; border-radius: .35rem; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 1.1rem; white-space: nowrap; transition: transform .12s, border-color .12s; }
-.game-fall.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transform: translateY(-100%) scale(1.18); transform-origin: left bottom; z-index: 1; font-size: 1.2rem; }
+.game-fall { position: absolute; transform: translate(-50%, -100%); padding: .1rem .5rem; border-radius: .35rem; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 1.1rem; white-space: nowrap; transition: transform .12s, border-color .12s; }
+.game-fall.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transform: translate(-50%, -100%) scale(1.18); transform-origin: center bottom; z-index: 1; font-size: 1.2rem; }
 .game-fall b { color: var(--accent); }
 .game-buffer { position: absolute; left: 0; right: 0; bottom: .5rem; text-align: center; font: 600 1.4rem ui-monospace, monospace; color: var(--accent); min-height: 2rem; pointer-events: none; }
 .game-input { position: absolute; opacity: 0; width: 1px; height: 1px; left: 50%; bottom: 0; }
