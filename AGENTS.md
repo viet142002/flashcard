@@ -5,7 +5,7 @@ Luật làm việc cho mọi agent và người sửa code trong repo này. Đ�
 ## 1. Nguồn sự thật
 
 1. `docs/frd.md`: yêu cầu, dữ liệu, API, kế hoạch.
-2. `docs/screens.md`: màn hình E1–E4, A1–A9 (bản nháp).
+2. `docs/screens.md`: màn hình E1–E4, A1–A10 (bản nháp).
 3. `docs/mockup.html`: tham chiếu giao diện, mở bằng trình duyệt.
 
 - Docs thắng mockup. Tài liệu FRD thắng bản nháp màn hình.
@@ -93,7 +93,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web.
+Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này.
 
 **Giai đoạn hiện tại: 2**
 

@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
@@ -12,6 +12,23 @@ import { ServicesContext, type Services } from '../src/services';
 let count = 0;
 export const clock = { now: 1_000_000 };
 const uuid = () => `00000000-0000-4000-8000-${String(++count).padStart(12, '0')}`;
+
+// The animation frames run only when a test asks, each 100 ms after the last one.
+export function manualFrames(): (n: number) => void {
+  const pending = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  let t = 0;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { pending.set(++id, cb); return id; });
+  vi.stubGlobal('cancelAnimationFrame', (handle: number) => { pending.delete(handle); });
+  return (n) => {
+    for (let i = 0; i < n; i++) {
+      t = Math.max(t, performance.now()) + 100;
+      const due = [...pending.values()];
+      pending.clear();
+      act(() => due.forEach((cb) => cb(t)));
+    }
+  };
+}
 
 export function makeServices(opts: { token?: string | null; status?: SyncStatus } = {}) {
   const storage = new Map<string, string>(opts.token === null ? [] : [['token', opts.token ?? 'T']]);
