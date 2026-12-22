@@ -11,7 +11,11 @@ export function readBest(mode: GameMode, level: Level): number {
 
 export function saveBest(mode: GameMode, level: Level, score: number): boolean {
   if (score <= readBest(mode, level)) return false;
-  localStorage.setItem(key(mode, level), String(score));
+  try {
+    localStorage.setItem(key(mode, level), String(score));
+  } catch {
+    return false; // full or blocked storage must not stop the end of the round
+  }
   return true;
 }
 

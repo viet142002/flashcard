@@ -89,4 +89,23 @@ describe('TypeGame', () => {
     expect(box).toHaveFocus(); expect(screen.queryByText('Đã tạm dừng.')).toBeNull();
     expect(sound.on()).toBe(false);
   });
+  test('the sound button works from the keyboard without pausing; leaving the score bar does pause', async () => {
+    const sound = createSound(() => { throw new Error('no audio'); });
+    const { services, db } = makeServices(); await db.cards.put(cat);
+    renderAt(<TypeGame db={db} speak={vi.fn()} sound={sound} />, services);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Gõ từ hiện sẵn' }));
+    const box = screen.getByLabelText('Gõ từ vào đây');
+    await waitFor(() => expect(box).toHaveFocus());
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Âm thanh' })).toHaveFocus();
+    await user.keyboard(' ');
+    expect(sound.on()).toBe(false);
+    expect(box).toHaveFocus(); expect(screen.queryByText('Đã tạm dừng.')).toBeNull();
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(screen.getByText('Đã tạm dừng.')).toBeInTheDocument();
+  });
 });

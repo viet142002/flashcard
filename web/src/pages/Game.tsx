@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { Link } from 'react-router';
 import { SpeakButton } from '../components/SpeakButton';
 import { State } from '../components/State';
@@ -121,6 +121,12 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
   };
   const pick = (l: Level) => { setLevel(l); localStorage.setItem('game.level', l); };
   const resume = () => { setPhase('playing'); input.current?.focus(); };
+  const hud = useRef<HTMLDivElement>(null);
+  // Moving between the input and the score bar is not leaving the round: the sound button works from the keyboard too.
+  const onLeave = (e: FocusEvent) => {
+    const next = e.relatedTarget as Node | null;
+    if (next !== input.current && !hud.current?.contains(next)) setPhase((p) => (p === 'playing' ? 'paused' : p));
+  };
 
   // Typing goes through a real input so phones can raise their keyboard too.
   const onType = (value: string) => {
@@ -140,12 +146,12 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
         emptyView={<div className="card"><p>Chưa có thẻ nào để chơi.</p><p className="muted"><Link to="/cards">Thêm thẻ</Link> rồi quay lại.</p></div>}>
         <div className="game-layout">
           <div className="game-main">
-            <div className="game-hud">
+            <div ref={hud} className="game-hud" onBlur={onLeave}>
               <span>Điểm {g.score}</span>
               <span className="game-lives" role="img" aria-label={`Còn ${g.lives} mạng`}>{Array.from({ length: LIVES }, (_, i) => <i key={i} className={i < g.lives ? 'on' : ''} />)}</span>
               <span key={tierOf(g.combo)} className={tierOf(g.combo) ? 'game-combo' : ''}>Chuỗi {g.combo}</span>
               {/* preventDefault keeps the focus in the input, or the round would pause */}
-              <button className="game-sound" aria-pressed={soundOn} onMouseDown={(e) => e.preventDefault()} onClick={() => { sound.setOn(!soundOn); setSoundOn(!soundOn); }}>Âm thanh</button>
+              <button className="game-sound" aria-pressed={soundOn} onMouseDown={(e) => e.preventDefault()} onClick={() => { sound.setOn(!soundOn); setSoundOn(!soundOn); if (phase === 'playing') input.current?.focus(); }}>Âm thanh</button>
               {phase === 'playing' && <button onClick={() => setPhase('paused')}>Tạm dừng</button>}
             </div>
             <div className="game-field" onClick={fieldClick}>
@@ -162,7 +168,7 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
               <div className="game-buffer" aria-hidden="true">{g.buffer}</div>
               <input ref={input} className="game-input" aria-label="Gõ từ vào đây" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
                 onChange={(e) => { if (!(e.nativeEvent as InputEvent).isComposing) onType(e.target.value); }}
-                onBlur={() => setPhase((p) => (p === 'playing' ? 'paused' : p))}
+                onBlur={onLeave}
                 onKeyDown={(e) => { if (e.key === 'Escape') setPhase((p) => (p === 'playing' ? 'paused' : p)); }} />
               {phase === 'paused' && (
                 <div className="game-overlay"><p>Đã tạm dừng.</p><button className="primary" onClick={resume} autoFocus>Tiếp tục</button></div>

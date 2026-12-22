@@ -171,7 +171,7 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @keyframes game-flash { from { opacity: 1; } to { opacity: 0; } }
 @keyframes game-flip { from { opacity: 0; transform: perspective(600px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .game-detail, .game-flash, .game-combo { animation: none; } .game-fall { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .game-detail, .game-combo { animation: none; } .game-fall { transition: none; } }
 @media (max-width: 899px) {
   .game-layout { grid-template-columns: 1fr; grid-template-rows: none; }
   .game-hud, .game-field, .game-side { grid-column: auto; grid-row: auto; }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearLocal } from '../src/lib/account';
 import { readBest, saveBest } from '../src/lib/gamebest';
 import { makeServices } from './helpers';
@@ -20,5 +20,10 @@ describe('gamebest', () => {
     saveBest('word', 'easy', 10); localStorage.setItem('game.level', 'hard');
     await clearLocal(makeServices().db);
     expect(readBest('word', 'easy')).toBe(0); expect(localStorage.getItem('game.level')).toBe('hard');
+  });
+  test('a full or blocked storage does not throw, and is not reported as a record', () => {
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    expect(saveBest('word', 'easy', 10)).toBe(false);
+    write.mockRestore();
   });
 });
