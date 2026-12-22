@@ -184,6 +184,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 - Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn).
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
+- Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.
 - Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.
 - Trạng thái trống và trạng thái không có kết quả tìm kiếm khác nhau.
 

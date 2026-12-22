@@ -15,6 +15,7 @@ export interface CardsProps {
 }
 
 const NO_FILTER: CardFilter = {};
+const PAGE_SIZE = 20;
 
 export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const state = useLocation().state as { undoIds?: string[]; deckId?: string } | null;
@@ -45,7 +46,11 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
     states: await store.statesById(),
   }), [store, filter]);
 
-  const set = (patch: Partial<CardFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  const [page, setPage] = useState(0);
+  const set = (patch: Partial<CardFilter>) => { setFilter((f) => ({ ...f, ...patch })); setPage(0); };
+  const total = data?.cards.length ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, pages - 1); // deleting can leave the page past the end
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const hasFilter = Object.values(filter).some(Boolean);
 
@@ -74,7 +79,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p></div>;
 
   return (
-    <>
+    <div className="cards-page">
       <div className="page-head">
         <h1>Thẻ</h1>
         <Link to="/decks">Bộ thẻ và tag</Link>
@@ -126,11 +131,12 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         {data && data.cards.length === 0 ? (
           <div className="card">
             <p>Không có thẻ khớp.</p>
-            {hasFilter && <button onClick={() => setFilter(NO_FILTER)}>Xoá bộ lọc</button>}
+            {hasFilter && <button onClick={() => set({ query: undefined, deckId: undefined, tag: undefined, status: undefined })}>Xoá bộ lọc</button>}
           </div>
         ) : (
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }} className="card card-list">
-            {data?.cards.map((c) => {
+          <>
+          <ul key={current} style={{ listStyle: 'none', margin: 0 }} className="card card-list">
+            {data?.cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
               const s = data.states.get(c.id);
               return (
                 <li key={c.id} className="list-row">
@@ -147,6 +153,14 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
               );
             })}
           </ul>
+          {pages > 1 && (
+            <div className="pager" role="group" aria-label="Phân trang">
+              <button disabled={current === 0} onClick={() => setPage(current - 1)}>Trang trước</button>
+              <span aria-live="polite">Trang {current + 1} / {pages}, {total} thẻ</span>
+              <button disabled={current === pages - 1} onClick={() => setPage(current + 1)}>Trang sau</button>
+            </div>
+          )}
+          </>
         )}
       </State>
 
@@ -161,7 +175,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
       )}
 
       {adding && <AddDialog store={store} lookup={lookup} defaultDeckId={data?.decks.find((d) => d.is_default)?.id ?? data?.decks[0]?.id ?? ''} decks={data?.decks ?? []} onClose={() => setAdding(false)} />}
-    </>
+    </div>
   );
 }
 
