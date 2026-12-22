@@ -55,4 +55,21 @@ describe('TypeGame', () => {
     expect(screen.getByText('/kæt/')).toBeInTheDocument();
     expect(screen.getByText('A cat sat.')).toBeInTheDocument();
   });
+
+  test('the results wait for the ship to explode, and Escape cannot revive the round', async () => {
+    const { container, frames, until } = await startRound();
+    until(() => screen.queryByLabelText('Còn 0 mạng'));
+    const box = screen.getByLabelText('Gõ từ vào đây');
+    fireEvent.keyDown(box, { key: 'Escape' });
+    frames(5);
+    expect(container.querySelector('.game-overlay')).toBeNull();
+    frames(6);
+    expect(results()).toBeInTheDocument();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(screen.queryByText('Đã tạm dừng.')).toBeNull();
+  }, 20_000);
+  test('a dropped word is announced', async () => {
+    const { until } = await startRound();
+    until(() => screen.queryByText('Rơi mất cat'));
+  }, 20_000);
 });

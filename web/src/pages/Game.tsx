@@ -4,13 +4,18 @@ import { SpeakButton } from '../components/SpeakButton';
 import { State } from '../components/State';
 import { primaryMeaning } from '../lib/answer';
 import { readBest, saveBest } from '../lib/gamebest';
-import { newGame, playable, press, target, tick, LIVES, LEVELS, type Game as GameState, type GameMode, type Level } from '../lib/typegame';
+import { drawScene } from '../lib/gamedraw';
+import { applyEvent, newScene, shipAt, stepScene, tierOf, toPixels, ENEMY_ABOVE, GROUND, type Scene } from '../lib/gamescene';
+import { newGame, playable, press, takeEvents, target, tick, LIVES, LEVELS, type Game as GameState, type GameMode, type Level } from '../lib/typegame';
 import type { Db } from '../lib/db';
 import { parseMeanings } from '../lib/store';
 import { useLive } from '../lib/useLive';
 import type { Card } from '../types';
 
-type Phase = 'idle' | 'playing' | 'paused';
+type Phase = 'idle' | 'playing' | 'paused' | 'ending'; // ending: the ship is exploding
+
+const END_SECONDS = 0.9;
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 function Detail({ card, speak }: { card: Card; speak(text: string): void }) {
   const sentence = card.example || card.source_sentence;
@@ -41,6 +46,10 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
   const { data, error, loading, retry } = useLive(async () => playable(await db.cards.filter((c) => c.deleted_at === null).toArray()), [db]);
   const game = useRef<GameState>(newGame());
   const input = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Scene>(newScene(false));
+  const endLeft = useRef<number | null>(null);
+  const note = useRef(''); // what the screen reader hears
   const [only, setOnly] = useState<Card[] | null>(null); // "practice the missed words" round
   const [record, setRecord] = useState<{ fresh: boolean; best: number } | null>(null); // null: nothing to show
   const [level, setLevel] = useState<Level>(() => { const v = localStorage.getItem('game.level'); return v === 'easy' || v === 'hard' ? v : 'medium'; });
@@ -60,20 +69,47 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
     setRecord({ fresh, best: readBest(mode, speed) });
   };
 
+  // The picture keeps moving for a moment after the last life, so the loop depends on this, not on the phase.
+  const running = phase === 'playing' || phase === 'ending';
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (!running) return;
     let last = performance.now();
     let raf = requestAnimationFrame(function loop(t) {
-      tick(game.current, Math.min((t - last) / 1000, 0.1), poolRef.current);
+      const dt = Math.min((t - last) / 1000, 0.1);
       last = t;
+      const now = game.current;
+      const view = canvas.current;
+      const size = { w: view?.clientWidth ?? 0, h: view?.clientHeight ?? 0 };
+      if (!now.over) tick(now, dt, poolRef.current);
+      for (const e of takeEvents(now)) {
+        applyEvent(scene.current, e, size);
+        if (e.type === 'kill') note.current = `Đã bắn ${e.card.word}`;
+        if (e.type === 'crash') note.current = `Rơi mất ${e.card.word}`;
+      }
+      const lock = target(now);
+      let aim = null;
+      if (lock) {
+        const to = toPixels(lock, size);
+        const ship = shipAt(size);
+        aim = { x: to.x - ship.x, y: to.y - ENEMY_ABOVE - ship.y };
+      }
+      stepScene(scene.current, dt, aim);
+      if (view) drawScene(view, scene.current, now);
+      if (now.over) {
+        if (endLeft.current === null) { endLeft.current = END_SECONDS; saveRecord(); setPhase('ending'); }
+        else if ((endLeft.current -= dt) <= 0) { setPhase('idle'); return; }
+      }
       frame((n) => n + 1);
-      if (game.current.over) { saveRecord(); setPhase('idle'); } else raf = requestAnimationFrame(loop);
+      raf = requestAnimationFrame(loop);
     });
     return () => cancelAnimationFrame(raf);
-  }, [phase]);
+  }, [running]);
 
   const start = (mode: GameMode, cards: Card[] | null = null) => {
     game.current = newGame(mode, level);
+    scene.current = newScene(calm());
+    endLeft.current = null;
+    note.current = '';
     setOnly(cards);
     setRecord(null);
     setPhase('playing');
@@ -103,15 +139,16 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
             <div className="game-hud">
               <span>Điểm {g.score}</span>
               <span className="game-lives" role="img" aria-label={`Còn ${g.lives} mạng`}>{Array.from({ length: LIVES }, (_, i) => <i key={i} className={i < g.lives ? 'on' : ''} />)}</span>
-              <span>Chuỗi {g.combo}</span>
+              <span key={tierOf(g.combo)} className={tierOf(g.combo) ? 'game-combo' : ''}>Chuỗi {g.combo}</span>
               {phase === 'playing' && <button onClick={() => setPhase('paused')}>Tạm dừng</button>}
             </div>
             <div className="game-field" onClick={fieldClick}>
+              <canvas ref={canvas} className="game-canvas" aria-hidden="true" />
               {g.misses > 0 && <div key={g.misses} className="game-flash" />}
               {g.falling.map((f) => {
                 const typed = lock?.id === f.id ? g.buffer.length : 0;
                 return (
-                  <span key={f.id} className={`game-fall${lock?.id === f.id ? ' locked' : ''}`} style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%` }}>
+                  <span key={f.id} className={`game-fall${lock?.id === f.id ? ' locked' : ''}`} style={{ left: `${f.x * 100}%`, top: `calc((100% - ${GROUND}px) * ${f.y})` }}>
                     {g.mode === 'word' ? <><b>{f.label.slice(0, typed)}</b>{f.label.slice(typed)}</> : f.label}
                   </span>
                 );
@@ -120,7 +157,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
               <input ref={input} className="game-input" aria-label="Gõ từ vào đây" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
                 onChange={(e) => { if (!(e.nativeEvent as InputEvent).isComposing) onType(e.target.value); }}
                 onBlur={() => setPhase((p) => (p === 'playing' ? 'paused' : p))}
-                onKeyDown={(e) => { if (e.key === 'Escape') setPhase('paused'); }} />
+                onKeyDown={(e) => { if (e.key === 'Escape') setPhase((p) => (p === 'playing' ? 'paused' : p)); }} />
               {phase === 'paused' && (
                 <div className="game-overlay"><p>Đã tạm dừng.</p><button className="primary" onClick={resume} autoFocus>Tiếp tục</button></div>
               )}
@@ -140,7 +177,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
                 </div>
               )}
             </div>
-            <p className="game-announce" role="status">{phase === 'idle' && g.over ? 'Hết mạng.' : latest ? `Đã bắn ${latest.word}` : ''}</p>
+            <p className="game-announce" role="status">{phase === 'idle' && g.over ? 'Hết mạng.' : note.current}</p>
           </div>
           <aside className="game-side" aria-label="Từ vừa gõ">
             {latest ? <Detail key={g.kills} card={latest} speak={speak} /> : <p className="muted">Gõ xong một từ, nghĩa và ví dụ sẽ hiện ở đây.</p>}
