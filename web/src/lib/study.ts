@@ -1,4 +1,4 @@
-import { distinctMeanings } from './answer';
+import { distinctMeanings, splitWord } from './answer';
 import type { Db } from './db';
 
 export const NEW_PER_DAY = 20;
@@ -23,6 +23,8 @@ export interface TodayPlan {
   nextDueAt: number | null;
   streak: number;
   choiceReady: boolean;
+  hero: { sentence: string; word: string } | null; // the first queued card whose own sentence holds its word
+  week: boolean[]; // the last seven days, oldest first: was anything reviewed
 }
 
 export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
@@ -55,7 +57,14 @@ export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
 
   const later = cards.map((c) => states.get(c.id)).filter((s) => s && s.reps > 0 && s.due_at >= tomorrow).map((s) => s!.due_at);
 
+  const sentenceOf = queued
+    .map((c) => ({ word: c.word, sentence: [c.source_sentence, c.example].find((t) => splitWord(t, c.word).some((p) => p.hit)) }))
+    .find((h) => h.sentence);
+  const studied = new Set(logs.map((l) => dayStart(l.reviewed_at)));
+
   return {
+    hero: sentenceOf ? { sentence: sentenceOf.sentence!, word: sentenceOf.word } : null,
+    week: Array.from({ length: 7 }, (_, i) => studied.has(dayStart(nowMs, i - 6))),
     queue: queued.map((c) => c.id),
     reviews: due.length,
     fresh: fresh.length,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
 import type { LookupResult } from '../lib/api';
@@ -16,7 +17,9 @@ export interface CardsProps {
 const NO_FILTER: CardFilter = {};
 
 export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
-  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
+  const state = useLocation().state as { undoIds?: string[]; deckId?: string } | null;
+  // Coming from a deck on the Today screen, the list opens already filtered.
+  const [filter, setFilter] = useState<CardFilter>(state?.deckId ? { deckId: state.deckId } : NO_FILTER);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [moveTo, setMoveTo] = useState('');
@@ -26,7 +29,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   // Arriving from a card that was just deleted on its detail page: offer the same undo.
-  const arrival = (useLocation().state as { undoIds?: string[] } | null)?.undoIds;
+  const arrival = state?.undoIds;
   useEffect(() => {
     if (!arrival?.length) return;
     setToast({ ids: arrival });
@@ -72,8 +75,8 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
 
   return (
     <>
-      <div className="row" style={{ marginBottom: '1rem' }}>
-        <h1 className="grow" style={{ margin: 0 }}>Thẻ</h1>
+      <div className="page-head">
+        <h1>Thẻ</h1>
         <Link to="/decks">Bộ thẻ và tag</Link>
         <Link to="/import">Nhập và xuất</Link>
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
@@ -126,19 +129,19 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
             {hasFilter && <button onClick={() => setFilter(NO_FILTER)}>Xoá bộ lọc</button>}
           </div>
         ) : (
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }} className="card">
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }} className="card card-list">
             {data?.cards.map((c) => {
               const s = data.states.get(c.id);
               return (
                 <li key={c.id} className="list-row">
                   <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
                   <div className="card-main">
-                    <Link to={`/cards/${c.id}`}>{c.word}</Link>
+                    <Link className="en" to={`/cards/${c.id}`}>{c.word}</Link>
                     <span>{parseMeanings(c.meaning_vi)[0] ?? ''}</span>
                   </div>
                   <div className="card-meta muted">
                     <span>{deckName(c.deck_id)}</span>
-                    <span>{s && s.reps > 0 ? `Ôn tới ${new Date(s.due_at).toLocaleDateString('vi-VN')}` : 'Mới'}</span>
+                    <span>{dueLabel(s, Date.now())}</span>
                   </div>
                 </li>
               );

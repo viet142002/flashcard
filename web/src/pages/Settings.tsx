@@ -27,11 +27,13 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    setAi(null);
     void api.summary().then((r) => { if (alive) setAi(r.ok ? r.data.aiRemaining : 'error'); });
     return () => { alive = false; };
-  }, [api]);
+  }, [api, attempt]);
 
   async function syncNow() {
     setSyncNote('Đang đồng bộ…');
@@ -54,12 +56,13 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   return (
     <>
       <h1>Cài đặt</h1>
-      <section className="card">
+      <div className="card settings">
+      <section>
         <h2>Tài khoản</h2>
         <p>{email}</p>
         <button onClick={() => void askSignOut()}>Đăng xuất</button>
       </section>
-      <section className="card">
+      <section>
         <h2>Giọng đọc</h2>
         <label>Giọng
           <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'], voiceURI: '' })}>
@@ -78,28 +81,30 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         </label>
         <button onClick={() => speak('This is how it sounds.')}>Nghe thử</button>
       </section>
-      <section className="card">
+      <section>
         <h2>Lượt AI hôm nay</h2>
         <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : `Đã dùng ${DAILY_AI - ai}, còn ${ai}.`}</p>
+        {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
       </section>
-      <section className="card">
+      <section>
         <h2>Đồng bộ</h2>
         <p>Đồng bộ lần cuối: {lastSync ? new Date(lastSync).toLocaleString('vi-VN') : 'chưa lần nào'}</p>
         <button onClick={() => void syncNow()}>Đồng bộ ngay</button>
         {syncNote && <p role="status">{syncNote}</p>}
       </section>
-      <section className="card">
+      <section>
         <h2>Nguồn từ điển</h2>
         <p>
           <a href={DICTIONARY} target="_blank" rel="noreferrer">english-vietnamese-dictionary (Skypedia)</a>, giấy phép CC BY-SA 4.0.
           Dựa trên MinhQND Dictionary, Wiktionary và các nguồn mở khác ghi trong ATTRIBUTION.md của kho này.
         </p>
       </section>
-      <section className="card">
+      <section>
         <h2>Xoá tài khoản</h2>
         <button className="danger" disabled>Xoá tài khoản</button>
         <p className="muted">Có ở bản phát hành.</p>
       </section>
+      </div>
 
       <Confirm open={unsynced !== null} danger title="Đăng xuất khi chưa đồng bộ?" confirmLabel="Vẫn đăng xuất"
         body={`Còn ${unsynced ?? 0} thay đổi chưa gửi lên máy chủ. Đăng xuất sẽ xoá chúng khỏi trình duyệt này.`}

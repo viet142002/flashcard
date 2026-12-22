@@ -54,6 +54,10 @@ export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: L
     <main style={{ maxWidth: 420, margin: '12vh auto', padding: '0 1rem', textAlign: 'center' }}>
       <h1>Flashcard từ vựng</h1>
       <p className="muted">Lưu từ khi đang đọc web, ôn lại mỗi ngày bằng thẻ ghi nhớ.</p>
+      <figure className="login-demo" aria-label="Ví dụ một thẻ">
+        <p className="en">The local economy proved <mark>resilient</mark>.</p>
+        <figcaption><span className="en">resilient</span> <strong>kiên cường, mau phục hồi</strong></figcaption>
+      </figure>
       <div ref={buttonBox} style={{ display: 'flex', justifyContent: 'center', margin: '1.5rem 0', opacity: state.busy ? 0.5 : 1, pointerEvents: state.busy ? 'none' : 'auto' }} />
       {state.busy && <p role="status">Đang đăng nhập…</p>}
       {state.error && <p role="alert" className="error">{state.error}</p>}

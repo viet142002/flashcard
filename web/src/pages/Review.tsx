@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Sentence } from '../components/Sentence';
 import { SpeakButton } from '../components/SpeakButton';
 import { Choice } from '../components/study/Choice';
 import { Result } from '../components/study/Result';
@@ -26,7 +27,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [typed, setTyped] = useState('');
   const [pool, setPool] = useState<Card[]>([]); // where Trắc nghiệm takes its wrong answers from
-  const [results, setResults] = useState<{ id: string; word: string; rating: Rating }[]>([]);
+  const [results, setResults] = useState<{ id: string; card: Card; rating: Rating }[]>([]);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
@@ -88,7 +89,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     try {
       if (!practice && !(await store.recordReview(current.id, rating, mode))) { advance(); return; }
       ratedAt.current = index;
-      if (practice !== 'redo') setResults((r) => [...r, { id: current.id, word: current.word, rating }]);
+      if (practice !== 'redo') setResults((r) => [...r, { id: current.id, card: current, rating }]);
       setVerdict(correct);
       setError('');
     } catch {
@@ -102,7 +103,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     if (busy.current || ratedAt.current === index || !current || !flipped || practice) return;
     busy.current = true;
     try {
-      if (await store.recordReview(current.id, rating)) setResults((r) => [...r, { id: current.id, word: current.word, rating }]);
+      if (await store.recordReview(current.id, rating)) setResults((r) => [...r, { id: current.id, card: current, rating }]);
       ratedAt.current = index;
       advance();
       setError('');
@@ -151,13 +152,24 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     const forgotten = results.filter((r) => r.rating === 1);
     const percent = results.length ? Math.round(((results.length - forgotten.length) / results.length) * 100) : 0;
     return (
-      <div className="card" style={{ textAlign: 'center' }}>
+      <div className="card result">
         <h1>Kết quả phiên ôn</h1>
         <p>Đã ôn {results.length} thẻ, đúng {percent}%</p>
         {forgotten.length > 0 && (
           <>
             <p className="muted">Từ đã quên:</p>
-            <ul style={{ listStyle: 'none', padding: 0 }}>{forgotten.map((f) => <li key={f.id}>{f.word}</li>)}</ul>
+            <ul className="forgotten" data-testid="forgotten">
+              {forgotten.map(({ id, card: c }) => {
+                const sentence = c.source_sentence || c.example;
+                return (
+                  <li key={id}>
+                    <Link className="en" to={`/cards/${id}`}>{c.word}</Link>
+                    <strong>{primaryMeaning(c)}</strong>
+                    {sentence && <p className="en muted"><Sentence text={sentence} word={c.word} /></p>}
+                  </li>
+                );
+              })}
+            </ul>
           </>
         )}
         <div className="row" style={{ justifyContent: 'center' }}>
@@ -197,18 +209,18 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         <>
           <div className="card flashcard" data-testid="flashcard" onClick={() => setFlipped(true)}>
             <div className="word-line">
-              <h2>{current.word}</h2>
+              <h2 className="en">{current.word}</h2>
               <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
             </div>
             {current.ipa && <p className="muted">{current.ipa}</p>}
-            {current.source_sentence && <p>{flipped ? current.source_sentence : blank(current.source_sentence, current.word)}</p>}
+            {current.source_sentence && <p className="en">{flipped ? current.source_sentence : blank(current.source_sentence, current.word)}</p>}
             {flipped && (
               <div className="answer">
                 {current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
                 {parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
                 {current.example && (
                   <div className="word-line muted">
-                    <span>{current.example}</span>
+                    <span className="en">{current.example}</span>
                     <SpeakButton label="Nghe câu ví dụ" onSpeak={() => speak(current.example)} />
                   </div>
                 )}

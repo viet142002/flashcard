@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { Sentence } from '../components/Sentence';
 import { State } from '../components/State';
 import type { Mode } from '../types';
 import type { Db } from '../lib/db';
@@ -45,25 +46,29 @@ export function Today({ db, now }: { db: Db; now(): number }) {
         }>
         {data && (
           <>
-            <div className="card" style={{ textAlign: 'center' }}>
+            <div className="card today-hero">
+              {data.hero && <p className="en hero-sentence" data-testid="hero"><Sentence text={data.hero.sentence} word={data.hero.word} gap /></p>}
               {data.queue.length > 0 ? (
                 <>
-                  <p style={{ fontSize: '2rem', margin: '.25rem 0' }}>{data.queue.length} thẻ đến hạn</p>
-                  <p className="muted">{data.reviews} ôn lại · {data.fresh} thẻ mới</p>
+                  <p className="due-count">{data.queue.length} thẻ đến hạn</p>
+                  <p className="muted">{data.reviews} ôn lại, {data.fresh} thẻ mới</p>
                   <Link className="button primary" to="/review">Bắt đầu ôn</Link>
                 </>
               ) : (
                 <>
-                  <p style={{ fontSize: '1.5rem', margin: '.25rem 0' }}>Đã ôn xong hôm nay</p>
+                  <p className="due-count">Đã ôn xong hôm nay</p>
                   {data.nextDueAt && <p className="muted">Thẻ tiếp theo đến hạn: {new Date(data.nextDueAt).toLocaleString('vi-VN')}</p>}
                 </>
               )}
               <Modes choiceReady={data.choiceReady} practice={data.queue.length === 0} />
             </div>
-            <p><strong>Chuỗi ngày: {data.streak}</strong></p>
+            <div className="streak">
+              <strong>Chuỗi ngày: {data.streak}</strong>
+              <span className="week" role="img" aria-label={`Đã ôn ${data.week.filter(Boolean).length} trong 7 ngày qua`}>{data.week.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}</span>
+            </div>
             {data.byDeck.length > 0 && (
-              <ul className="card" style={{ listStyle: 'none', margin: 0 }}>
-                {data.byDeck.map((d) => <li key={d.deckId}>{d.name}: {d.count}</li>)}
+              <ul className="deck-chips">
+                {data.byDeck.map((d) => <li key={d.deckId}><Link to="/cards" state={{ deckId: d.deckId }}>{d.name}: {d.count}</Link></li>)}
               </ul>
             )}
           </>
