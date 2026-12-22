@@ -16,7 +16,8 @@ const SHAPES = {
 let paths: Record<keyof typeof SHAPES, Path2D> | null = null; // built on first use: not every DOM has Path2D
 
 const STARS = 40;
-const frac = (n: number) => n - Math.floor(n);
+// A fixed pseudo-random 0..1 per star: a plain multiple of a constant lines the stars up.
+const scatter = (i: number, seed: number) => { const n = Math.sin((i + 1) * seed) * 43758.5453; return n - Math.floor(n); };
 
 export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): void {
   const ctx = canvas.getContext('2d');
@@ -43,8 +44,8 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
 
   ctx.fillStyle = color('--game-star');
   for (let i = 0; i < STARS; i++) {
-    const y = (frac(i * 0.381) * size.h + scene.time * (4 + (i % 3) * 3)) % size.h;
-    ctx.fillRect(frac(i * 0.618) * size.w, y, 2, 2);
+    const y = (scatter(i, 78.233) * size.h + scene.time * (4 + (i % 3) * 3)) % size.h;
+    ctx.fillRect(scatter(i, 12.9898) * size.w, y, 2, 2);
   }
 
   for (const f of view.falling) {

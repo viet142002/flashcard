@@ -22,7 +22,7 @@ export const newScene = (calm: boolean): Scene => ({ calm, time: 0, angle: 0, re
 
 // y = 1 is the shield, not the bottom edge.
 export const toPixels = (p: Point, size: Size): Point => ({ x: p.x * size.w, y: p.y * (size.h - GROUND) });
-export const shipAt = (size: Size): Point => ({ x: size.w / 2, y: size.h - GROUND + 34 });
+export const shipAt = (size: Size): Point => ({ x: size.w / 2, y: size.h - GROUND + 30 });
 // In meaning mode the shape must not hint at how long the answer is.
 export const enemyKind = (text: string, mode: GameMode): EnemyKind =>
   mode === 'meaning' ? 'rock' : text.length <= 5 ? 'drone' : text.length <= 9 ? 'rock' : 'cruiser';

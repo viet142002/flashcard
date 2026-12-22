@@ -159,10 +159,10 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-fall { position: absolute; transform: translate(-50%, -100%); padding: .1rem .5rem; border-radius: .35rem; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 1.1rem; white-space: nowrap; transition: transform .12s, border-color .12s; }
 .game-fall.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transform: translate(-50%, -100%) scale(1.18); transform-origin: center bottom; z-index: 1; font-size: 1.2rem; }
 .game-fall b { color: var(--accent); }
-.game-buffer { position: absolute; left: 0; right: 0; bottom: .5rem; text-align: center; font: 600 1.4rem ui-monospace, monospace; color: var(--accent); min-height: 2rem; pointer-events: none; }
+.game-buffer { position: absolute; left: 0; right: 0; bottom: .2rem; text-align: center; font: 600 1.2rem/1.3 ui-monospace, monospace; color: var(--accent); min-height: 1.6rem; pointer-events: none; }
 .game-input { position: absolute; opacity: 0; width: 1px; height: 1px; left: 50%; bottom: 0; }
 .game-flash { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--danger); animation: game-flash .25s ease-out forwards; }
-.game-overlay { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .6rem; text-align: center; padding: 1rem; overflow-y: auto; background: color-mix(in srgb, var(--surface) 92%, transparent); z-index: 2; }
+.game-overlay { position: absolute; inset: 0; display: grid; align-content: safe center; grid-auto-rows: max-content; justify-items: center; gap: .6rem; text-align: center; padding: 1rem; overflow-y: auto; background: color-mix(in srgb, var(--surface) 92%, transparent); z-index: 2; }
 .game-missed { max-height: 11rem; overflow-y: auto; text-align: left; }
 .game-missed ul { margin: .25rem 0 .5rem; padding-left: 1.1rem; }
 .game-word { font-size: 1.5rem; margin: 0; display: flex; gap: .5rem; align-items: center; }
@@ -179,6 +179,10 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
   .game-side .game-history, .game-side .game-detail > p:not(.game-word):not(.meaning) { display: none; }
   .game-field { height: 45vh; }
   .game-side { overflow: visible; }
+  .game-hud { gap: .4rem; font-size: .85rem; flex-wrap: wrap; white-space: nowrap; }
+  .game-hud button { padding: .1rem .4rem; }
+  .game-lives { gap: .2rem; }
+  .game-lives i { width: .65rem; height: .65rem; }
   .game-fall, .game-fall.locked { font-size: .95rem; }
   .game-fall.locked { transform: translate(-50%, -100%); }
 }
