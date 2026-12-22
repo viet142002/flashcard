@@ -1,6 +1,10 @@
 import type { Db } from './db';
+import { clearBests } from './gamebest';
 
-export const clearLocal = (db: Db) => db.transaction('rw', db.tables, async () => { for (const t of db.tables) await t.clear(); });
+export async function clearLocal(db: Db) {
+  await db.transaction('rw', db.tables, async () => { for (const t of db.tables) await t.clear(); });
+  clearBests();
+}
 
 // The local data belongs to one account. A session that expired keeps it for the same person,
 // but someone else signing in on this browser must not see it, let alone push it into their account.

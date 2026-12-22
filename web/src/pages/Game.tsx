@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { SpeakButton } from '../components/SpeakButton';
 import { State } from '../components/State';
 import { primaryMeaning } from '../lib/answer';
+import { readBest, saveBest } from '../lib/gamebest';
 import { newGame, playable, press, target, tick, LIVES, LEVELS, type Game as GameState, type GameMode, type Level } from '../lib/typegame';
 import type { Db } from '../lib/db';
 import { parseMeanings } from '../lib/store';
@@ -41,6 +42,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
   const game = useRef<GameState>(newGame());
   const input = useRef<HTMLInputElement>(null);
   const [only, setOnly] = useState<Card[] | null>(null); // "practice the missed words" round
+  const [record, setRecord] = useState<{ fresh: boolean; best: number } | null>(null); // null: nothing to show
   const [level, setLevel] = useState<Level>(() => { const v = localStorage.getItem('game.level'); return v === 'easy' || v === 'hard' ? v : 'medium'; });
   const [phase, setPhase] = useState<Phase>('idle');
   const [, frame] = useState(0);
@@ -50,6 +52,14 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
   const poolRef = useRef<Card[]>([]);
   poolRef.current = pool;
 
+  // A practice round is over chosen words, so it does not count.
+  const saveRecord = () => {
+    if (only) return;
+    const { mode, level: speed, score } = game.current;
+    const fresh = saveBest(mode, speed, score);
+    setRecord({ fresh, best: readBest(mode, speed) });
+  };
+
   useEffect(() => {
     if (phase !== 'playing') return;
     let last = performance.now();
@@ -57,7 +67,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
       tick(game.current, Math.min((t - last) / 1000, 0.1), poolRef.current);
       last = t;
       frame((n) => n + 1);
-      if (game.current.over) setPhase('idle'); else raf = requestAnimationFrame(loop);
+      if (game.current.over) { saveRecord(); setPhase('idle'); } else raf = requestAnimationFrame(loop);
     });
     return () => cancelAnimationFrame(raf);
   }, [phase]);
@@ -65,6 +75,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
   const start = (mode: GameMode, cards: Card[] | null = null) => {
     game.current = newGame(mode, level);
     setOnly(cards);
+    setRecord(null);
     setPhase('playing');
     setTimeout(() => input.current?.focus());
   };
@@ -116,6 +127,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
               {phase === 'idle' && (
                 <div className="game-overlay">
                   {g.over && <p>Hết mạng. {g.score} điểm, chuỗi dài nhất {g.best}, bắn {g.kills} từ.</p>}
+                  {g.over && record && record.best > 0 && <p><strong>{record.fresh ? 'Kỷ lục mới!' : `Kỷ lục: ${record.best}`}</strong></p>}
                   <Missed cards={missed} onPractice={() => start(g.mode, missed)} />
                   <div className="row game-levels" role="radiogroup" aria-label="Tốc độ">
                     {LEVELS.map(([l, label]) => <button key={l} role="radio" aria-checked={level === l} className={level === l ? 'primary' : ''} onClick={() => pick(l)}>{label}</button>)}

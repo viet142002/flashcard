@@ -1,12 +1,42 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { TypeGame } from '../src/pages/Game';
 import type { Card } from '../src/types';
-import { makeServices, renderAt } from './helpers';
+import { readBest } from '../src/lib/gamebest';
+import { makeServices, manualFrames, renderAt } from './helpers';
 
 const cat: Card = { id: 'c1', deck_id: 'd', word: 'cat', lemma: 'cat', meaning_vi: '["con mèo"]', ipa: '/kæt/', example: 'A cat sat.', source_sentence: '', source_url: '', tags: '', meaning_source: 'ai', updated_at: 1, deleted_at: null, seq: 1 };
 
+// Starts a round with one card, 'cat', and drives it frame by frame.
+async function startRound() {
+  const frames = manualFrames();
+  const { services, db } = makeServices(); await db.cards.put(cat);
+  const { container } = renderAt(<TypeGame db={db} speak={vi.fn()} />, services);
+  fireEvent.click(await screen.findByRole('button', { name: 'Gõ từ hiện sẵn' }));
+  const until = (done: () => unknown) => { for (let i = 0; i < 2000 && !done(); i++) frames(1); expect(done()).toBeTruthy(); };
+  const shoot = () => {
+    until(() => container.querySelector('.game-fall'));
+    for (const ch of 'cat') fireEvent.change(screen.getByLabelText('Gõ từ vào đây'), { target: { value: ch } });
+  };
+  return { container, frames, until, shoot };
+}
+const results = () => screen.queryByText(/^Hết mạng\. \d/);
+
 describe('TypeGame', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('a finished round saves the record; a practice round does not', async () => {
+    const { until, shoot } = await startRound();
+    shoot(); until(results);
+    expect(screen.getByText('Kỷ lục mới!')).toBeInTheDocument();
+    expect(readBest('word', 'medium')).toBe(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Luyện lại các từ này' }));
+    shoot(); shoot(); until(results);
+    expect(screen.queryByText('Kỷ lục mới!')).toBeNull();
+    expect(readBest('word', 'medium')).toBe(3);
+  }, 20_000);
+
   test('empty state without cards', async () => {
     const { services, db } = makeServices();
     renderAt(<TypeGame db={db} speak={vi.fn()} />, services);
