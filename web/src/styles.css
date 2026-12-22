@@ -149,7 +149,9 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-field { grid-column: 1; grid-row: 2; }
 .game-side { grid-column: 2; grid-row: 2; min-height: 0; overflow-y: auto; }
 .game-hud { display: flex; gap: 1.25rem; align-items: center; margin-bottom: .5rem; font-weight: 600; }
-.game-hud button { margin-left: auto; padding: .15rem .6rem; font-weight: 400; }
+.game-hud button { padding: .15rem .6rem; font-weight: 400; }
+.game-hud .game-sound { margin-left: auto; }
+.game-sound[aria-pressed=false] { color: var(--muted); text-decoration: line-through; }
 .game-lives { display: inline-flex; gap: .3rem; }
 .game-lives i { width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--danger); }
 .game-lives i.on { background: var(--danger); }

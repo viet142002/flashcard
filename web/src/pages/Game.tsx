@@ -5,6 +5,7 @@ import { State } from '../components/State';
 import { primaryMeaning } from '../lib/answer';
 import { readBest, saveBest } from '../lib/gamebest';
 import { drawScene } from '../lib/gamedraw';
+import { createSound, soundsFor, type GameSound } from '../lib/gamesound';
 import { applyEvent, newScene, shipAt, stepScene, tierOf, toPixels, ENEMY_ABOVE, GROUND, type Scene } from '../lib/gamescene';
 import { newGame, playable, press, takeEvents, target, tick, LIVES, LEVELS, type Game as GameState, type GameMode, type Level } from '../lib/typegame';
 import type { Db } from '../lib/db';
@@ -15,6 +16,7 @@ import type { Card } from '../types';
 type Phase = 'idle' | 'playing' | 'paused' | 'ending'; // ending: the ship is exploding
 
 const END_SECONDS = 0.9;
+const defaultSound = createSound();
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 function Detail({ card, speak }: { card: Card; speak(text: string): void }) {
@@ -42,7 +44,8 @@ function Missed({ cards, onPractice }: { cards: Card[]; onPractice(): void }) {
 }
 
 // FR-20: falling words typed away from the user's own cards; the sidebar explains each word just shot.
-export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
+export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(text: string): void; sound?: GameSound }) {
+  const [soundOn, setSoundOn] = useState(() => sound.on());
   const { data, error, loading, retry } = useLive(async () => playable(await db.cards.filter((c) => c.deleted_at === null).toArray()), [db]);
   const game = useRef<GameState>(newGame());
   const input = useRef<HTMLInputElement>(null);
@@ -83,6 +86,7 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
       if (!now.over) tick(now, dt, poolRef.current);
       for (const e of takeEvents(now)) {
         applyEvent(scene.current, e, size);
+        soundsFor(e).forEach((name) => sound.play(name));
         if (e.type === 'kill') note.current = `Đã bắn ${e.card.word}`;
         if (e.type === 'crash') note.current = `Rơi mất ${e.card.word}`;
       }
@@ -140,6 +144,8 @@ export function TypeGame({ db, speak }: { db: Db; speak(text: string): void }) {
               <span>Điểm {g.score}</span>
               <span className="game-lives" role="img" aria-label={`Còn ${g.lives} mạng`}>{Array.from({ length: LIVES }, (_, i) => <i key={i} className={i < g.lives ? 'on' : ''} />)}</span>
               <span key={tierOf(g.combo)} className={tierOf(g.combo) ? 'game-combo' : ''}>Chuỗi {g.combo}</span>
+              {/* preventDefault keeps the focus in the input, or the round would pause */}
+              <button className="game-sound" aria-pressed={soundOn} onMouseDown={(e) => e.preventDefault()} onClick={() => { sound.setOn(!soundOn); setSoundOn(!soundOn); }}>Âm thanh</button>
               {phase === 'playing' && <button onClick={() => setPhase('paused')}>Tạm dừng</button>}
             </div>
             <div className="game-field" onClick={fieldClick}>

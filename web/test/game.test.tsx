@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { TypeGame } from '../src/pages/Game';
 import type { Card } from '../src/types';
 import { readBest } from '../src/lib/gamebest';
+import { createSound } from '../src/lib/gamesound';
 import { makeServices, manualFrames, renderAt } from './helpers';
 
 const cat: Card = { id: 'c1', deck_id: 'd', word: 'cat', lemma: 'cat', meaning_vi: '["con mèo"]', ipa: '/kæt/', example: 'A cat sat.', source_sentence: '', source_url: '', tags: '', meaning_source: 'ai', updated_at: 1, deleted_at: null, seq: 1 };
@@ -72,4 +74,19 @@ describe('TypeGame', () => {
     const { until } = await startRound();
     until(() => screen.queryByText('Rơi mất cat'));
   }, 20_000);
+  test('the sound button toggles without pausing the round', async () => {
+    const sound = createSound(() => { throw new Error('no audio'); });
+    const { services, db } = makeServices(); await db.cards.put(cat);
+    renderAt(<TypeGame db={db} speak={vi.fn()} sound={sound} />, services);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Gõ từ hiện sẵn' }));
+    const box = screen.getByLabelText('Gõ từ vào đây');
+    await waitFor(() => expect(box).toHaveFocus());
+    const button = screen.getByRole('button', { name: 'Âm thanh' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(box).toHaveFocus(); expect(screen.queryByText('Đã tạm dừng.')).toBeNull();
+    expect(sound.on()).toBe(false);
+  });
 });
