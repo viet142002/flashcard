@@ -27,12 +27,18 @@ export function diffChars(typed: string, target: string): { typed: Mark[]; targe
   return marks;
 }
 
-// Hides the word in a sentence: whole words only, so "in" does not eat "Spain".
-export function blank(sentence: string, word: string): string {
-  if (!word) return sentence;
+// Cuts a sentence around the word: whole words only, so "in" does not eat "Spain".
+export function splitWord(sentence: string, word: string): { text: string; hit: boolean }[] {
+  if (!word) return [{ text: sentence, hit: false }];
   const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return sentence.replace(new RegExp(`(?<![A-Za-z])${literal}(?![A-Za-z])`, 'gi'), '___');
+  // The capture group puts the matches at the odd positions.
+  return sentence.split(new RegExp(`(?<![A-Za-z])(${literal})(?![A-Za-z])`, 'gi'))
+    .map((text, i) => ({ text, hit: i % 2 === 1 }))
+    .filter((p) => p.text !== '');
 }
+
+// Hides the word in a sentence.
+export const blank = (sentence: string, word: string): string => splitWord(sentence, word).map((p) => (p.hit ? '___' : p.text)).join('');
 
 export const primaryMeaning = (card: { meaning_vi: string }): string => parseMeanings(card.meaning_vi)[0]?.trim() ?? '';
 

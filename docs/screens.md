@@ -25,10 +25,13 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 
 ### Quy ước chung
 
+- Từ và câu tiếng Anh dùng kiểu chữ có chân có sẵn trên máy; từ đang học được tô trong câu, hoặc che thành chỗ trống. Phần tiếng Việt giữ kiểu chữ hệ thống.
+
 - Giao diện tiếng Việt; có chế độ sáng và tối theo hệ thống (đề xuất).
 - Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
 - Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
-- Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt.
+- Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt (web thêm Gõ chữ).
+- Thanh dưới trên web là thanh nổi nền kính: mỗi mục là một nút tròn có biểu tượng; mục đang chọn tô màu và mở ra kèm tên. Trình đọc màn hình vẫn đọc tên mọi mục.
 
 ## Extension
 
@@ -104,7 +107,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 
 ### A1. Đăng nhập
 
-- Tên app, một câu giới thiệu, nút "Đăng nhập bằng Google", link quyền riêng tư.
+- Tên app, một câu giới thiệu, một thẻ ví dụ (câu chứa từ và nghĩa), nút "Đăng nhập bằng Google", link quyền riêng tư.
+- Trang quyền riêng tư (`#/privacy`) mở được khi chưa đăng nhập; chỉ ghi những gì code đang làm.
 - Lỗi: đăng nhập thất bại, hoặc email chưa được mời.
 
 ### A2. Hôm nay
@@ -124,6 +128,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 └────────────────────────────┘
 ```
 
+- Đầu thẻ chính là câu gốc (hoặc ví dụ) của thẻ đầu tiên trong hàng đợi có chứa từ, từ bị che. Không có câu thì bỏ phần này.
+- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì mở danh sách thẻ đã lọc theo bộ.
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
 - Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
@@ -167,7 +173,7 @@ Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu ri
 
 ### A4. Kết quả phiên ôn
 
-- Số thẻ đã ôn, tỉ lệ đúng, danh sách từ đã quên.
+- Số thẻ đã ôn, tỉ lệ đúng, danh sách từ đã quên, mỗi từ kèm nghĩa và câu.
 - Nút "Ôn lại từ đã quên" và "Về Hôm nay".
 
 ## Web và app: quản lý và cài đặt
@@ -188,6 +194,9 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Lịch sử ôn: số lần ôn, số lần quên, ngày ôn tới.
 - Rời màn hình khi chưa lưu thì hỏi lại.
 
+- Có khung xem trước thẻ (bên phải trên máy tính, ở trên đầu trên điện thoại); nút Lưu và Xoá thẻ luôn thấy được.
+- Thẻ quá hạn ghi "Đến hạn", không ghi ngày đã qua (cả ở danh sách).
+
 ### A7. Bộ thẻ và tag
 
 - Tạo, đổi tên, xoá; hiện số thẻ mỗi bộ.
@@ -206,6 +215,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
+- Các mục nằm chung một khung, cách nhau bằng đường kẻ. Lượt AI tải lỗi thì có nút Thử lại.
 - Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
 
 ### A10. Gõ chữ

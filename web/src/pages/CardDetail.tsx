@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { Confirm } from '../components/Confirm';
+import { Sentence } from '../components/Sentence';
 import { SpeakButton } from '../components/SpeakButton';
+import { dueLabel } from '../lib/schedule';
 import { State } from '../components/State';
 import { parseMeanings, validateCard, type DeckWithCount, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -64,16 +66,28 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
 
   return (
     <>
-      <div className="row" style={{ marginBottom: '1rem' }}>
+      <div className="page-head detail-head">
         <button onClick={() => navigate('/cards')}>Quay lại danh sách</button>
-        <div className="grow word-line">
-          <h1 style={{ margin: 0 }}>{card.word}</h1>
+        <div className="word-line title">
+          <h1 className="en">{card.word}</h1>
           <SpeakButton label="Nghe" onSpeak={() => speak(form.word)} />
         </div>
         {/^https?:\/\//i.test(card.source_url) && <button onClick={() => openUrl(card.source_url)}>Mở trang gốc</button>}
       </div>
 
-      <div className="card" style={{ display: 'grid', gap: '.75rem' }}>
+      <div className="detail">
+      <aside className="card preview" aria-label="Xem trước thẻ">
+        <p className="en preview-word">{form.word}</p>
+        {form.ipa && <p className="muted">{form.ipa}</p>}
+        {(form.source_sentence || form.example) && <p className="en"><Sentence text={form.source_sentence || form.example} word={form.word} /></p>}
+        <p className="meaning">{form.meanings.filter((m) => m.trim()).join('; ')}</p>
+        <p className="muted row stats">
+          <span>Đã ôn {state?.reps ?? 0} lần</span>
+          <span>Quên {state?.lapses ?? 0} lần</span>
+          <span>{state && state.reps > 0 ? dueLabel(state, Date.now()) : 'Chưa ôn'}</span>
+        </p>
+      </aside>
+      <div className="card form">
         <label>Từ <input type="text" value={form.word} onChange={(e) => set('word', e.target.value)} /></label>
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '.4rem' }}>
           <legend>Các nghĩa</legend>
@@ -99,17 +113,12 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
 
         {(problem || saveError) && <p role="alert" className="error">{problem ?? saveError}</p>}
         {saved && <p role="status">Đã lưu</p>}
-        <div className="row">
+        <div className="row savebar">
           <button className="primary" disabled={!dirty || !!problem} onClick={() => void save()}>Lưu</button>
           <button className="danger" onClick={() => setDeleting(true)}>Xoá thẻ</button>
         </div>
       </div>
-
-      <p className="muted row">
-        <span>Đã ôn {state?.reps ?? 0} lần</span>
-        <span>Quên {state?.lapses ?? 0} lần</span>
-        <span>{state && state.reps > 0 ? `Ôn tới ${new Date(state.due_at).toLocaleDateString('vi-VN')}` : 'Chưa ôn'}</span>
-      </p>
+      </div>
 
       <Confirm open={deleting} danger title="Xoá thẻ này?" body="Bạn có 5 giây để hoàn tác sau khi xoá." confirmLabel="Xoá"
         onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />

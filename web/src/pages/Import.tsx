@@ -117,7 +117,7 @@ function ImportSection({ store, decks }: { store: Store; decks: DeckWithCount[] 
     <section className="card stack">
       <h2>Nhập</h2>
       <p className="muted">Nhận file CSV, TSV, TXT (Anki: “Notes in Plain Text”) hoặc chữ copy từ phần Export của Quizlet.</p>
-      <label>Chọn file <input type="file" accept=".csv,.tsv,.txt" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      <label className="file-button">Chọn file <input type="file" accept=".csv,.tsv,.txt" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
       <label>Hoặc dán vào đây <textarea rows={5} value={text} onChange={(e) => load(e.target.value)} /></label>
       {error && <p role="alert" className="error">{error}</p>}
       {report && (

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor , within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Review } from '../src/pages/Review';
@@ -167,7 +167,7 @@ describe('kết quả (A4)', () => {
   test('số thẻ, tỉ lệ đúng, từ đã quên, về Hôm nay', async () => {
     await finish();
     expect(screen.getByText('Đã ôn 4 thẻ, đúng 50%')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['one', 'four']);
+    expect(screen.getAllByRole('listitem').map((l) => within(l).getByRole('link').textContent)).toEqual(['one', 'four']); // each row also carries the meaning
     expect(screen.getByRole('link', { name: 'Về Hôm nay' })).toHaveAttribute('href', '/');
   });
   test('Ôn lại từ đã quên: chỉ luyện, có nút Tiếp, không ghi lịch', async () => {

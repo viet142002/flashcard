@@ -40,3 +40,8 @@ export function schedule(prev: ReviewState, rating: Rating, nowMs: number): Revi
     updated_at: nowMs,
   };
 }
+
+export function dueLabel(state: { reps: number; due_at: number } | undefined, now: number): string {
+  if (!state || state.reps === 0) return 'Mới';
+  return state.due_at <= now ? 'Đến hạn' : `Ôn tới ${new Date(state.due_at).toLocaleDateString('vi-VN')}`;
+}
