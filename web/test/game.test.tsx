@@ -28,6 +28,17 @@ describe('TypeGame', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
+  test('the start panel shows the records of the chosen speed', async () => {
+    localStorage.setItem('game.best.word.medium', '42');
+    localStorage.setItem('game.best.meaning.hard', '7');
+    const { services, db } = makeServices(); await db.cards.put(cat);
+    renderAt(<TypeGame db={db} speak={vi.fn()} />, services);
+    expect(await screen.findByText('Kỷ lục mức Trung bình: từ hiện sẵn 42, theo nghĩa 0')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Khó' }));
+    expect(screen.getByText('Kỷ lục mức Khó: từ hiện sẵn 0, theo nghĩa 7')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dễ' }));
+    expect(screen.queryByText(/^Kỷ lục mức/)).toBeNull();
+  });
   test('a finished round saves the record; a practice round does not', async () => {
     const { until, shoot } = await startRound();
     shoot(); until(results);

@@ -1,5 +1,5 @@
 // Draws the typing-game scene behind the words. The words themselves stay in the DOM so they are sharp.
-import { ENEMY_ABOVE, GROUND, enemyKind, shipAt, toPixels, type Scene, type Size } from './gamescene';
+import { ENEMY_ABOVE, enemyKind, groundOf, scaleOf, shipAt, toPixels, type Scene, type Size } from './gamescene';
 import type { Falling, GameMode } from './typegame';
 
 export interface View { falling: Falling[]; mode: GameMode; lives: number }
@@ -25,6 +25,7 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
   if (!ctx || !size.w || !size.h) return;
   paths ??= Object.fromEntries(Object.entries(SHAPES).map(([k, d]) => [k, new Path2D(d)])) as Record<keyof typeof SHAPES, Path2D>;
   const p = paths;
+  const k = scaleOf(size);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const width = Math.round(size.w * dpr);
   const height = Math.round(size.h * dpr);
@@ -52,7 +53,8 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
     const at = toPixels(f, size);
     const kind = enemyKind(f.text, view.mode);
     ctx.save();
-    ctx.translate(at.x, at.y - ENEMY_ABOVE);
+    ctx.translate(at.x, at.y - ENEMY_ABOVE * k);
+    ctx.scale(k, k);
     if (kind === 'rock') ctx.rotate(scene.time * 0.4 * (f.id % 2 ? 1 : -1) + f.id);
     ctx.fillStyle = scene.glow.has(f.id) ? beam(scene.tier) : rock;
     ctx.fill(p[kind]);
@@ -75,7 +77,7 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
     ctx.stroke();
   }
 
-  const ground = size.h - GROUND; // the apex of the shield is where y = 1
+  const ground = size.h - groundOf(size); // the apex of the shield is where y = 1
   if (view.lives > 0) {
     ctx.globalAlpha = view.lives >= 3 ? 0.9 : view.lives === 2 ? 0.55 : 0.25;
     ctx.strokeStyle = beam(0);
@@ -106,6 +108,7 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
     const ship = shipAt(size);
     ctx.save();
     ctx.translate(ship.x, ship.y + (scene.recoil > 0 ? (3 * scene.recoil) / 0.15 : 0));
+    ctx.scale(k, k);
     ctx.rotate(scene.angle);
     const flame = 10 + 6 * Math.abs(Math.sin(scene.time * 20));
     ctx.fillStyle = beam(scene.tier);
@@ -121,22 +124,24 @@ export function drawScene(canvas: HTMLCanvasElement, scene: Scene, view: View): 
     ctx.restore();
   }
 
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${18 * k}px system-ui, sans-serif`;
   for (const q of scene.particles) {
     ctx.globalAlpha = Math.max(0, q.ttl / q.life);
     ctx.fillStyle = q.color === 'beam' ? beam(scene.tier) : q.color === 'rock' ? rock : color('--danger');
-    ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
+    if (q.char) ctx.fillText(q.char, q.x, q.y);
+    else ctx.fillRect(q.x - 1.5 * k, q.y - 1.5 * k, 3 * k, 3 * k);
   }
 
-  ctx.font = '600 15px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.font = `600 ${15 * k}px system-ui, sans-serif`;
   for (const f of scene.floats) {
     const half = ctx.measureText(f.text).width / 2 + 6;
     const x = Math.min(Math.max(f.x, half), size.w - half);
     ctx.globalAlpha = Math.min(1, f.ttl / 0.3);
     if (f.kind === 'missed') {
       ctx.fillStyle = color('--surface');
-      ctx.fillRect(x - half, f.y - 11, half * 2, 22);
+      ctx.fillRect(x - half, f.y - 11 * k, half * 2, 22 * k);
     }
     ctx.fillStyle = f.kind === 'missed' ? color('--fg') : beam(scene.tier);
     ctx.fillText(f.text, x, f.y);

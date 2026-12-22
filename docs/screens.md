@@ -212,7 +212,9 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 - Bố cục: thanh điểm (điểm, 3 mạng, chuỗi, nút Âm thanh, Tạm dừng), khung chơi, cột bên hiện nghĩa từ vừa gõ (màn hẹp thì ở trên).
 - Cảnh 2D: tàu canh giữ hành tinh ở đáy, có khiên. Vật thể mang từ xuống: 1–5 ký tự là drone, 6–9 là thiên thạch, từ 10 là tàu lớn. Kiểu theo nghĩa dùng chung thiên thạch.
-- Gõ đúng: tàu xoay và bắn; xong từ thì nổ, điểm bay lên. Chuỗi 5 và 10 đổi màu đạn.
+- Gõ đúng: tàu xoay và bắn; xong từ thì nổ, từ vỡ thành các chữ cái, điểm bay lên. Chuỗi 5 và 10 đổi màu đạn.
+- Máy tính: khung chơi cao gần hết cửa sổ; khung rộng từ 700 px thì tàu, vật thể và chữ to hơn. Chữ đang gõ nằm trong ô riêng dưới tàu.
+- Màn bắt đầu: thấy sẵn bầu trời và tàu, kèm kỷ lục của mức tốc độ đang chọn.
 - Để rơi từ: rung, khiên nứt, hiện "từ = nghĩa" 2 giây. Hết mạng: tàu nổ 0,9 giây rồi hiện kết quả.
 - Kết quả: điểm, chuỗi dài nhất, số từ, kỷ lục (riêng từng kiểu và tốc độ; ván luyện lại không tính), từ bị rơi.
 - Âm thanh tạo trong trình duyệt, mặc định bật, nhớ lựa chọn.

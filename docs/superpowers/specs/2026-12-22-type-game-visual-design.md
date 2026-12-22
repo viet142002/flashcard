@@ -105,6 +105,14 @@ Mỗi khung hình: `tick` luật chơi, lấy sự kiện đưa vào cảnh và 
 - Canvas có `aria-hidden`. Thông báo cho trình đọc màn hình giữ như cũ, thêm "Rơi mất <từ>".
 - Không lấy được canvas thì chữ vẫn rơi và chơi được.
 
+## Bổ sung sau bản đầu (chủ dự án duyệt 22/12/2026)
+
+- Trên máy tính, khung chơi cao theo cửa sổ (`100dvh - 10rem`), trang game rộng tối đa 1440 px.
+- Khung rộng từ 700 px: hình và chữ phóng to khoảng 1,4 lần.
+- Chữ đang gõ có ô nền riêng.
+- Từ bị bắn vỡ thành chính các chữ cái của nó, kèm ít tia lửa.
+- Màn bắt đầu vẽ sẵn cảnh và hiện kỷ lục của mức đang chọn.
+
 ## Kiểm tra
 
 - Test luật chơi: sự kiện phát đúng lúc và đúng một lần; vị trí thả nằm trong khung; test cũ xanh, trừ test vị trí nhãn được sửa theo nghĩa mới của `x`.

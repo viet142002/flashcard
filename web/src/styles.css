@@ -143,7 +143,9 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .game-combo { display: inline-block; animation: game-pop .25s ease-out; color: var(--game-beam-1); }
 @keyframes game-pop { from { transform: scale(1.5); } to { transform: none; } }
-.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; grid-template-rows: auto minmax(22rem, 60vh); column-gap: 1rem; }
+.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; grid-template-rows: auto minmax(22rem, calc(100dvh - 10rem)); column-gap: 1rem; }
+/* The game takes the whole window; other pages keep the narrow reading width. */
+.shell main:has(.game-layout) { max-width: 1440px; }
 .game-main { display: contents; }
 .game-hud { grid-column: 1; grid-row: 1; }
 .game-field { grid-column: 1; grid-row: 2; }
@@ -155,11 +157,22 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .game-lives { display: inline-flex; gap: .3rem; }
 .game-lives i { width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--danger); }
 .game-lives i.on { background: var(--danger); }
-.game-field { position: relative; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: linear-gradient(var(--game-sky-1), var(--game-sky-2)); }
+.game-field { position: relative; min-height: 0; overflow: hidden; container-type: inline-size; border: 1px solid var(--line); border-radius: .5rem; background: linear-gradient(var(--game-sky-1), var(--game-sky-2)); }
 .game-fall { position: absolute; transform: translate(-50%, -100%); padding: .1rem .5rem; border-radius: .35rem; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 1.1rem; white-space: nowrap; transition: transform .12s, border-color .12s; }
 .game-fall.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); transform: translate(-50%, -100%) scale(1.18); transform-origin: center bottom; z-index: 1; font-size: 1.2rem; }
 .game-fall b { color: var(--accent); }
 .game-buffer { position: absolute; left: 0; right: 0; bottom: .2rem; text-align: center; font: 600 1.2rem/1.3 ui-monospace, monospace; color: var(--accent); min-height: 1.6rem; pointer-events: none; }
+.game-buffer span { display: inline-block; padding: 0 .8rem; border: 2px solid var(--accent); border-radius: 999px; background: var(--surface); letter-spacing: .08em; }
+/* The start panel sits above the ship, over the live sky. */
+.game-overlay.game-start { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.game-records { margin: 0; font-weight: 600; }
+/* A wide field, the same width as scaleOf() in gamescene.ts. */
+@container (min-width: 700px) {
+  .game-fall { font-size: 1.35rem; padding: .15rem .7rem; }
+  .game-fall.locked { font-size: 1.45rem; }
+  .game-buffer { font-size: 1.7rem; bottom: .4rem; }
+  .game-overlay.game-start { background: transparent; padding-bottom: 10rem; }
+}
 .game-input { position: absolute; opacity: 0; width: 1px; height: 1px; left: 50%; bottom: 0; }
 .game-flash { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--danger); animation: game-flash .25s ease-out forwards; }
 .game-overlay { position: absolute; inset: 0; display: grid; align-content: safe center; grid-auto-rows: max-content; justify-items: center; gap: .6rem; text-align: center; padding: 1rem; overflow-y: auto; background: color-mix(in srgb, var(--surface) 92%, transparent); z-index: 2; }

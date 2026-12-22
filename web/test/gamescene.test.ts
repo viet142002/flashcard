@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEvent, enemyKind, MAX_PARTICLES, newScene, stepScene, tierOf, toPixels } from '../src/lib/gamescene';
+import { applyEvent, enemyKind, groundOf, MAX_PARTICLES, newScene, scaleOf, stepScene, tierOf, toPixels } from '../src/lib/gamescene';
 import type { GameEvent } from '../src/lib/typegame';
 import type { Card } from '../src/types';
 
@@ -22,7 +22,16 @@ describe('gamescene', () => {
   it('a kill fires a big beam, explodes and floats the points', () => {
     const s = newScene(false); applyEvent(s, kill, size);
     expect(s.beams).toMatchObject([{ big: true, tier: 1 }]); expect(s.tier).toBe(1);
-    expect(s.particles).toHaveLength(24); expect(s.floats.map((f) => f.text)).toEqual(['+12']);
+    expect(s.particles).toHaveLength(15); expect(s.floats.map((f) => f.text)).toEqual(['+12']);
+  });
+  it('a shot word breaks into its own letters', () => {
+    const s = newScene(false); applyEvent(s, kill, size);
+    expect(s.particles.flatMap((p) => p.char ?? [])).toEqual(['c', 'a', 't']);
+  });
+  it('a wide field gets bigger sprites and more room for the ship', () => {
+    expect([scaleOf({ w: 699, h: 500 }), scaleOf({ w: 700, h: 500 })]).toEqual([1, 1.4]);
+    expect(groundOf({ w: 800, h: 700 })).toBeCloseTo(134.4);
+    expect(toPixels({ x: 0, y: 1 }, { w: 800, h: 700 }).y).toBeCloseTo(565.6);
   });
   it('a crash shakes, resets the tier and shows the missed word with its meaning', () => {
     const s = newScene(false); applyEvent(s, kill, size); applyEvent(s, crash(card('dog', '["con chó"]')), size);

@@ -6,7 +6,7 @@ import { primaryMeaning } from '../lib/answer';
 import { readBest, saveBest } from '../lib/gamebest';
 import { drawScene } from '../lib/gamedraw';
 import { createSound, soundsFor, type GameSound } from '../lib/gamesound';
-import { applyEvent, newScene, shipAt, stepScene, tierOf, toPixels, ENEMY_ABOVE, GROUND, type Scene } from '../lib/gamescene';
+import { applyEvent, newScene, shipAt, stepScene, tierOf, toPixels, ENEMY_ABOVE, groundOf, scaleOf, type Scene } from '../lib/gamescene';
 import { newGame, playable, press, takeEvents, target, tick, LIVES, LEVELS, type Game as GameState, type GameMode, type Level } from '../lib/typegame';
 import type { Db } from '../lib/db';
 import { parseMeanings } from '../lib/store';
@@ -95,7 +95,7 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
       if (lock) {
         const to = toPixels(lock, size);
         const ship = shipAt(size);
-        aim = { x: to.x - ship.x, y: to.y - ENEMY_ABOVE - ship.y };
+        aim = { x: to.x - ship.x, y: to.y - ENEMY_ABOVE * scaleOf(size) - ship.y };
       }
       stepScene(scene.current, dt, aim);
       if (view) drawScene(view, scene.current, now);
@@ -108,6 +108,20 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
     });
     return () => cancelAnimationFrame(raf);
   }, [running]);
+
+  // Before the first round the ship already waits under the sky. Redrawn when the field changes size.
+  const waiting = phase === 'idle' && !g.over;
+  const ready = !!data?.length;
+  useEffect(() => {
+    const view = canvas.current;
+    if (!waiting || !view) return;
+    const draw = () => drawScene(view, newScene(true), { falling: [], mode: 'word', lives: LIVES });
+    draw();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(draw);
+    watch.observe(view);
+    return () => watch.disconnect();
+  }, [waiting, ready]);
 
   const start = (mode: GameMode, cards: Card[] | null = null) => {
     game.current = newGame(mode, level);
@@ -137,6 +151,8 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
   const missed = [...new Map(g.missed.map((c) => [c.id, c])).values()];
   const latest = g.killed[0];
   const lock = target(g);
+  const ground = groundOf({ w: canvas.current?.clientWidth ?? 0, h: 0 });
+  const records = { word: readBest('word', level), meaning: readBest('meaning', level) };
   const fieldClick = () => (phase === 'playing' ? input.current?.focus() : undefined);
 
   return (
@@ -160,12 +176,12 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
               {g.falling.map((f) => {
                 const typed = lock?.id === f.id ? g.buffer.length : 0;
                 return (
-                  <span key={f.id} className={`game-fall${lock?.id === f.id ? ' locked' : ''}`} style={{ left: `${f.x * 100}%`, top: `calc((100% - ${GROUND}px) * ${f.y})` }}>
+                  <span key={f.id} className={`game-fall${lock?.id === f.id ? ' locked' : ''}`} style={{ left: `${f.x * 100}%`, top: `calc((100% - ${ground}px) * ${f.y})` }}>
                     {g.mode === 'word' ? <><b>{f.label.slice(0, typed)}</b>{f.label.slice(typed)}</> : f.label}
                   </span>
                 );
               })}
-              <div className="game-buffer" aria-hidden="true">{g.buffer}</div>
+              <div className="game-buffer" aria-hidden="true">{g.buffer && <span>{g.buffer}</span>}</div>
               <input ref={input} className="game-input" aria-label="Gõ từ vào đây" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
                 onChange={(e) => { if (!(e.nativeEvent as InputEvent).isComposing) onType(e.target.value); }}
                 onBlur={onLeave}
@@ -174,13 +190,14 @@ export function TypeGame({ db, speak, sound = defaultSound }: { db: Db; speak(te
                 <div className="game-overlay"><p>Đã tạm dừng.</p><button className="primary" onClick={resume} autoFocus>Tiếp tục</button></div>
               )}
               {phase === 'idle' && (
-                <div className="game-overlay">
+                <div className={g.over ? 'game-overlay' : 'game-overlay game-start'}>
                   {g.over && <p>Hết mạng. {g.score} điểm, chuỗi dài nhất {g.best}, bắn {g.kills} từ.</p>}
                   {g.over && record && record.best > 0 && <p><strong>{record.fresh ? 'Kỷ lục mới!' : `Kỷ lục: ${record.best}`}</strong></p>}
                   <Missed cards={missed} onPractice={() => start(g.mode, missed)} />
                   <div className="row game-levels" role="radiogroup" aria-label="Tốc độ">
                     {LEVELS.map(([l, label]) => <button key={l} role="radio" aria-checked={level === l} className={level === l ? 'primary' : ''} onClick={() => pick(l)}>{label}</button>)}
                   </div>
+                  {!g.over && (records.word > 0 || records.meaning > 0) && <p className="game-records">Kỷ lục mức {LEVELS.find(([l]) => l === level)![1]}: từ hiện sẵn {records.word}, theo nghĩa {records.meaning}</p>}
                   <div className="row">
                     <button className="primary" onClick={() => start('word')} autoFocus>{g.over ? 'Chơi lại: gõ từ hiện sẵn' : 'Gõ từ hiện sẵn'}</button>
                     <button onClick={() => start('meaning')} disabled={playable(data ?? [], 'meaning').length === 0}>Gõ từ theo nghĩa</button>
