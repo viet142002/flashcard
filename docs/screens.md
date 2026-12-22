@@ -4,7 +4,7 @@ Dec 9, 2026 · @Nguyễn Quốc Việt
 
 ## Danh sách màn hình
 
-Bản nháp gồm 13 màn hình: 4 trên extension và 9 dùng chung cho web, app Android. Mã FR trỏ về [tài liệu phân tích và FRD](frd.md).
+Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và app Android, 1 chỉ có trên web. Mã FR trỏ về [tài liệu phân tích và FRD](frd.md).
 
 | Mã | Màn hình | Nền tảng | Yêu cầu |
 | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ Bản nháp gồm 13 màn hình: 4 trên extension và 9 dùng chung cho web, ap
 | A7 | Bộ thẻ và tag | Web, app | FR-08 |
 | A8 | Nhập và xuất | Web, app | FR-15 |
 | A9 | Cài đặt và tài khoản | Web, app | FR-14, FR-16 |
+| A10 | Gõ chữ | Web | FR-20 |
 
 ### Quy ước chung
 
@@ -206,6 +207,16 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
 - Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
+
+### A10. Gõ chữ
+
+- Bố cục: thanh điểm (điểm, 3 mạng, chuỗi, nút Âm thanh, Tạm dừng), khung chơi, cột bên hiện nghĩa từ vừa gõ (màn hẹp thì ở trên).
+- Cảnh 2D: tàu canh giữ hành tinh ở đáy, có khiên. Vật thể mang từ xuống: 1–5 ký tự là drone, 6–9 là thiên thạch, từ 10 là tàu lớn. Kiểu theo nghĩa dùng chung thiên thạch.
+- Gõ đúng: tàu xoay và bắn; xong từ thì nổ, điểm bay lên. Chuỗi 5 và 10 đổi màu đạn.
+- Để rơi từ: rung, khiên nứt, hiện "từ = nghĩa" 2 giây. Hết mạng: tàu nổ 0,9 giây rồi hiện kết quả.
+- Kết quả: điểm, chuỗi dài nhất, số từ, kỷ lục (riêng từng kiểu và tốc độ; ván luyện lại không tính), từ bị rơi.
+- Âm thanh tạo trong trình duyệt, mặc định bật, nhớ lựa chọn.
+- Giảm chuyển động: bỏ rung, hạt nổ, sao trôi, lửa nhấp nháy.
 
 ### Đã chốt và hướng giao diện
 
