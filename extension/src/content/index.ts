@@ -1,10 +1,12 @@
+import { config } from '../config';
 import { cleanUrl } from '../lib/cards';
-import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/settings';
+import { DEFAULT_SETTINGS, normalizeSettings, WORDS_TTL } from '../lib/settings';
 import { englishVoices, speak } from '../lib/speech';
 import { createTrigger } from '../lib/trigger';
 import type { Msg } from '../messages';
-import type { Deck, PickedText, Reply, Settings, SyncItem } from '../types';
+import type { Deck, PickedText, Reply, SavedWords, Settings, SyncItem } from '../types';
 import { readSelection, sentenceAround, type Picked } from './context';
+import { canHighlight, startHighlight, type Highlighting } from './highlight';
 import { openPopup, type Popup } from './popup';
 import { watchSelection } from './watch';
 
@@ -98,10 +100,35 @@ watchSelection(document, {
     current = readSelection(document, settings, popupHost);
     trigger.select(current?.pick ?? null);
   },
-  isOwn: (e) => e.composedPath().some((n) => n === iconHost || n === popupHost),
+  isOwn: (e) => e.composedPath().some((n) => n === iconHost || n === popupHost || highlighting?.owns(n)),
 });
 document.addEventListener('scroll', () => { if (iconHost && Math.abs(window.scrollY - iconScrollY) > 80) hideIcon(); }, { passive: true });
 
 englishVoices(); // Chrome loads the voice list on first request; ask now so the first click has it
-void chrome.storage.sync.get('settings').then((v) => { settings = normalizeSettings(v.settings); });
-chrome.storage.onChanged.addListener((changes, area) => { if (area === 'sync' && changes.settings) settings = normalizeSettings(changes.settings.newValue); });
+
+// FR-29: mark saved words, unless switched off for the browser or for this site.
+let highlighting: Highlighting | null = null;
+function drawHighlights(words: SavedWords | undefined) {
+  highlighting?.stop();
+  highlighting = null;
+  if (!words?.list.length || !document.body || !canHighlight() || !highlightWanted()) return;
+  highlighting = startHighlight({ doc: document, words: words.list, webUrl: config.webUrl, speak: (text) => speak(text, settings), busy: () => popup !== null });
+}
+const highlightWanted = () => settings.highlight && !settings.disabledHosts.includes(location.hostname.toLowerCase());
+
+async function refreshHighlights() {
+  const { words, email } = await chrome.storage.local.get(['words', 'email']) as { words?: SavedWords; email?: string };
+  drawHighlights(words);
+  // A fresh list comes back through storage. Checked here too, so most pages do not wake the background.
+  if (email && canHighlight() && highlightWanted() && !(words && Date.now() - words.at < WORDS_TTL)) void send({ type: 'words' });
+}
+
+void chrome.storage.sync.get('settings').then((v) => { settings = normalizeSettings(v.settings); return refreshHighlights(); });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' && changes.settings) {
+    const before = highlightWanted();
+    settings = normalizeSettings(changes.settings.newValue);
+    if (highlightWanted() !== before) void refreshHighlights();
+  }
+  if (area === 'local' && changes.words) drawHighlights(changes.words.newValue as SavedWords | undefined);
+});

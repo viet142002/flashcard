@@ -87,6 +87,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-26 | Bộ từ thông dụng | Khoảng 750 từ kèm nghĩa, phiên âm, ví dụ, tag "thông dụng", đi kèm web; thêm vào bộ "Từ thông dụng" bằng một nút ở màn Nhập và xuất; từ đã có thì bỏ qua; dùng được khi mất mạng. Từ người dùng tự lưu được học trước từ của bộ này | P1 |
 | FR-27 | Chia sẻ bộ thẻ | Tạo link cho một bộ (tối đa 1.000 thẻ, 20 link mỗi người); người được mời mở link, xem trước, chép vào bộ cùng tên. Chỉ gồm từ, nghĩa, phiên âm, ví dụ; không gồm câu gốc, link trang, tag, lịch ôn. Bản chép độc lập. Chia sẻ lại giữ link và cập nhật nội dung; chủ thu hồi được; xoá tài khoản thì link mất | P1 |
 | FR-28 | Quản trị thành viên | Hai quyền: admin (email trong secret `ADMIN_EMAILS`) và người dùng thường. Admin mời email, khoá, mở khoá và đặt lượt AI mỗi ngày (0–500) trên web; xem lượt AI đã dùng và còn lại trong ngày (UTC) của từng người và ước tính của cả nhóm (khoảng 2.900 lượt, từ 10.000 neuron). Khoá chặn ngay, kể cả email trong `ALLOWED_EMAILS`, dữ liệu được giữ; không khoá được admin | P1 |
+| FR-29 | Tô từ đã lưu khi đọc | Extension gạch chân từ đã lưu (và dạng chia theo quy tắc) trên trang đang đọc, không sửa HTML của trang; rê chuột thấy nghĩa, nghe, mở thẻ. Bỏ thẻ của bộ từ thông dụng và thẻ có `stability` từ 90 ngày; tối đa 3.000 từ, 500 chỗ mỗi trang. So khớp trên máy. Tắt được trong cài đặt và theo từng trang | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -152,6 +153,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
 | `POST /shares`, `GET /shares`, `GET /shares/:id`, `DELETE /shares/:id` | Tạo hoặc cập nhật bản chụp một bộ (`deckId`); liệt kê link của mình; đọc một link (người được mời nào cũng được); thu hồi (chỉ chủ) |
+| `GET /words` | Từ để extension tô: `id`, `word`, `lemma`, nghĩa đầu tiên; thẻ chưa xoá, không thuộc bộ có sẵn, chưa nhớ chắc, mới sửa trước, tối đa 3.000 |
 | `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
 | `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này cùng `userId` |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |

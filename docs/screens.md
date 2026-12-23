@@ -12,6 +12,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 | E2 | Popup tra và lưu từ | Extension | FR-02 đến FR-07, FR-12, FR-17 |
 | E3 | Menu trên thanh công cụ | Extension | FR-01 |
 | E4 | Cài đặt extension | Extension | FR-02 |
+| E5 | Từ đã lưu trên trang | Extension | FR-29 |
 | A1 | Đăng nhập | Web, app | FR-01 |
 | A2 | Hôm nay | Web, app | FR-09, FR-13 |
 | A3 | Phiên ôn | Web, app | FR-09 đến FR-12 |
@@ -101,7 +102,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 
 ### E4. Cài đặt extension
 
-Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Menu và trang cài đặt dùng chung màu, nút và chế độ tối với popup. Thanh thời gian chờ hiện số ms. Trang đã tắt: Enter hoặc "Thêm" để thêm, "Bật lại" để bỏ khỏi danh sách.
+Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Menu và trang cài đặt dùng chung màu, nút và chế độ tối với popup. Thanh thời gian chờ hiện số ms. Khi đọc trang: công tắc "Tô từ đã lưu", mặc định bật. Trang đã tắt: Enter hoặc "Thêm" để thêm, "Bật lại" để bỏ khỏi danh sách.
 
 | Mục | Điều khiển | Mặc định |
 | --- | --- | --- |
@@ -112,6 +113,12 @@ Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Men
 | Giọng đọc | Danh sách giọng tiếng Anh của trình duyệt, nút nghe thử | Giọng Mỹ mặc định |
 | Tốc độ đọc | Thanh trượt 0,5–1,5 | 1 |
 | Tài khoản | Đăng xuất |  |
+
+### E5. Từ đã lưu trên trang
+
+- Từ đã lưu có gạch chân màu nhấn và nền rất nhạt. Ô nhập, vùng soạn thảo, khối mã và đoạn tiếng Việt không tô.
+- Rê chuột 300 ms lên từ: hộp nhỏ có từ, nghĩa đầu tiên, nút nghe, "Mở thẻ". Rời chuột, cuộn, bấm chỗ khác hoặc Esc thì ẩn. Popup tra từ đang mở thì không hiện. Bấm vào từ vẫn là hành vi của trang.
+- "Bật trên trang này" ở menu tắt cả phần tô.
 
 ## Web và app: ôn tập
 

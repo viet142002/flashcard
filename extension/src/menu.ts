@@ -1,5 +1,5 @@
 import { config } from './config';
-import { h } from './dom';
+import { h, icon } from './dom';
 import { normalizeSettings } from './lib/settings';
 import { availableUpdate, DOWNLOAD_URL } from './lib/update';
 import type { Msg } from './messages';
@@ -12,23 +12,13 @@ const firstMeaning = (json: string): string => {
   try { const v = JSON.parse(json); return Array.isArray(v) && typeof v[0] === 'string' ? v[0] : ''; } catch { return ''; }
 };
 
-function gearIcon(): SVGElement {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10.3 3h3.4l.5 2.4 1.7 1 2.3-.8 1.7 3-1.8 1.6v2l1.8 1.6-1.7 3-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-3 1.8-1.6v-2L4.1 8.6l1.7-3 2.3.8 1.7-1z');
-  svg.append(path);
-  return svg;
-}
-
 export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): void {
   const button = (role: string, label: string, on: () => void, primary = false) => {
     const b = h('button', { 'data-role': role, ...(primary ? { class: 'primary' } : {}) }, label);
     b.addEventListener('click', on);
     return b;
   };
-  const gear = h('button', { 'data-role': 'open-options', class: 'icon', title: 'Cài đặt', 'aria-label': 'Cài đặt' }, gearIcon());
+  const gear = h('button', { 'data-role': 'open-options', class: 'icon', title: 'Cài đặt', 'aria-label': 'Cài đặt' }, icon('gear'));
   gear.addEventListener('click', hd.onOpenOptions);
   const kids: Node[] = [h('div', { class: 'top' }, h('span', { class: 'muted' }, s.signedIn ? s.email ?? '' : ''), gear)];
   if (!s.signedIn) {

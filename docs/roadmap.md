@@ -19,7 +19,6 @@ Tài liệu này không thay đổi yêu cầu. Mục nào được duyệt thì
 ## Chưa xếp lịch
 
 - **Mobile (app Android, giai đoạn 3):** chỉ bắt đầu khi web và extension đã ổn định (quyết định ngày 23/12/2026). Lúc đó mới chọn cách nhắc ôn: Web Push hay Flutter.
-- Extension tô từ đã lưu khi gặp lại trên trang.
 - Extension: phím tắt, menu chuột phải, iframe.
 - Lật thẻ chiều Việt sang Anh.
 - AI tạo thêm ví dụ, mẹo nhớ, họ từ (dùng chung hạn mức neuron).
