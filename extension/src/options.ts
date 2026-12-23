@@ -17,15 +17,29 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
   let cur: Settings = normalizeSettings(state); // drops decks, email and voices
   const commit = (patch: Partial<Settings>) => { cur = normalizeSettings({ ...cur, ...patch }); hd.onChange(cur); draw(); };
 
+  const row = (title: string, ...controls: Node[]) => h('label', { class: 'row' }, h('span', {}, title), ...controls);
+  const group = (title: string, ...kids: Node[]) => h('section', {}, h('h2', {}, title), h('div', { class: 'card' }, ...kids));
+  const button = (role: string, label: string, on: () => void, attrs: Record<string, string> = {}) => {
+    const b = h('button', { 'data-role': role, ...attrs }, label);
+    b.addEventListener('click', on);
+    return b;
+  };
+
   function draw() {
-    const mode = h('select', { 'data-role': 'mode' }, h('option', { value: 'click' }, 'Bấm icon'), h('option', { value: 'auto' }, 'Tự động'));
-    mode.value = cur.mode;
-    mode.addEventListener('change', () => commit({ mode: mode.value as Settings['mode'] }));
+    const modeButton = (value: Settings['mode'], label: string) => {
+      const b = h('button', { 'data-value': value, 'aria-pressed': String(cur.mode === value) }, label);
+      b.addEventListener('click', () => {
+        commit({ mode: value });
+        (root.querySelector(`[data-value="${value}"]`) as HTMLElement).focus(); // the redraw dropped keyboard focus
+      });
+      return b;
+    };
+    const mode = h('div', { class: 'segmented', 'data-role': 'mode', role: 'group', 'aria-label': 'Kiểu hiện popup' }, modeButton('click', 'Bấm icon'), modeButton('auto', 'Tự động'));
 
     const delay = h('input', { type: 'range', min: '200', max: '2000', step: '100', 'data-role': 'delay' });
     delay.value = String(cur.delayMs);
     delay.disabled = cur.mode !== 'auto';
-    const delayValue = h('span', { 'data-role': 'delay-value' }, `${cur.delayMs} ms`);
+    const delayValue = h('output', { 'data-role': 'delay-value' }, `${cur.delayMs} ms`);
     delay.addEventListener('input', () => {
       cur = normalizeSettings({ ...cur, delayMs: Number(delay.value) });
       delayValue.textContent = `${cur.delayMs} ms`; // no redraw: it would drop the drag
@@ -44,29 +58,23 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
     const rate = h('input', { type: 'range', min: '0.5', max: '1.5', step: '0.1', 'data-role': 'rate' });
     rate.value = String(cur.rate);
     rate.addEventListener('change', () => commit({ rate: Number(rate.value) }));
-    const test = h('button', { 'data-role': 'test-voice' }, 'Nghe thử');
-    test.addEventListener('click', () => hd.onTestVoice(cur));
 
     const hostInput = h('input', { type: 'text', 'data-role': 'host-input', placeholder: 'ví dụ news.example.com', 'aria-label': 'Tên trang cần tắt' });
-    const add = h('button', { 'data-role': 'add-host', class: 'primary' }, 'Thêm');
-    add.addEventListener('click', () => { const host = toHost(hostInput.value); if (host) commit({ disabledHosts: [...cur.disabledHosts, host] }); });
-    const hosts = h('ul', {}, ...cur.disabledHosts.map((host) => {
-      const rm = h('button', { 'data-role': 'remove-host' }, 'Xoá');
-      rm.addEventListener('click', () => commit({ disabledHosts: cur.disabledHosts.filter((x) => x !== host) }));
-      return h('li', {}, h('span', {}, host), rm);
-    }));
+    const addHost = () => { const host = toHost(hostInput.value); if (host) commit({ disabledHosts: [...cur.disabledHosts, host] }); };
+    hostInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) addHost(); });
+    const hosts = cur.disabledHosts.length
+      ? h('ul', {}, ...cur.disabledHosts.map((host) => h('li', { class: 'row' }, h('span', {}, host),
+        button('remove-host', 'Bật lại', () => commit({ disabledHosts: cur.disabledHosts.filter((x) => x !== host) }), { class: 'link', 'aria-label': `Bật lại trên ${host}` }))))
+      : h('p', { class: 'row muted' }, 'Chưa tắt trang nào.');
 
-    const out = h('button', { 'data-role': 'signout' }, 'Đăng xuất');
-    out.addEventListener('click', hd.onSignOut);
-
-    const section = (title: string, ...kids: Node[]) => h('section', {}, h('h2', {}, title), ...kids);
     root.replaceChildren(h('div', { class: 'options' },
       h('h1', {}, 'Cài đặt'),
-      section('Popup tra từ', h('label', {}, 'Kiểu hiện popup:', mode), h('label', {}, 'Thời gian chờ:', delay, delayValue), h('label', {}, 'Bộ thẻ mặc định:', deck)),
-      section('Giọng đọc', h('label', {}, 'Giọng:', voice), h('label', {}, `Tốc độ đọc (${cur.rate}):`, rate), test),
-      section('Trang đã tắt', hosts, h('div', { class: 'row' }, hostInput, add)),
-      section('Tài khoản', h('p', {}, state.email ?? 'Chưa đăng nhập'), ...(state.email ? [out] : [])),
-      h('p', { class: 'muted' }, 'Nguồn từ điển: ', h('a', { href: 'https://github.com/skypediacode/english-vietnamese-dictionary', target: '_blank', rel: 'noreferrer' }, 'english-vietnamese-dictionary (Skypedia)'), ', giấy phép CC BY-SA 4.0.'),
+      group('Popup tra từ', h('div', { class: 'row' }, h('span', {}, 'Kiểu hiện popup'), mode), row('Thời gian chờ', delay, delayValue), row('Bộ thẻ mặc định', deck)),
+      group('Giọng đọc', row('Giọng', voice), row('Tốc độ đọc', rate, h('output', {}, String(cur.rate))),
+        h('div', { class: 'row end' }, button('test-voice', 'Nghe thử', () => hd.onTestVoice(cur)))),
+      group('Trang đã tắt', hosts, h('div', { class: 'row' }, hostInput, button('add-host', 'Thêm', addHost))),
+      group('Tài khoản', h('div', { class: 'row' }, h('span', {}, state.email ?? 'Chưa đăng nhập'), ...(state.email ? [button('signout', 'Đăng xuất', hd.onSignOut)] : []))),
+      h('p', { class: 'muted source' }, 'Nguồn từ điển: ', h('a', { href: 'https://github.com/skypediacode/english-vietnamese-dictionary', target: '_blank', rel: 'noreferrer' }, 'english-vietnamese-dictionary (Skypedia)'), ', giấy phép CC BY-SA 4.0.'),
     ));
   }
   draw();

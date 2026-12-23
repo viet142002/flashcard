@@ -5,6 +5,7 @@ import type { AiResult, ApiError, Deck, LookupResult, PickedText, Reply, SyncIte
 const WIDTH = 360;
 const MAX_HEIGHT = 480;
 const MARGIN = 8;
+const MIN_HEIGHT = 260; // enough for the fixed header, footer and a few meanings
 const SHOWN = 3; // dictionary senses visible before "Xem thêm"
 // Limits mirror the API: it rejects the whole save past them.
 const MAX_MEANING = 500;
@@ -13,13 +14,18 @@ const MAX_TAGS = 500;
 const QUOTA = 'Máy chủ đã hết lượt hôm nay, thử lại sau.';
 const POS_LABEL: Record<string, string> = { noun: 'danh từ', verb: 'động từ', adj: 'tính từ', adv: 'trạng từ', prep: 'giới từ' };
 
-export function placePopup(anchor: PickedText['rect'], view: { width: number; height: number }): { left: number; top?: number; bottom?: number } {
+// The height is capped to the room on the chosen side, so content arriving later can never grow past the screen.
+export function placePopup(anchor: PickedText['rect'], view: { width: number; height: number }): { left: number; top?: number; bottom?: number; maxHeight: number } {
   const left = Math.min(Math.max(anchor.left, MARGIN), view.width - WIDTH - MARGIN);
-  const below = view.height - anchor.bottom - MARGIN;
-  const above = anchor.top - MARGIN;
-  return below >= MAX_HEIGHT || below >= above
-    ? { left, top: anchor.bottom + MARGIN }
-    : { left, bottom: view.height - anchor.top + MARGIN };
+  const clamp = (y: number) => Math.min(Math.max(y, 0), view.height); // the selection may have scrolled away
+  const top = clamp(anchor.top), bottom = clamp(anchor.bottom);
+  const roomBelow = view.height - bottom - 2 * MARGIN;
+  const roomAbove = top - 2 * MARGIN;
+  const below = roomBelow >= MAX_HEIGHT || roomBelow >= roomAbove;
+  const room = below ? roomBelow : roomAbove;
+  // Both sides too small: pin to the screen edge and cover part of the page rather than leave the screen.
+  if (room < MIN_HEIGHT) return { left, ...(below ? { bottom: MARGIN } : { top: MARGIN }), maxHeight: Math.min(MIN_HEIGHT, view.height - 2 * MARGIN) };
+  return { left, ...(below ? { top: bottom + MARGIN } : { bottom: view.height - top + MARGIN }), maxHeight: Math.min(room, MAX_HEIGHT) };
 }
 
 export interface PopupOptions {
@@ -44,58 +50,78 @@ export interface Popup {
   setSession(s: { signedIn: boolean; decks: Deck[]; defaultDeckId: string | null }): void;
 }
 
-function speakerIcon(): SVGElement {
+const ICONS = {
+  speaker: 'M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
+  close: 'M6 6l12 12M18 6 6 18',
+  pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  down: 'M6 9l6 6 6-6',
+};
+function icon(name: keyof typeof ICONS): SVGElement {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
   const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', 'M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13');
+  path.setAttribute('d', ICONS[name]);
   svg.append(path);
   return svg;
 }
 
 interface Item { text: string; from: 'dict' | 'ai' | 'manual'; checked: boolean; editing: boolean; flatIndex?: number }
 
+// Borderless, same tokens as the web app: blocks are told apart by tone and space.
 const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-.box { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e2e2e6; --control: #8e8e96; --accent: #2457d6; --accent-fg: #fff;
-  width: ${WIDTH}px; max-height: ${MAX_HEIGHT}px; overflow: auto; background: var(--bg); color: var(--fg);
-  border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-size: 14px; line-height: 1.4; }
-@media (prefers-color-scheme: dark) { .box { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --control: #74767e; --accent: #7aa2ff; --accent-fg: #11131a; } }
-.head, .sentence, .status, .list, .example, .foot { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: relative; padding-right: 48px; } .head b { overflow-wrap: anywhere; min-width: 0; }
-.head .close { position: absolute; top: 8px; right: 8px; }
-.chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); white-space: nowrap; }
-button.icon { display: grid; place-items: center; padding: 4px; border-color: transparent; color: var(--accent); } button.icon:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 [hidden] { display: none !important; }
-.row input[type=checkbox] { appearance: none; width: 18px; height: 18px; margin: 0; flex: none; display: grid; place-content: center; border: 2px solid var(--muted); border-radius: 6px; cursor: pointer; }
-.row input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
-.row input[type=checkbox]:checked::after { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.row input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.row input[type=checkbox]:disabled { opacity: .5; cursor: default; }
-.ipa, .pos, .muted { color: var(--muted); }
-.vi { margin-top: 4px; color: var(--fg); font-style: italic; }
-.sentence { color: var(--muted); } mark { background: transparent; color: var(--fg); font-weight: 700; }
-.row { display: flex; gap: 8px; align-items: center; } .row input[type=text] { flex: 1; }
-.pick { flex: 1; display: flex; gap: 10px; align-items: center; padding: 7px 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 8px; cursor: pointer; } .pick:hover { background: rgba(127,127,127,.12); } .pick .text { flex: 1; }
-.pick:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-button.ghost { border-color: transparent; color: var(--muted); } button.ghost:hover { border-color: var(--line); color: var(--fg); }
-button.link { border: 0; padding: 4px; margin-right: 8px; color: var(--accent); }
-.box::-webkit-scrollbar { width: 10px; } .box::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
-.box::-webkit-scrollbar-thumb { background: rgba(127,127,127,.4); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; } .box::-webkit-scrollbar-thumb:hover { background: rgba(127,127,127,.65); background-clip: content-box; }
-.badge { font-size: 11px; background: var(--accent); color: var(--accent-fg); border-radius: 4px; padding: 0 5px; }
-button { cursor: pointer; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 4px 10px; }
-button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-.foot { display: grid; gap: 6px; border-bottom: 0; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--bg); } .foot .line { display: flex; gap: 8px; align-items: center; }
-select, input[type=text] { color: inherit; background: transparent; border: 1px solid var(--control); border-radius: 6px; padding: 3px 6px; }
+.box { --bg: #fff; --fg: #1d1f2b; --muted: #636780; --fill: #eceef5; --accent: #3b5bdb; --accent-fg: #fff; --danger: #c92a2a;
+  display: flex; flex-direction: column; width: ${WIDTH}px; max-height: ${MAX_HEIGHT}px; overflow: hidden; background: var(--bg); color: var(--fg);
+  border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.24); font-size: 14px; line-height: 1.45; }
+.box:focus { outline: none; }
+@media (prefers-color-scheme: dark) { .box { --bg: #1d1f2b; --fg: #eceef7; --muted: #a0a4bd; --fill: #2a2c3b; --accent: #7c93ff; --accent-fg: #101223; --danger: #ff8787; } }
+.head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; position: relative; min-height: 52px; padding: 8px 12px; padding-right: 48px; }
+.head b { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.head .ipa, .head .chip { font-size: 12px; color: var(--muted); white-space: nowrap; } .chip::before { content: '· '; }
+.head .icon:not(.close) { margin-left: auto; color: var(--accent); }
+.head .close { position: absolute; top: 8px; right: 8px; }
+.body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 12px 8px; }
+.body::-webkit-scrollbar { width: 10px; } .body::-webkit-scrollbar-track { background: transparent; }
+.body::-webkit-scrollbar-thumb { background: rgba(127,127,127,.4); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+.foot { flex: none; display: grid; gap: 8px; padding: 8px 12px 12px; }
+.sentence { background: var(--fill); border-radius: 10px; padding: 8px 10px; color: var(--fg); }
+mark { background: transparent; color: inherit; font-weight: 700; }
+.vi { font-size: 12px; color: var(--muted); min-height: 18px; }
+.status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 40px; margin-top: 4px; padding: 0 12px; color: var(--muted); }
 .status:empty { display: none; }
+.list { display: grid; gap: 2px; margin-top: 8px; }
+.row { display: flex; align-items: center; gap: 4px; min-height: 40px; border-radius: 10px; }
+.row:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.pick { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; cursor: pointer; }
+.pick .text { flex: 1; overflow-wrap: anywhere; }
+.row input[type=checkbox] { appearance: none; width: 18px; height: 18px; margin: 0; flex: none; display: grid; place-content: center; border-radius: 6px; background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--muted); cursor: pointer; }
+.row input[type=checkbox]:checked { background: var(--accent); box-shadow: none; }
+.row input[type=checkbox]:checked::after { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.row input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+.row > input[type=checkbox] { margin-left: 12px; margin-right: 6px; }
+.badge { font-size: 12px; font-weight: 600; color: var(--accent); }
+.more { display: flex; justify-content: space-between; gap: 8px; }
+.more button:only-child[data-role=add] { margin-left: auto; }
+.example { margin-top: 8px; font-size: 12px; color: var(--muted); }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 10px; background: var(--fill); color: inherit; font-size: 14px; cursor: pointer; }
+button:not(:disabled):hover { filter: brightness(.95); }
+@media (prefers-color-scheme: dark) { button:not(:disabled):hover { filter: brightness(1.15); } }
+button.primary { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.icon { width: 36px; flex: none; padding: 0; background: transparent; color: var(--muted); }
+button.link { background: transparent; color: var(--accent); padding: 6px 4px; }
+button.deck { margin-right: auto; background: transparent; color: var(--muted); padding: 6px 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select, input[type=text] { min-width: 0; min-height: 36px; border: 0; border-radius: 10px; background: var(--fill); color: inherit; font-size: 14px; padding: 6px 10px; }
+.row input[type=text] { flex: 1; }
+.line { display: flex; gap: 8px; align-items: center; } .line input, .line select { flex: 1; }
+.dup { background: var(--fill); border-radius: 10px; padding: 8px 10px; }
 .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
-.note { margin-right: auto; } .error { color: #c92a2a; }
-.dup { color: var(--muted); }
-@media (prefers-color-scheme: dark) { .error { color: #ff8787; } }
-.spinner { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.note { margin-right: auto; } .error { color: var(--danger); }
+.spinner { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 `;
@@ -279,6 +305,8 @@ export function openPopup(o: PopupOptions): Popup {
     if (at < 0) box.append(o.sentence);
     else box.append(o.sentence.slice(0, at), h('mark', {}, o.sentence.slice(at, at + o.word.length)), o.sentence.slice(at + o.word.length));
     if (translated.sentence) box.append(h('div', { class: 'vi', 'data-role': 'sentence-vi' }, translated.sentence));
+    // Holds the translation's line so the meanings below do not jump when it arrives.
+    else if (data() && aiState === 'pending' && phase === 'edit') box.append(h('div', { class: 'vi', 'data-role': 'sentence-wait' }));
     return box;
   }
 
@@ -304,7 +332,7 @@ export function openPopup(o: PopupOptions): Popup {
       const pick = h('label', { class: 'pick' }, cb, h('span', { class: 'text', 'data-role': 'text' }, item.text));
       if (item.from === 'ai') pick.append(h('span', { class: 'badge' }, 'AI'));
       row.append(pick);
-      const edit = h('button', { 'data-role': 'edit', class: 'ghost', title: 'Sửa nghĩa', 'aria-label': 'Sửa nghĩa' }, '✎');
+      const edit = h('button', { 'data-role': 'edit', class: 'icon', title: 'Sửa nghĩa', 'aria-label': 'Sửa nghĩa' }, icon('pencil'));
       edit.disabled = !editable();
       edit.addEventListener('click', () => { finishEdits(); item.editing = true; touched = true; focusItem = item; render(); });
       row.append(edit);
@@ -334,57 +362,66 @@ export function openPopup(o: PopupOptions): Popup {
 
     const head = h('div', { class: 'head' }, h('b', { 'data-role': 'word' }, o.word));
     if (d?.ipa) head.append(h('span', { class: 'ipa' }, d.ipa));
-    const speak = h('button', { 'data-role': 'speak', class: 'icon', title: 'Nghe phát âm', 'aria-label': 'Nghe phát âm' });
-    speak.append(speakerIcon());
-    speak.addEventListener('click', () => o.speak(o.word));
-    head.append(speak);
     for (const pos of new Set(d?.entries.map((e) => e.pos).filter(Boolean))) head.append(h('span', { class: 'chip', 'data-role': 'pos' }, POS_LABEL[pos] ?? pos));
-    const x = h('button', { 'data-role': 'close', class: 'close', title: 'Đóng', 'aria-label': 'Đóng' }, '✕');
+    const speak = h('button', { 'data-role': 'speak', class: 'icon', title: 'Nghe phát âm', 'aria-label': 'Nghe phát âm' }, icon('speaker'));
+    speak.addEventListener('click', () => o.speak(o.word));
+    const x = h('button', { 'data-role': 'close', class: 'icon close', title: 'Đóng', 'aria-label': 'Đóng' }, icon('close'));
     x.addEventListener('click', close);
-    head.append(x);
+    head.append(speak, x);
 
-    const box = h('div', { class: 'box', 'data-role': 'box', style: `width: ${WIDTH}px` }, head, sentenceView(), statusEl);
+    const body = h('div', { class: 'body', 'data-role': 'body' }, sentenceView());
+    const box = h('div', { class: 'box', 'data-role': 'box', style: `width: ${WIDTH}px; max-height: ${place.maxHeight}px` }, head, body);
 
     const canEdit = !!d && editable();
-    if (d) {
+    if (!d) body.append(statusEl);
+    else {
       // Collapsed: the AI meaning, anything ticked or being typed, and the first few dictionary senses.
       let plain = 0;
       const compact = items.filter((i) => i.from === 'ai' || (plain++ < SHOWN) || i.checked || i.editing);
       const visible = expanded ? items : compact;
-      const list = h('div', { class: 'list' }, ...visible.map((i) => rowView(i, items.indexOf(i))));
+      // The status sits where the AI meaning will land, so its arrival replaces one row instead of pushing them all.
+      const list = h('div', { class: 'list' }, statusEl, ...visible.map((i) => rowView(i, items.indexOf(i))));
+      const extra = h('div', { class: 'more' });
       if (compact.length < items.length) {
         const more = btn('more', expanded ? 'Thu gọn' : `Xem thêm ${items.length - compact.length} nghĩa`, () => { expanded = !expanded; render(); });
         more.className = 'link';
-        list.append(more);
+        extra.append(more);
       }
       if (canEdit) {
-        const add = h('button', { 'data-role': 'add' }, '+ Tự gõ nghĩa');
+        const add = h('button', { 'data-role': 'add', class: 'link' }, 'Tự gõ nghĩa');
         add.addEventListener('click', () => { finishEdits(); const fresh: Item = { text: '', from: 'manual', checked: true, editing: true }; items.push(fresh); touched = true; focusItem = fresh; render(); });
-        list.append(add);
+        extra.append(add);
       }
-      box.append(list);
+      body.append(list, extra);
       const example = d.entries.flatMap((e) => e.examples)[0];
       if (example) {
-        const block = h('div', { class: 'example muted' }, `Ví dụ: ${example}`);
+        const block = h('div', { class: 'example' }, `Ví dụ: ${example}`);
         if (translated.example) block.append(h('div', { class: 'vi', 'data-role': 'example-vi' }, translated.example));
-        box.append(block);
+        body.append(block);
       }
 
       const foot = h('div', { class: 'foot' });
-      const deck = h('select', { 'data-role': 'deck' });
+      const deck = h('select', { 'data-role': 'deck', 'aria-label': 'Bộ thẻ' });
       for (const dk of session?.decks ?? []) deck.append(h('option', { value: dk.id }, dk.name));
       if (!session) { deck.append(h('option', { value: '' }, 'Đang tải bộ thẻ…')); deck.disabled = true; }
       if (deckId) deck.value = deckId;
-      deck.addEventListener('change', () => { deckId = deck.value; });
-      const tag = h('input', { type: 'text', 'data-role': 'tag', placeholder: 'tag' });
+      const tag = h('input', { type: 'text', 'data-role': 'tag', placeholder: 'tag', 'aria-label': 'Tag' });
       tag.value = tags;
       tag.maxLength = MAX_TAGS;
       tag.addEventListener('input', () => { tags = tag.value; });
-      const panel = h('div', { class: 'line', 'data-role': 'details-panel' }, 'Bộ:', deck, 'Tag:', tag);
+      const panel = h('div', { class: 'line', 'data-role': 'details-panel' }, deck, tag);
       panel.hidden = !showDetails; // most saves keep the default deck and no tag
-      const toggle = btn('details', showDetails ? 'Ẩn chi tiết' : 'Thêm chi tiết', () => { showDetails = !showDetails; render(); });
-      toggle.className = 'link';
-      toggle.setAttribute('aria-expanded', String(showDetails));
+      const toggle = h('button', { 'data-role': 'details', class: 'deck', 'aria-expanded': String(showDetails) });
+      const deckLabel = h('span');
+      const nameDeck = () => {
+        const name = selectedDeck()?.name ?? (session ? 'Chi tiết' : 'Đang tải bộ thẻ…');
+        deckLabel.textContent = showDetails ? 'Ẩn chi tiết' : name; // open: the select already shows the deck
+        toggle.setAttribute('aria-label', `Bộ thẻ: ${name}. Đổi bộ và tag`);
+      };
+      nameDeck();
+      toggle.append(deckLabel, icon('down'));
+      toggle.addEventListener('click', () => { showDetails = !showDetails; render(); });
+      deck.addEventListener('change', () => { deckId = deck.value; nameDeck(); });
       const old = duplicate();
       if (old && editable()) foot.append(h('div', { class: 'dup', 'data-role': 'duplicate', role: 'status' }, `Đã có thẻ “${old.word}”: ${cardMeanings(old.meaning_vi).join('; ')}`));
       lengthNote = h('div', { class: 'error', 'data-role': 'too-long', role: 'alert' }, `Các nghĩa dài quá ${MAX_MEANINGS_JSON} ký tự, bỏ bớt nghĩa.`);
@@ -394,9 +431,9 @@ export function openPopup(o: PopupOptions): Popup {
 
     box.tabIndex = -1;
     const hadFocus = !focused || root.activeElement !== null;
-    const scrolled = root.querySelector('[data-role=box]')?.scrollTop ?? 0;
+    const scrolled = root.querySelector('[data-role=body]')?.scrollTop ?? 0;
     root.replaceChildren(h('style', {}, CSS), box);
-    box.scrollTop = scrolled; // a redraw must not jump back to the top
+    body.scrollTop = scrolled; // a redraw must not jump back to the top
     if (hadFocus) { focused = true; box.focus({ preventScroll: true }); } // a redraw must not drop focus out of the popup
     const refocus = focusItem ?? typing;
     if (refocus) {

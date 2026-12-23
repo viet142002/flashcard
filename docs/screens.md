@@ -63,15 +63,17 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 └──────────────────────────────────┘
 ```
 
-- Rộng 360 px, cao tối đa 480 px, nội dung dài thì cuộn; tự lật vị trí khi sát mép.
+- Rộng 360 px, cao tối đa 480 px và không quá chỗ trống ở phía popup mở, nên nội dung đến sau (AI) không làm popup tràn màn hình. Tự lật vị trí khi sát mép; hai phía đều chật thì dán vào mép màn hình, cao tối đa 260 px.
+- Đầu popup (từ, phiên âm, nghe, đóng) và chân popup đứng yên; chỉ phần giữa cuộn.
+- Không viền, cùng màu với web.
 - Cho chọn nhiều nghĩa bằng ô tích; một thẻ lưu tất cả nghĩa đã chọn. Bấm cả dòng để tích.
-- Mặc định hiện nghĩa AI và 3 nghĩa từ điển đầu; còn lại nằm sau nút "Xem thêm". Thanh bộ, tag và nút Lưu ghim ở đáy popup.
+- Mặc định hiện nghĩa AI và 3 nghĩa từ điển đầu; còn lại nằm sau nút "Xem thêm". Trong lúc chờ AI có sẵn một dòng ở đầu danh sách, nghĩa AI thế vào dòng đó.
 - Nghĩa từ điển hiện trước, nghĩa AI cập nhật sau mà không làm đổi lựa chọn người dùng đã bấm.
 - Khi AI trả về, hiện bản dịch tiếng Việt ngay dưới câu đang đọc và dưới câu ví dụ.
 - Bản dịch câu được lưu cùng thẻ; web hiện nó ở mặt đáp án khi ôn và cho sửa ở chi tiết thẻ.
 - Enter để lưu, Esc để đóng.
 - Popup không có dòng nguồn; nguồn từ điển ghi ở trang cài đặt.
-- Từ loại hiện dạng nhãn. Ô chọn bộ và tag ẩn mặc định, mở bằng "Thêm chi tiết"; không mở thì lưu vào bộ mặc định.
+- Từ loại hiện dạng nhãn. Ô chọn bộ và tag ẩn mặc định, mở bằng nút mang tên bộ ở chân popup; không mở thì lưu vào bộ mặc định.
 - Nút nghe là icon loa (cả ở web).
 - Nút đang chạy (Lưu, Hoàn tác, Đăng nhập) hiện vòng xoay ngay trên nút và bị khoá; kết quả lưu hiện ngay tại chỗ nút Lưu.
 
@@ -92,12 +94,13 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 - Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`, cùng cách đếm với màn Hôm nay).
 - Thứ tự từ trên xuống: tài khoản, số thẻ đến hạn (cỡ lớn), nút "Mở web để ôn" (nút chính), lượt AI, công tắc trang, 5 từ lưu gần nhất (mỗi từ một dòng).
 - Công tắc "Bật trên trang này".
+- Cài đặt là nút bánh răng cạnh tên tài khoản.
 - Khi GitHub có bản phát hành mới hơn (hỏi tối đa mỗi ngày một lần) thì hiện nút "Có bản mới X, tải về".
-- 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
+- 5 thẻ lưu gần nhất, nút mở web để ôn.
 
 ### E4. Cài đặt extension
 
-Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Menu và trang cài đặt dùng chung màu, nút và chế độ tối với popup. Thanh thời gian chờ hiện số ms.
+Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Menu và trang cài đặt dùng chung màu, nút và chế độ tối với popup. Thanh thời gian chờ hiện số ms. Trang đã tắt: Enter hoặc "Thêm" để thêm, "Bật lại" để bỏ khỏi danh sách.
 
 | Mục | Điều khiển | Mặc định |
 | --- | --- | --- |

@@ -12,36 +12,47 @@ const firstMeaning = (json: string): string => {
   try { const v = JSON.parse(json); return Array.isArray(v) && typeof v[0] === 'string' ? v[0] : ''; } catch { return ''; }
 };
 
+function gearIcon(): SVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10.3 3h3.4l.5 2.4 1.7 1 2.3-.8 1.7 3-1.8 1.6v2l1.8 1.6-1.7 3-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-3 1.8-1.6v-2L4.1 8.6l1.7-3 2.3.8 1.7-1z');
+  svg.append(path);
+  return svg;
+}
+
 export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): void {
   const button = (role: string, label: string, on: () => void, primary = false) => {
     const b = h('button', { 'data-role': role, ...(primary ? { class: 'primary' } : {}) }, label);
     b.addEventListener('click', on);
     return b;
   };
-  const kids: Node[] = [];
+  const gear = h('button', { 'data-role': 'open-options', class: 'icon', title: 'Cài đặt', 'aria-label': 'Cài đặt' }, gearIcon());
+  gear.addEventListener('click', hd.onOpenOptions);
+  const kids: Node[] = [h('div', { class: 'top' }, h('span', { class: 'muted' }, s.signedIn ? s.email ?? '' : ''), gear)];
   if (!s.signedIn) {
     kids.push(h('p', {}, 'Đăng nhập để tra và lưu từ.'), button('signin', 'Đăng nhập bằng Google', hd.onSignIn, true));
   } else {
-    kids.push(h('p', { class: 'muted' }, s.email ?? ''));
     if (s.loading) kids.push(h('p', { role: 'status' }, 'Đang tải…'));
-    if (s.summary) kids.push(h('p', { class: 'due', 'data-role': 'due' }, `${s.summary.due} thẻ đến hạn`));
+    if (s.summary) kids.push(h('p', { 'data-role': 'due' }, h('b', {}, String(s.summary.due)), ' thẻ đến hạn'));
     if (s.webUrl) kids.push(button('open-web', 'Mở web để ôn', hd.onOpenWeb, true));
     if (s.summary) kids.push(h('p', { class: 'muted' }, `AI còn lại hôm nay: ${s.summary.aiRemaining}`));
     if (s.host) {
-      const toggle = h('input', { type: 'checkbox', 'data-role': 'host-toggle' });
+      const toggle = h('input', { type: 'checkbox', role: 'switch', class: 'switch', 'data-role': 'host-toggle' });
       toggle.checked = s.hostEnabled;
       toggle.addEventListener('click', hd.onToggleHost);
-      kids.push(h('label', {}, toggle, ` Bật trên trang này (${s.host})`));
+      kids.push(h('label', { class: 'site' }, h('span', {}, 'Bật trên trang này', h('small', {}, s.host)), toggle));
     }
     if (s.summary?.recent.length) {
       kids.push(h('p', { class: 'muted' }, 'Lưu gần nhất'), h('ul', {}, ...s.summary.recent.map((r) => {
-        const text = `${r.word} — ${firstMeaning(r.meaning_vi)}`;
-        return h('li', { title: text }, text); // one line each; the full text is in the tooltip
+        const meaning = firstMeaning(r.meaning_vi);
+        // one line each; the full text is in the tooltip
+        return h('li', { title: `${r.word}: ${meaning}` }, h('b', {}, r.word), ' ', h('span', { class: 'muted' }, meaning));
       })));
     }
   }
   if (s.update) kids.push(button('update', `Có bản mới ${s.update}, tải về`, hd.onUpdate));
-  kids.push(button('open-options', 'Cài đặt', hd.onOpenOptions));
   root.replaceChildren(h('div', { class: 'menu' }, ...kids));
 }
 

@@ -36,7 +36,7 @@ function showIcon(sel: PickedText) {
   btn.textContent = '★';
   btn.title = 'Tra từ';
   btn.setAttribute('aria-label', 'Tra từ');
-  btn.setAttribute('style', 'all:initial;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#2457d6;color:#ffd43b;font:16px system-ui;cursor:pointer;text-align:center;line-height:23px;box-shadow:0 2px 8px rgba(0,0,0,.3)');
+  btn.setAttribute('style', 'all:initial;box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:#3b5bdb;color:#ffd43b;font:16px system-ui;cursor:pointer;text-align:center;line-height:23px;box-shadow:0 2px 8px rgba(0,0,0,.3)');
   btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the page selection alive
   btn.addEventListener('click', () => openFor(sel));
   root.append(btn);
