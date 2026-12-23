@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { listMembersHandler, requireAdmin, saveMemberHandler } from './admin';
 import { aiHandler } from './ai';
 import { loginHandler, requireAccount, requireUser } from './auth';
 import { deleteAccountHandler } from './account';
@@ -34,5 +35,7 @@ export function createApp(deps: Deps) {
   app.get('/sync/pull', requireUser(deps), requireAccount(), pullHandler());
   app.get('/me/summary', requireUser(deps), requireAccount(), summaryHandler(deps));
   app.delete('/me', requireUser(deps), deleteAccountHandler());
+  app.get('/admin/members', requireUser(deps), requireAccount(), requireAdmin(), listMembersHandler(deps.now));
+  app.post('/admin/members', requireUser(deps), requireAccount(), requireAdmin(), saveMemberHandler(deps.now));
   return app;
 }

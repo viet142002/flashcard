@@ -55,6 +55,14 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     return () => { alive = false; };
   }, [api, attempt]);
 
+  // Only an admin gets an answer; everyone else (or offline) just does not see the row.
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void api.listMembers().then((r) => { if (alive) setIsAdmin(r.ok); });
+    return () => { alive = false; };
+  }, [api]);
+
   async function syncNow() {
     setSyncNote('Đang đồng bộ…');
     const r = await sync.syncNow();
@@ -134,6 +142,12 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         </label>
         <button className="row-item" onClick={() => speak('This is how it sounds.')}>Nghe thử</button>
       </div>
+
+      {isAdmin && (
+        <div className="card rows" style={{ marginTop: '1rem' }}>
+          <Link className="row-item" to="/admin"><span className="grow">Quản trị</span><Icon name="right" /></Link>
+        </div>
+      )}
 
       <h2 className="group">Dữ liệu</h2>
       <div className="card rows">

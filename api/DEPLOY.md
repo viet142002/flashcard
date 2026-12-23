@@ -32,9 +32,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```powershell
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put ALLOWED_EMAILS
+npx wrangler secret put ADMIN_EMAILS
 ```
 
 `ALLOWED_EMAILS` là danh sách email được đăng ký, cách nhau bằng dấu phẩy. Để trống thì đóng đăng ký.
+
+`ADMIN_EMAILS` (cùng định dạng) là admin: đăng nhập được và thấy màn Quản trị trên web để mời, khoá và đặt lượt AI. Người được mời ở đó không cần thêm vào `ALLOWED_EMAILS`.
 
 ## 4. Nạp từ điển
 
@@ -65,6 +68,8 @@ Chạy lại một file không gây trùng dòng (`INSERT OR REPLACE`) nhưng v�
 Kiểm tra số dòng: `npx wrangler d1 execute flashcard --remote --command "select count(*) from dictionary"` (kỳ vọng 117.214).
 
 ## Đổi hạn mức AI của một người
+
+Cách thường: màn Quản trị trên web. Lệnh dưới dùng khi chưa có admin.
 
 Mặc định 50 lượt/ngày, lưu ở `users.ai_limit`, có hiệu lực ngay, không cần deploy. Đặt 0 để tắt AI cho người đó.
 

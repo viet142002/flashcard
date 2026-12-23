@@ -4,6 +4,7 @@ export interface Summary { due: number; aiRemaining: number; aiLimit?: number; r
 export interface DictEntry { pos: string; ipa: string; meanings: string[]; examples: string[] }
 export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[] }
 
+export interface Member { email: string; registered: boolean; aiLimit: number; used: number; blocked: boolean; admin: boolean }
 export interface Share { id: string; deck_id: string; name: string; count: number }
 export interface SharedDeck { name: string; cards: { word: string; meanings: string[]; ipa: string; example: string }[] }
 
@@ -19,6 +20,8 @@ export interface Api {
   saveSettings(s: { newPerDay: number }): Promise<Reply<unknown>>;
   deleteAccount(): Promise<Reply<unknown>>;
   summary(): Promise<Reply<Summary>>;
+  listMembers(): Promise<Reply<{ members: Member[]; ai: { used: number; capacity: number } }>>; // 'auth' for anyone but an admin
+  saveMember(m: { email: string; aiLimit?: number; blocked?: boolean }): Promise<Reply<unknown>>;
 }
 
 export function createApi(o: { baseUrl: string; getToken(): string | null; fetch?: typeof fetch }): Api {
@@ -56,5 +59,7 @@ export function createApi(o: { baseUrl: string; getToken(): string | null; fetch
     getShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'GET' }),
     deleteShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     summary: () => call('/me/summary', { method: 'GET' }),
+    listMembers: () => call('/admin/members', { method: 'GET' }),
+    saveMember: (m) => call('/admin/members', { method: 'POST', body: m }),
   };
 }
