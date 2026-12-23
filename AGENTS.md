@@ -16,7 +16,7 @@ Luật làm việc cho mọi agent và người sửa code trong repo này. Đ�
 
 Một người làm ngoài giờ, dưới 10 người dùng nội bộ, chi phí **0 đồng**.
 
-**Không làm** trong bản đầu: iPhone native, ngôn ngữ ngoài Anh–Việt, phụ đề video, chia sẻ bộ thẻ, thu phí, trình duyệt ngoài Chrome và Edge, tên miền riêng, tự lưu mật khẩu.
+**Không làm** trong bản đầu: iPhone native, ngôn ngữ ngoài Anh–Việt, phụ đề video, thu phí, trình duyệt ngoài Chrome và Edge, tên miền riêng, tự lưu mật khẩu.
 
 Không thêm dịch vụ nào yêu cầu thẻ thanh toán.
 

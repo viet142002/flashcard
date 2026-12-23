@@ -206,7 +206,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
     },
 
     // Valid rows are written even when others fail; the report names each rejected line.
-    async importCards(rows: ImportRow[], opts: { deckId: string; onDuplicate: OnDuplicate }): Promise<ImportReport> {
+    async importCards(rows: ImportRow[], opts: { deckId: string; onDuplicate: OnDuplicate; source?: 'bo-san' }): Promise<ImportReport> {
       if (rows.length > MAX_ROWS) throw new Error('Mỗi lần nhập tối đa 1.000 dòng.');
       return db.transaction('rw', all, async () => {
         const deck = await db.decks.get(opts.deckId);
@@ -221,7 +221,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
           const word = r.word.trim();
           const card: Card = {
             id: o.uuid(), deck_id: deck.id, word, lemma: word.toLowerCase(), meaning_vi: JSON.stringify(r.meanings), ipa: r.ipa, example: r.example,
-            source_sentence: r.source_sentence, sentence_vi: r.sentence_vi, source_url: r.source_url, tags: r.tags, meaning_source: 'import', updated_at: now, deleted_at: null, seq: 0,
+            source_sentence: r.source_sentence, sentence_vi: r.sentence_vi, source_url: r.source_url, tags: r.tags, meaning_source: opts.source ?? 'import', updated_at: now, deleted_at: null, seq: 0,
           };
           const error = validateCard(card);
           if (error) { report.errors.push({ line: r.line, reason: error }); continue; }

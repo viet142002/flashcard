@@ -10,6 +10,8 @@ export function Privacy() {
       <p>Email và mã tài khoản Google của bạn, bộ thẻ, thẻ (từ, nghĩa, ví dụ, câu chứa từ, link trang nơi bạn lưu từ, tag), lịch sử ôn, số thẻ mới mỗi ngày và số lượt AI đã dùng. Link trang được bỏ mật khẩu và các tham số giống token trước khi lưu. Dữ liệu nằm trên máy chủ Cloudflare và trong trình duyệt bạn dùng.</p>
       <h2>Gửi đi khi nào</h2>
       <p>Extension chỉ gửi từ bạn tra và câu chứa từ đó, và chỉ khi bạn tra. Khi cần nghĩa từ AI, hai thứ này được gửi tới Cloudflare Workers AI; kết quả được lưu tạm để dùng lại cho lần tra giống hệt.</p>
+      <h2>Chia sẻ bộ thẻ</h2>
+      <p>Chỉ khi bạn bấm "Chia sẻ": người được mời có link sẽ xem và chép được từ, nghĩa, phiên âm và ví dụ của bộ đó. Câu gốc, link trang, tag và lịch ôn không được chia sẻ. Bạn thu hồi link ở trang "Bộ thẻ và tag"; bản người khác đã chép vẫn còn.</p>
       <h2>Không làm</h2>
       <p>Không bán dữ liệu, không quảng cáo. Extension không chạy trong ô nhập liệu, ô mật khẩu và trang bạn đã tắt.</p>
       <p>Khi mở menu, extension hỏi GitHub mỗi ngày một lần xem có bản mới không; không gửi kèm dữ liệu của bạn.</p>

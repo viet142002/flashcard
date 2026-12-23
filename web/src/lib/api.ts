@@ -4,7 +4,14 @@ export interface Summary { due: number; aiRemaining: number; aiLimit?: number; r
 export interface DictEntry { pos: string; ipa: string; meanings: string[]; examples: string[] }
 export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[] }
 
+export interface Share { id: string; deck_id: string; name: string; count: number }
+export interface SharedDeck { name: string; cards: { word: string; meanings: string[]; ipa: string; example: string }[] }
+
 export interface Api {
+  createShare(deckId: string): Promise<Reply<{ id: string; count: number }>>;
+  listShares(): Promise<Reply<{ shares: Share[] }>>;
+  getShare(id: string): Promise<Reply<SharedDeck>>;
+  deleteShare(id: string): Promise<Reply<unknown>>;
   login(idToken: string): Promise<Reply<{ token: string; user: { id: string; email: string } }>>;
   lookup(word: string, sentence?: string): Promise<Reply<LookupResult>>;
   push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
@@ -44,6 +51,10 @@ export function createApi(o: { baseUrl: string; getToken(): string | null; fetch
     pull: (since) => call(`/sync/pull?since=${since}`, { method: 'GET' }),
     saveSettings: (s) => call('/me/settings', { method: 'POST', body: s }),
     deleteAccount: () => call('/me', { method: 'DELETE' }),
+    createShare: (deckId) => call('/shares', { method: 'POST', body: { deckId } }),
+    listShares: () => call('/shares', { method: 'GET' }),
+    getShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'GET' }),
+    deleteShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     summary: () => call('/me/summary', { method: 'GET' }),
   };
 }

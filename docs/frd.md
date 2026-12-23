@@ -15,7 +15,7 @@ Xây một bộ ba gồm extension, web và app Android để lưu từ khi đan
 | Dữ liệu thẻ | Từ, nghĩa, phiên âm, ví dụ, câu gốc, link trang, bộ thẻ, tag |
 | Bản đầu cần có | Ôn offline, nhắc ôn hằng ngày, nhập/xuất CSV và Anki, người được mời đăng ký được (nội bộ, dưới 10 người) |
 
-Ngoài phạm vi bản đầu: iPhone native, ngôn ngữ khác ngoài Anh–Việt, phụ đề video, chia sẻ bộ thẻ giữa người dùng, thu phí.
+Ngoài phạm vi bản đầu: iPhone native, ngôn ngữ khác ngoài Anh–Việt, phụ đề video, thu phí. (Chia sẻ bộ thẻ được đưa vào ngày 23/12/2026, FR-27.)
 
 ## Phân tích
 
@@ -84,6 +84,8 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-23 | Hoàn tác lần chấm | Trong phiên lật thẻ, lấy lại được lần chấm gần nhất: lịch trở về như cũ, chấm lại được. Lịch sử đã đồng bộ lên server thì server vẫn giữ (review_logs chỉ thêm) | P1 |
 | FR-24 | Thống kê | Màn Hôm nay có: tỉ lệ nhớ 30 ngày (không tính lần học đầu của thẻ), lịch ôn 12 tuần, số thẻ đến hạn 7 ngày tới (hôm nay gồm cả quá hạn), 5 từ quên nhiều nhất. Tính trên máy, chạy được khi mất mạng | P2 |
 | FR-25 | Chọn số thẻ mới mỗi ngày | 0 đến 100, mặc định 20, lưu theo tài khoản; đổi ở Cài đặt khi có mạng; máy khác nhận khi đồng bộ; số ở menu extension đổi theo | P1 |
+| FR-26 | Bộ từ thông dụng | Khoảng 750 từ kèm nghĩa, phiên âm, ví dụ, tag "thông dụng", đi kèm web; thêm vào bộ "Từ thông dụng" bằng một nút ở màn Nhập và xuất; từ đã có thì bỏ qua; dùng được khi mất mạng. Từ người dùng tự lưu được học trước từ của bộ này | P1 |
+| FR-27 | Chia sẻ bộ thẻ | Tạo link cho một bộ (tối đa 1.000 thẻ, 20 link mỗi người); người được mời mở link, xem trước, chép vào bộ cùng tên. Chỉ gồm từ, nghĩa, phiên âm, ví dụ; không gồm câu gốc, link trang, tag, lịch ôn. Bản chép độc lập. Chia sẻ lại giữ link và cập nhật nội dung; chủ thu hồi được; xoá tài khoản thì link mất | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -138,6 +140,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
 | `ai_cache` | key (từ + hash câu), result\_json, created\_at |
 | `ai_usage` | user\_id, day, count |
+| `shared_decks` | id, user\_id, deck\_id, name, count, cards\_json, created\_at |
 
 `id` là UUID tạo ở client để lưu được khi offline. Xoá là xoá mềm qua `deleted_at` để đồng bộ. `seq` là số tăng dần do server gán mỗi lần ghi, dùng làm mốc đồng bộ.
 
@@ -147,6 +150,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | --- | --- |
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
+| `POST /shares`, `GET /shares`, `GET /shares/:id`, `DELETE /shares/:id` | Tạo hoặc cập nhật bản chụp một bộ (`deckId`); liệt kê link của mình; đọc một link (người được mời nào cũng được); thu hồi (chỉ chủ) |
 | `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
 | `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này cùng `userId` |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |
@@ -228,7 +232,7 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 - Email bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
 - Extension chỉ nhận ID token có `nonce` đúng với lần đăng nhập đó.
 - Web nhớ `user.id` của dữ liệu trên máy; đăng nhập lại mà id khác (tài khoản đã xoá rồi tạo lại) thì bỏ dữ liệu cũ.
-- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI. `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
+- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI, link chia sẻ. `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
 - Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 

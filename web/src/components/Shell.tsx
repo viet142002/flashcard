@@ -10,7 +10,7 @@ function syncLabel(running: boolean, last: ReturnType<ReturnType<typeof useServi
 }
 
 // Screens without a tab of their own light the tab they are reached from.
-const UNDER: Record<string, string> = { review: '/', decks: '/cards', import: '/cards' };
+const UNDER: Record<string, string> = { review: '/', decks: '/cards', import: '/cards', share: '/cards' };
 
 // Line icons on a 24px grid; only the bottom bar on narrow screens shows them.
 const TABS: [string, string, string][] = [
