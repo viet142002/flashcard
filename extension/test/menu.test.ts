@@ -24,6 +24,13 @@ describe('menu thanh công cụ (E3)', () => {
     expect(root.textContent).toContain('bank');
     expect(root.textContent).toContain('bờ sông');
   });
+  test('số thẻ đến hạn và nút mở web đứng trước danh sách lưu gần nhất', () => {
+    renderMenu(root, state(), handlers());
+    expect(q('[data-role=due]').textContent).toContain('12');
+    const open = q('[data-role=open-web]');
+    expect(open.className).toBe('primary');
+    expect(open.compareDocumentPosition(q('ul')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   test('công tắc theo trang phản ánh trạng thái và gọi onToggleHost', () => {
     const h = handlers();
     renderMenu(root, state({ hostEnabled: false }), h);
@@ -103,6 +110,16 @@ describe('cài đặt (E4)', () => {
     expect(slider.disabled).toBe(false);
     expect([slider.min, slider.max]).toEqual(['200', '2000']);
     expect(slider.value).toBe('800');
+  });
+  test('thanh trượt N hiện số ms và đổi theo khi kéo', () => {
+    draw({ mode: 'auto', delayMs: 800 });
+    expect(q('[data-role=delay-value]').textContent).toBe('800 ms');
+    set('[data-role=delay]', '1500', 'input');
+    expect(q('[data-role=delay-value]').textContent).toBe('1500 ms');
+  });
+  test('ô thêm trang có tên cho trình đọc màn hình', () => {
+    draw();
+    expect(q('[data-role=host-input]').getAttribute('aria-label')).toBe('Tên trang cần tắt');
   });
   test('đổi N và bộ mặc định gọi onChange', () => {
     const { onChange } = draw({ mode: 'auto' });

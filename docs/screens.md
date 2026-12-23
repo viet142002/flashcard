@@ -30,6 +30,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 - Giao diện tiếng Việt; có chế độ sáng và tối theo hệ thống (đề xuất).
 - Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
 - Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
+- Viền ô nhập đạt tương phản 3:1; hộp thoại là hộp thoại modal của trình duyệt (giữ focus, đóng thì trả focus). Màn không có mục riêng thì sáng mục dẫn tới nó (Bộ thẻ, Nhập và xuất: Thẻ; phiên ôn: Hôm nay).
 - Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt (web thêm Gõ chữ).
 - Web cài được như app (FR-21), tên "Flashcard", icon hai thẻ chồng trên nền chàm; extension dùng cùng icon. Đã mở một lần thì mất mạng vẫn mở được; bản mới có hiệu lực ở lần mở sau.
 - Thanh dưới trên web là thanh nổi nền kính: mỗi mục là một nút tròn có biểu tượng; mục đang chọn tô màu và mở ra kèm tên. Trình đọc màn hình vẫn đọc tên mọi mục.
@@ -89,11 +90,14 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 ### E3. Menu trên thanh công cụ
 
 - Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`, cùng cách đếm với màn Hôm nay).
+- Thứ tự từ trên xuống: tài khoản, số thẻ đến hạn (cỡ lớn), nút "Mở web để ôn" (nút chính), lượt AI, công tắc trang, 5 từ lưu gần nhất (mỗi từ một dòng).
 - Công tắc "Bật trên trang này".
 - Khi GitHub có bản phát hành mới hơn (hỏi tối đa mỗi ngày một lần) thì hiện nút "Có bản mới X, tải về".
 - 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
 
 ### E4. Cài đặt extension
+
+Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Menu và trang cài đặt dùng chung màu, nút và chế độ tối với popup. Thanh thời gian chờ hiện số ms.
 
 | Mục | Điều khiển | Mặc định |
 | --- | --- | --- |

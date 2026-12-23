@@ -59,10 +59,10 @@ interface Item { text: string; from: 'dict' | 'ai' | 'manual'; checked: boolean;
 const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-.box { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e2e2e6; --accent: #2457d6; --accent-fg: #fff;
+.box { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e2e2e6; --control: #8e8e96; --accent: #2457d6; --accent-fg: #fff;
   width: ${WIDTH}px; max-height: ${MAX_HEIGHT}px; overflow: auto; background: var(--bg); color: var(--fg);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-size: 14px; line-height: 1.4; }
-@media (prefers-color-scheme: dark) { .box { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --accent: #7aa2ff; --accent-fg: #11131a; } }
+@media (prefers-color-scheme: dark) { .box { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --control: #74767e; --accent: #7aa2ff; --accent-fg: #11131a; } }
 .head, .sentence, .status, .list, .example, .foot { padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: relative; padding-right: 48px; } .head b { overflow-wrap: anywhere; min-width: 0; }
 .head .close { position: absolute; top: 8px; right: 8px; }
@@ -89,7 +89,7 @@ button { cursor: pointer; border: 1px solid var(--line); background: transparent
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 .foot { display: grid; gap: 6px; border-bottom: 0; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--bg); } .foot .line { display: flex; gap: 8px; align-items: center; }
-select, input[type=text] { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+select, input[type=text] { color: inherit; background: transparent; border: 1px solid var(--control); border-radius: 6px; padding: 3px 6px; }
 .status:empty { display: none; }
 .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .note { margin-right: auto; } .error { color: #c92a2a; }

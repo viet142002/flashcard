@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { useServices } from '../services';
 
 function syncLabel(running: boolean, last: ReturnType<ReturnType<typeof useServices>['sync']['getStatus']>['last']): string {
@@ -8,6 +8,9 @@ function syncLabel(running: boolean, last: ReturnType<ReturnType<typeof useServi
   if (last.ok) return 'Đã đồng bộ';
   return last.error === 'offline' ? 'Mất mạng, sẽ đồng bộ sau' : 'Lỗi đồng bộ, sẽ thử lại';
 }
+
+// Screens without a tab of their own light the tab they are reached from.
+const UNDER: Record<string, string> = { review: '/', decks: '/cards', import: '/cards' };
 
 // Line icons on a 24px grid; only the bottom bar on narrow screens shows them.
 const TABS: [string, string, string][] = [
@@ -20,14 +23,16 @@ const TABS: [string, string, string][] = [
 export function Shell() {
   const { sync } = useServices();
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
+  const first = useLocation().pathname.split('/')[1] ?? '';
+  const current = UNDER[first] ?? `/${first}`;
   return (
     <div className="shell">
       <nav aria-label="Điều hướng">
         {TABS.map(([to, label, icon]) => (
-          <NavLink key={to} to={to} end={to === '/'}>
+          <Link key={to} to={to} aria-current={to === current ? 'page' : undefined}>
             <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
             <span className="tab-label">{label}</span>
-          </NavLink>
+          </Link>
         ))}
         <div className="sync-box">
           <span className={`sync-status${!status.running && status.last && !status.last.ok ? ' problem' : ''}`} role="status">{syncLabel(status.running, status.last)}</span>

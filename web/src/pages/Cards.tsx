@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
+import { Modal } from '../components/Modal';
 import { EXTENSION_URL } from '../config';
 import { SpeakButton } from '../components/SpeakButton';
 import type { LookupResult } from '../lib/api';
@@ -272,10 +273,9 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true" onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose(); }}>
+    <Modal label="Thêm thẻ" onClose={onClose}>
         <h2 style={{ margin: 0 }}>Thêm thẻ</h2>
-        <label>Từ <input type="text" autoFocus value={word} onChange={(e) => changeWord(e.target.value)} /></label>
+        <label>Từ <input type="text" data-autofocus value={word} onChange={(e) => changeWord(e.target.value)} /></label>
         <button disabled={!word.trim()} onClick={() => void search()}>Tra từ điển</button>
         {note && <p className="muted">{note}</p>}
         {suggestions.length > 0 && (
@@ -303,7 +303,6 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
             <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
