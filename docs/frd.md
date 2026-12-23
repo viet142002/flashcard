@@ -72,7 +72,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-11 | Trắc nghiệm | 4 đáp án lấy từ các thẻ khác; cần ít nhất 4 thẻ | P1 |
 | FR-12 | Nghe phát âm | Đọc từ và câu ví dụ bằng giọng của thiết bị | P0 |
 | FR-13 | Ôn offline | App Android ôn được khi mất mạng, tự đồng bộ khi có mạng | P0 |
-| FR-14 | Nhắc ôn hằng ngày | Thông báo trên Android theo giờ tự chọn, kèm số thẻ đến hạn | P0 |
+| FR-14 | Nhắc ôn hằng ngày | Thông báo theo giờ tự chọn, kèm số thẻ đến hạn. Android: thông báo trong app. Web: Web Push, giờ bước 15 phút, cấu hình riêng từng thiết bị, tối đa một lần mỗi ngày, không còn thẻ thì không gửi | P0 |
 | FR-15 | Nhập và xuất | CSV hai chiều; file TSV nhập được vào Anki | P0 |
 | FR-16 | Xoá tài khoản | Xoá toàn bộ dữ liệu của người dùng trên server | P0 |
 | FR-17 | Chuyển nhà cung cấp AI | Hết hạn mức thì thử nhà cung cấp tiếp theo; làm khi cần | P1 |
@@ -159,6 +159,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
 | `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
 | `DELETE /me` | Xoá tài khoản và dữ liệu |
+| `GET /me/reminder/key`, `POST /me/reminder`, `DELETE /me/reminder` | Khoá công khai VAPID; lưu `{endpoint, minute, tz}` của thiết bị (tối đa 10, chỉ dịch vụ đẩy của trình duyệt); huỷ theo `endpoint`. Cron mỗi 15 phút gửi |
 | `GET /admin/members`, `POST /admin/members` | Chỉ admin (người khác nhận 403): liệt kê thành viên; thêm hoặc sửa theo `email` (`aiLimit`, `blocked`) |
 
 ## Kỹ thuật
@@ -174,7 +175,7 @@ Web viết bằng React và TypeScript, app Android viết bằng Flutter, exten
 | Đăng nhập | Google Sign-In; Worker xác minh ID token. Không tự lưu mật khẩu vì gói free giới hạn CPU rất thấp |
 | Lịch ôn | Thuật toán FSRS, tính ở client. Không dùng bước học trong ngày: khoảng ôn nhỏ nhất là 1 ngày. Thẻ "đến hạn hôm nay" là thẻ có hạn trước nửa đêm tối nay theo giờ máy |
 | Phát âm | Web Speech API trên trình duyệt, `flutter_tts` trên Android |
-| Nhắc ôn | `flutter_local_notifications`, không cần server |
+| Nhắc ôn | Android: `flutter_local_notifications`, không cần server. Web: Web Push không nội dung, ký VAPID, gửi bằng cron của Workers; service worker tự đếm thẻ từ IndexedDB |
 | Từ điển | [english-vietnamese-dictionary](https://github.com/skypediacode/english-vietnamese-dictionary) (SQLite, CC BY-SA 4.0), phải ghi nguồn kèm nội dung ATTRIBUTION.md |
 
 ### Thứ tự tra từ
@@ -234,7 +235,7 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 - Email bị khoá hoặc bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
 - Extension chỉ nhận ID token có `nonce` đúng với lần đăng nhập đó.
 - Web nhớ `user.id` của dữ liệu trên máy; đăng nhập lại mà id khác (tài khoản đã xoá rồi tạo lại) thì bỏ dữ liệu cũ.
-- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI, link chia sẻ, dòng `members` của người đó (dòng bị khoá thì giữ để không tự mở khoá được). `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
+- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI, link chia sẻ, cấu hình nhắc ôn, dòng `members` của người đó (dòng bị khoá thì giữ để không tự mở khoá được). `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
 - Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 

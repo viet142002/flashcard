@@ -7,7 +7,7 @@ export function Privacy() {
       <h1>Quyền riêng tư</h1>
       <p>Đây là app dùng nội bộ, chỉ email được mời mới đăng nhập được.</p>
       <h2>Lưu những gì</h2>
-      <p>Email và mã tài khoản Google của bạn, bộ thẻ, thẻ (từ, nghĩa, ví dụ, câu chứa từ, link trang nơi bạn lưu từ, tag), lịch sử ôn, số thẻ mới mỗi ngày và số lượt AI đã dùng. Link trang được bỏ mật khẩu và các tham số giống token trước khi lưu. Dữ liệu nằm trên máy chủ Cloudflare và trong trình duyệt bạn dùng.</p>
+      <p>Email và mã tài khoản Google của bạn, bộ thẻ, thẻ (từ, nghĩa, ví dụ, câu chứa từ, link trang nơi bạn lưu từ, tag), lịch sử ôn, số thẻ mới mỗi ngày, số lượt AI đã dùng và, nếu bạn bật nhắc ôn, địa chỉ nhận thông báo của trình duyệt cùng giờ nhắc. Link trang được bỏ mật khẩu và các tham số giống token trước khi lưu. Dữ liệu nằm trên máy chủ Cloudflare và trong trình duyệt bạn dùng.</p>
       <h2>Gửi đi khi nào</h2>
       <p>Extension chỉ gửi từ bạn tra và câu chứa từ đó, và chỉ khi bạn tra. Khi cần nghĩa từ AI, hai thứ này được gửi tới Cloudflare Workers AI; kết quả được lưu tạm để dùng lại cho lần tra giống hệt.</p>
       <h2>Chia sẻ bộ thẻ</h2>

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { Db } from '../src/lib/db';
 import { swSource } from '../sw';
 
 type Handler = (e: any) => void;
@@ -64,5 +65,27 @@ describe('service worker', () => {
     expect(get('https://api.test/sync/pull?since=0')).toBeUndefined();
     expect(get('https://app.test/khac.js')).toBeUndefined();
     expect(get('https://app.test/assets/a.js', 'no-cors', 'POST')).toBeUndefined();
+  });
+});
+
+describe('thông báo nhắc ôn (FR-14)', () => {
+  const shown: [string, { body: string; tag: string }][] = [];
+  Object.assign(self, { registration: { showNotification: async (t: string, o: { body: string; tag: string }) => { shown.push([t, o]); } } });
+  const push = async () => { let done: Promise<unknown> = Promise.resolve(); handlers.push!({ waitUntil: (p: Promise<unknown>) => { done = p; } }); await done; return shown.at(-1)!; };
+  const card = (id: string, deleted: number | null = null) => ({ id, deck_id: 'd', deleted_at: deleted, updated_at: 1 });
+
+  test('đếm thẻ ôn đến hạn và thẻ mới còn lại hôm nay từ dữ liệu trên máy', async () => {
+    load();
+    expect((await push())[1].body).toBe('Mở app để ôn từ.'); // chưa có dữ liệu
+    const db = new Db();
+    const now = Date.now();
+    await db.cards.bulkPut([card('due'), card('later'), card('gone', 1), card('new1'), card('new2'), card('new3')] as never);
+    await db.reviewStates.bulkPut([{ card_id: 'due', reps: 1, due_at: now - 1000 }, { card_id: 'later', reps: 1, due_at: now + 3 * 86_400_000 }, { card_id: 'gone', reps: 1, due_at: 0 }] as never);
+    await db.meta.put({ key: 'newPerDay', value: 3 });
+    await db.reviewLogs.put({ id: 'l', card_id: 'later', reviewed_at: now } as never); // one of today's three is used
+    db.close();
+    const [title, options] = await push();
+    expect(title).toBe('Đến giờ ôn từ');
+    expect(options).toMatchObject({ body: '3 thẻ đến hạn', tag: 'review' });
   });
 });

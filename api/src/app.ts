@@ -8,6 +8,7 @@ import { decksHandler } from './decks';
 import { settingsHandler } from './settings';
 import { createShareHandler, deleteShareHandler, getShareHandler, listSharesHandler } from './shares';
 import { lookupHandler } from './lookup';
+import { deleteReminderHandler, reminderKeyHandler, saveReminderHandler } from './reminders';
 import { summaryHandler } from './summary';
 import { pullHandler, pushHandler } from './sync';
 import type { Deps, Env } from './types';
@@ -35,6 +36,9 @@ export function createApp(deps: Deps) {
   app.get('/sync/pull', requireUser(deps), requireAccount(), pullHandler());
   app.get('/me/summary', requireUser(deps), requireAccount(), summaryHandler(deps));
   app.delete('/me', requireUser(deps), deleteAccountHandler());
+  app.get('/me/reminder/key', requireUser(deps), requireAccount(), reminderKeyHandler());
+  app.post('/me/reminder', requireUser(deps), requireAccount(), saveReminderHandler());
+  app.delete('/me/reminder', requireUser(deps), requireAccount(), deleteReminderHandler());
   app.get('/admin/members', requireUser(deps), requireAccount(), requireAdmin(), listMembersHandler(deps.now));
   app.post('/admin/members', requireUser(deps), requireAccount(), requireAdmin(), saveMemberHandler(deps.now));
   return app;

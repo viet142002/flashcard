@@ -28,7 +28,7 @@ export const emailList = (value = '') => value.split(',').map((e) => e.trim().to
 export const isAdmin = (env: Env, email: string) => emailList(env.ADMIN_EMAILS).includes(email.toLowerCase());
 
 // `blocked` is the member row's flag, or null when the email has none. A block beats the ALLOWED_EMAILS secret.
-const allowed = (env: Env, email: string, blocked: number | null) =>
+export const allowed = (env: Env, email: string, blocked: number | null) =>
   isAdmin(env, email) || (blocked === null ? emailList(env.ALLOWED_EMAILS).includes(email.toLowerCase()) : !blocked);
 
 export const loginHandler = (deps: Deps): MiddlewareHandler<AppEnv> => async (c) => {

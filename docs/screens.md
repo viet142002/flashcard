@@ -242,7 +242,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Số thẻ mới mỗi ngày (0–100, mặc định 20): nút − và + lưu ngay, số gõ tay lưu khi Enter hoặc rời ô; cần mạng.
 - Xoá tài khoản: hộp xác nhận yêu cầu gõ lại email; xong thì xoá dữ liệu trên máy và về màn đăng nhập. Lỗi mạng thì giữ nguyên và báo.
 - Màn Hôm nay và Thẻ khi chưa có thẻ có link "Tải extension".
-- Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
+- Nhắc ôn: công tắc "Nhắc hằng ngày" và "Giờ nhắc" (bước 15 phút, mặc định 20:00), riêng từng thiết bị. Trình duyệt không hỗ trợ hoặc chặn quyền thì nói cách xử lý; iPhone phải thêm web vào màn hình chính trước.
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
 - Các mục nằm chung một khung, cách nhau bằng đường kẻ. Lượt AI tải lỗi thì có nút Thử lại.

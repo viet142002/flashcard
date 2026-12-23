@@ -32,6 +32,43 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(Promise.race([page, slow]).catch(saved));
   } else if (FILES.includes(url.pathname)) e.respondWith(caches.match(url.pathname, { ignoreVary: true }).then((r) => r || fetch(request)));
 });
+
+// FR-14: the push is empty, so what is due is counted here from the app's own database (same rules as lib/study.ts).
+const ask = (request) => new Promise((done, fail) => { request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
+
+async function dueCount(now) {
+  const open = indexedDB.open('flashcard');
+  open.onupgradeneeded = () => open.transaction.abort(); // no database yet: leave creating it to the app
+  const db = await ask(open);
+  try {
+    const all = (name) => ask(db.transaction(name).objectStore(name).getAll());
+    const [cards, states, logs, meta] = await Promise.all([all('cards'), all('reviewStates'), all('reviewLogs'), all('meta')]);
+    const d = new Date(now);
+    const today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const tomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const state = new Map(states.map((s) => [s.card_id, s]));
+    const live = cards.filter((c) => c.deleted_at === null).map((c) => state.get(c.id));
+    const reviews = live.filter((s) => s && s.reps > 0 && s.due_at < tomorrow).length;
+    const fresh = live.filter((s) => !s || !s.reps).length;
+    const first = new Map();
+    for (const l of logs) first.set(l.card_id, Math.min(l.reviewed_at, first.has(l.card_id) ? first.get(l.card_id) : Infinity));
+    const introduced = [...first.values()].filter((t) => t >= today && t < tomorrow).length;
+    const perDay = meta.find((m) => m.key === 'newPerDay');
+    return reviews + Math.min(fresh, Math.max(0, (perDay ? perDay.value : 20) - introduced));
+  } finally {
+    db.close();
+  }
+}
+
+self.addEventListener('push', (e) => {
+  e.waitUntil(dueCount(Date.now()).catch(() => 0).then((n) => self.registration.showNotification('Đến giờ ôn từ',
+    { body: n ? n + ' thẻ đến hạn' : 'Mở app để ôn từ.', tag: 'review', icon: '/icon-192.png' })));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => (open.length ? open[0].focus() : self.clients.openWindow('/'))));
+});
 `;
 
 // '/' stands for index.html: the host redirects /index.html, and a redirected response cannot answer a page load.

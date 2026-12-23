@@ -5,7 +5,7 @@ import type { AppEnv } from './app';
 export const deleteAccountHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const userId = c.get('userId');
   const db = c.env.DB;
-  await db.batch(['review_logs', 'review_states', 'cards', 'decks', 'ai_usage', 'shared_decks'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
+  await db.batch(['review_logs', 'review_states', 'cards', 'decks', 'ai_usage', 'shared_decks', 'reminders'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
     // A blocked row stays: without it the person could delete their account and sign up again.
     .concat(db.prepare('DELETE FROM members WHERE blocked = 0 AND email = (SELECT lower(email) FROM users WHERE id = ?)').bind(userId),
       db.prepare('DELETE FROM users WHERE id = ?').bind(userId)));

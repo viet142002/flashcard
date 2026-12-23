@@ -39,6 +39,14 @@ npx wrangler secret put ADMIN_EMAILS
 
 `ADMIN_EMAILS` (cùng định dạng) là admin: đăng nhập được và thấy màn Quản trị trên web để mời, khoá và đặt lượt AI. Người được mời ở đó không cần thêm vào `ALLOWED_EMAILS`.
 
+Nhắc ôn (Web Push) cần một cặp khoá. Chạy một lần sau khi đã deploy, khoá riêng không hiện ra màn hình:
+
+```powershell
+node scripts/vapid.mjs
+```
+
+Chạy lại thì mọi thiết bị đã bật nhắc phải bật lại.
+
 ## 4. Nạp từ điển
 
 Sinh các file SQL (chạy được ngoại tuyến, ra 3 file khoảng 12 MB):
