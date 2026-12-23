@@ -14,13 +14,14 @@ const PAGE_CSS = `::highlight(${NAME}) { background-color: rgba(91, 122, 255, .1
 const TIP_CSS = `
 :host { all: initial; }
 .tip { --bg: #fff; --fg: #1d1f2b; --muted: #636780; --fill: #eceef5; --accent: #3b5bdb;
-  display: flex; align-items: center; gap: 10px; max-width: 320px; box-sizing: border-box; padding: 8px 8px 8px 14px; border-radius: 12px;
+  display: flex; align-items: center; gap: 10px; max-width: min(400px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 8px 8px 14px; border-radius: 12px;
   background: var(--bg); color: var(--fg); box-shadow: 0 6px 20px rgba(0,0,0,.24); font: 14px/1.4 system-ui, sans-serif; }
 @media (prefers-color-scheme: dark) { .tip { --bg: #1d1f2b; --fg: #eceef7; --muted: #a0a4bd; --fill: #2a2c3b; --accent: #7c93ff; } }
 .text { min-width: 0; overflow-wrap: anywhere; } b { font-weight: 600; } .meaning { color: var(--muted); margin-left: 8px; }
 button { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--accent); cursor: pointer; }
 button:hover { background: var(--fill); }
-a { flex: none; padding: 6px; color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+button.know { width: auto; padding: 0 10px; font: inherit; white-space: nowrap; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 `;
 
@@ -32,6 +33,7 @@ export interface HighlightOptions {
   words: SavedWord[];
   webUrl: string;
   speak(text: string): void;
+  onKnown(word: SavedWord): void; // FR-32
   busy(): boolean; // the lookup popup is open: nothing may cover it
   idle?(fn: (timeLeft: () => number) => void): void;
   onTip?(root: ShadowRoot): void; // tests only: the root is closed to the page
@@ -40,6 +42,29 @@ export interface HighlightOptions {
 export const canHighlight = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined';
 
 const whenIdle = (fn: (timeLeft: () => number) => void) => { requestIdleCallback((d) => fn(() => (d.didTimeout ? SLICE_MS : d.timeRemaining())), { timeout: 2000 }); };
+
+const NOTICE_MS = 6000;
+let dismiss: (() => void) | null = null;
+
+// Lives outside the highlighter: changing the word list restarts it, and the Undo must survive that.
+export function showNotice(doc: Document, text: string, action?: { label: string; run(): void }, onShow?: (root: ShadowRoot) => void): void {
+  dismiss?.();
+  const host = doc.createElement('div');
+  const root = host.attachShadow({ mode: 'closed' });
+  const box = h('div', { class: 'tip', role: 'status' }, h('div', { class: 'text' }, text));
+  const close = () => { clearTimeout(timer); host.remove(); };
+  const timer = setTimeout(close, NOTICE_MS);
+  if (action) {
+    const button = h('button', { class: 'know' }, action.label);
+    button.addEventListener('click', () => { close(); action.run(); });
+    box.append(button);
+  }
+  root.append(h('style', {}, TIP_CSS), box);
+  Object.assign(host.style, { position: 'fixed', zIndex: '2147483646', right: '16px', bottom: '16px' });
+  doc.documentElement.append(host);
+  dismiss = close;
+  onShow?.(root);
+}
 
 export function startHighlight(o: HighlightOptions): Highlighting {
   const { doc } = o;
@@ -131,10 +156,14 @@ export function startHighlight(o: HighlightOptions): Highlighting {
     hide();
     const host = doc.createElement('div');
     const root = host.attachShadow({ mode: 'closed' });
-    const listen = h('button', { title: 'Nghe phát âm', 'aria-label': 'Nghe phát âm' }, icon('speaker'));
+    const listen = h('button', { 'data-role': 'listen', title: 'Nghe phát âm', 'aria-label': 'Nghe phát âm' }, icon('speaker'));
     listen.addEventListener('click', () => o.speak(hit.word.word));
-    const box = h('div', { class: 'tip', role: 'tooltip' }, h('div', { class: 'text' }, h('b', {}, hit.word.word), h('span', { class: 'meaning' }, hit.word.meaning)), listen);
-    if (o.webUrl) box.append(h('a', { href: `${o.webUrl.replace(/\/+$/, '')}/#/cards/${encodeURIComponent(hit.word.id)}`, target: '_blank', rel: 'noreferrer' }, 'Mở thẻ'));
+    const know = h('button', { 'data-role': 'known', title: 'Đã thuộc: không tô và không ôn từ này nữa', 'aria-label': 'Đã thuộc' }, icon('check'));
+    know.addEventListener('click', () => { hide(); o.onKnown(hit.word); });
+    const name = o.webUrl
+      ? h('a', { href: `${o.webUrl.replace(/\/+$/, '')}/#/cards/${encodeURIComponent(hit.word.id)}`, target: '_blank', rel: 'noreferrer', title: 'Mở thẻ' }, h('b', {}, hit.word.word))
+      : h('b', {}, hit.word.word);
+    const box = h('div', { class: 'tip', role: 'tooltip' }, h('div', { class: 'text' }, name, h('span', { class: 'meaning' }, hit.word.meaning)), listen, know);
     root.append(h('style', {}, TIP_CSS), box);
     Object.assign(host.style, { position: 'fixed', zIndex: '2147483646', left: '0', top: '0' });
     doc.documentElement.append(host);

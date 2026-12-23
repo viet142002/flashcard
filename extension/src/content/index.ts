@@ -4,9 +4,9 @@ import { DEFAULT_SETTINGS, normalizeSettings, WORDS_TTL } from '../lib/settings'
 import { englishVoices, speak } from '../lib/speech';
 import { createTrigger } from '../lib/trigger';
 import type { Msg } from '../messages';
-import type { Deck, PickedText, Reply, SavedWords, Settings, SyncItem } from '../types';
+import type { Deck, PickedText, Reply, SavedWord, SavedWords, Settings, SyncItem } from '../types';
 import { readSelection, sentenceAround, type Picked } from './context';
-import { canHighlight, startHighlight, type Highlighting } from './highlight';
+import { canHighlight, showNotice, startHighlight, type Highlighting } from './highlight';
 import { openPopup, type Popup } from './popup';
 import { watchSelection } from './watch';
 
@@ -112,9 +112,16 @@ function drawHighlights(words: SavedWords | undefined) {
   highlighting?.stop();
   highlighting = null;
   if (!words?.list.length || !document.body || !canHighlight() || !highlightWanted()) return;
-  highlighting = startHighlight({ doc: document, words: words.list, webUrl: config.webUrl, speak: (text) => speak(text, settings), busy: () => popup !== null });
+  highlighting = startHighlight({ doc: document, words: words.list, webUrl: config.webUrl, speak: (text) => speak(text, settings), onKnown: (word) => void markKnown(word, true), busy: () => popup !== null });
 }
 const highlightWanted = () => settings.highlight && !settings.disabledHosts.includes(location.hostname.toLowerCase());
+
+// FR-32
+async function markKnown(word: SavedWord, known: boolean) {
+  const r = await send({ type: 'known', word, known });
+  if (!r.ok) showNotice(document, r.error === 'offline' ? 'Mất mạng, chưa lưu được.' : r.error === 'auth' ? 'Đăng nhập lại để lưu.' : 'Chưa lưu được, thử lại.');
+  else if (known) showNotice(document, `Đã thuộc: ${word.word}`, { label: 'Hoàn tác', run: () => void markKnown(word, false) });
+}
 
 async function refreshHighlights() {
   const { words, email } = await chrome.storage.local.get(['words', 'email']) as { words?: SavedWords; email?: string };

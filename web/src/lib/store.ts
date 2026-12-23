@@ -18,6 +18,12 @@ export const parseMeanings = (json: string): string[] => {
 };
 export const parseTags = (tags: string): string[] => [...new Set(tags.split(',').map((t) => t.trim()).filter(Boolean))];
 
+// FR-32: a card with this tag is known: not reviewed, not marked on pages. Same tag as api/src/known.ts.
+export const KNOWN_TAG = 'đã thuộc';
+export const isKnown = (c: { tags: string }): boolean => parseTags(c.tags).includes(KNOWN_TAG);
+export const withKnown = (tags: string, known: boolean): string =>
+  [...parseTags(tags).filter((t) => t !== KNOWN_TAG), ...(known ? [KNOWN_TAG] : [])].join(', ');
+
 // Limits mirror what the API accepts; anything longer would be rejected by /sync/push and block the whole batch.
 export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ipa' | 'example' | 'source_sentence' | 'sentence_vi' | 'source_url' | 'tags' | 'meaning_source'>): string | null {
   if (!c.word.trim() || c.word.length > 64) return 'Từ phải có từ 1 đến 64 ký tự.';
@@ -118,6 +124,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         if (q && !(simplify(c.word).includes(q) || parseMeanings(c.meaning_vi).some((m) => simplify(m).includes(q)))) return false;
         if (f.status === 'lapsed') return (states.get(c.id)?.lapses ?? 0) > 0;
         if (f.status) {
+          if (isKnown(c)) return false;
           const s = states.get(c.id);
           const reps = s?.reps ?? 0;
           const status = reps === 0 ? 'new' : (s!.due_at <= now ? 'due' : 'learning');

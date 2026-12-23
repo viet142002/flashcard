@@ -6,7 +6,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { Icon } from '../components/Icon';
 import { dueLabel } from '../lib/schedule';
 import { State } from '../components/State';
-import { parseMeanings, validateCard, type DeckWithCount, type Store } from '../lib/store';
+import { isKnown, parseMeanings, validateCard, withKnown, type DeckWithCount, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
 import type { Card, ReviewState } from '../types';
 
@@ -59,6 +59,18 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
       setSaveError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
     }
   }
+  // FR-32: saved at once, on the stored card, so unsaved edits in the form stay unsaved.
+  async function toggleKnown() {
+    const known = !isKnown(card);
+    try {
+      await store.saveCard({ ...card, tags: withKnown(card.tags, known) });
+      setBase((b) => ({ ...b, tags: withKnown(b.tags, known) }));
+      setForm((f) => ({ ...f, tags: withKnown(f.tags, known) }));
+      setSaveError('');
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
+    }
+  }
   async function remove() {
     setLeaving(true);
     await store.deleteCards([card.id]);
@@ -83,8 +95,9 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
         <p className="muted stats-line">
           <span>Đã ôn {state?.reps ?? 0} lần</span>
           <span>Quên {state?.lapses ?? 0} lần</span>
-          <span>{state && state.reps > 0 ? dueLabel(state, Date.now()) : 'Chưa ôn'}</span>
+          <span>{isKnown(card) ? 'Đã thuộc, không ôn nữa' : state && state.reps > 0 ? dueLabel(state, Date.now()) : 'Chưa ôn'}</span>
         </p>
+        <button type="button" onClick={() => void toggleKnown()}>{isKnown(card) ? 'Học lại' : 'Đánh dấu đã thuộc'}</button>
       </div>
 
       <div className="form">

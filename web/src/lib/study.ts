@@ -1,6 +1,7 @@
 import { distinctMeanings } from './answer';
 import type { Card } from '../types';
 import type { Db } from './db';
+import { isKnown } from './store';
 
 export const NEW_PER_DAY = 20;
 
@@ -34,7 +35,8 @@ export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boole
   const states = new Map((await db.reviewStates.toArray()).map((s) => [s.card_id, s]));
   const logs = await db.reviewLogs.toArray();
 
-  const due = cards
+  const learning = cards.filter((c) => !isKnown(c)); // FR-32
+  const due = learning
     .filter(match)
     .map((c) => ({ c, s: states.get(c.id) }))
     .filter(({ s }) => s && s.reps > 0 && s.due_at < tomorrow)
@@ -47,7 +49,7 @@ export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boole
   const introduced = [...first.values()].filter((t) => t >= today && t < tomorrow).length;
 
   const perDay = ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY;
-  const fresh = cards
+  const fresh = learning
     .filter((c) => match(c) && (states.get(c.id)?.reps ?? 0) === 0)
     // Words the user saved come before those of a ready-made set, or 750 of them would stand in the way.
     .sort((a, b) => Number(a.meaning_source === 'bo-san') - Number(b.meaning_source === 'bo-san') || a.updated_at - b.updated_at)
@@ -58,7 +60,7 @@ export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boole
   const perDeck = new Map<string, number>();
   for (const c of queued) perDeck.set(c.deck_id, (perDeck.get(c.deck_id) ?? 0) + 1);
 
-  const later = cards.map((c) => states.get(c.id)).filter((s) => s && s.reps > 0 && s.due_at >= tomorrow).map((s) => s!.due_at);
+  const later = learning.map((c) => states.get(c.id)).filter((s) => s && s.reps > 0 && s.due_at >= tomorrow).map((s) => s!.due_at);
 
   const studied = logs.map((l) => l.reviewed_at);
 

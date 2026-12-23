@@ -1,17 +1,18 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { startHighlight, type Highlighting } from '../src/content/highlight';
+import { showNotice, startHighlight, type Highlighting } from '../src/content/highlight';
 
 const WORDS = [{ id: 'c1', word: 'bank', lemma: 'bank', meaning: 'bờ sông' }, { id: 'c2', word: 'steady', lemma: 'steady', meaning: '<img src=x>' }];
 const registry = new Map<string, Set<Range>>();
 let running: Highlighting | null = null;
 let tip: ShadowRoot | null = null;
 const speak = vi.fn();
+const onKnown = vi.fn();
 const marked = () => [...(registry.get('flashcard-saved') ?? [])].map((r) => r.toString());
 
 function start(html: string, over = {}) {
   document.body.innerHTML = html;
-  running = startHighlight({ doc: document, words: WORDS, webUrl: 'https://web.test/', speak, busy: () => false, idle: (fn) => fn(() => 50), onTip: (r) => { tip = r; }, ...over });
+  running = startHighlight({ doc: document, words: WORDS, webUrl: 'https://web.test/', speak, onKnown, busy: () => false, idle: (fn) => fn(() => 50), onTip: (r) => { tip = r; }, ...over });
 }
 // Points the mouse at a word: happy-dom has no layout, so the lookup is stubbed.
 function pointAt(sel: string, offset: number) {
@@ -76,11 +77,40 @@ describe('hộp nghĩa khi rê chuột', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(tip!.textContent).toContain('bank');
     expect(tip!.textContent).toContain('bờ sông');
-    expect(tip!.querySelector('a')!.getAttribute('href')).toBe('https://web.test/#/cards/c1');
-    tip!.querySelector('button')!.click();
+    const links = tip!.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.textContent).toBe('bank'); // the word itself opens the card
+    expect(links[0]!.getAttribute('href')).toBe('https://web.test/#/cards/c1');
+    expect(links[0]!.getAttribute('title')).toBe('Mở thẻ');
+    const known = tip!.querySelector('[data-role=known]')!;
+    expect(known.getAttribute('aria-label')).toBe('Đã thuộc');
+    expect(known.querySelector('svg')).toBeTruthy();
+    expect(known.textContent).toBe('');
+    (tip!.querySelector('[data-role=listen]') as HTMLElement).click();
     expect(speak).toHaveBeenCalledWith('bank');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(tip!.host.isConnected).toBe(false);
+  });
+  test('nút Đã thuộc báo đúng từ rồi đóng hộp', async () => {
+    onKnown.mockClear();
+    start('<p id="a">The banks</p>');
+    pointAt('#a', 5);
+    await vi.advanceTimersByTimeAsync(400);
+    (tip!.querySelector('[data-role=known]') as HTMLElement).click();
+    expect(onKnown).toHaveBeenCalledWith(WORDS[0]);
+    expect(tip!.host.isConnected).toBe(false);
+  });
+  test('thông báo có Hoàn tác, chạy một lần, tự mất sau 6 giây', async () => {
+    const undo = vi.fn();
+    let root!: ShadowRoot;
+    showNotice(document, 'Đã thuộc: bank', { label: 'Hoàn tác', run: undo }, (r) => { root = r; });
+    expect(root.textContent).toContain('Đã thuộc: bank');
+    root.querySelector('button')!.click();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(root.host.isConnected).toBe(false);
+    showNotice(document, 'x', undefined, (r) => { root = r; });
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(root.host.isConnected).toBe(false);
   });
   test('ngoài từ đã lưu, hoặc khi popup tra từ đang mở, thì không hiện', async () => {
     start('<p id="a">The banks</p>');

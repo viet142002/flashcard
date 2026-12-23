@@ -7,6 +7,7 @@ export interface Api {
   push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
   decks(): Promise<Reply<{ decks: Deck[] }>>;
   words(): Promise<Reply<{ words: SavedWord[] }>>;
+  markKnown(id: string, known: boolean): Promise<Reply<unknown>>;
   summary(): Promise<Reply<Summary>>;
 }
 
@@ -42,6 +43,7 @@ export function createApi(o: { baseUrl: string; getToken(): Promise<string | nul
     push: (changes) => call('/sync/push', { method: 'POST', body: { changes } }),
     decks: () => call('/decks', { method: 'GET' }),
     words: () => call('/words', { method: 'GET' }),
+    markKnown: (id, known) => call(`/words/${encodeURIComponent(id)}/known`, { method: 'POST', body: { known } }),
     summary: () => call(`/me/summary?tz=${new Date().getTimezoneOffset()}`, { method: 'GET' }),
   };
 }

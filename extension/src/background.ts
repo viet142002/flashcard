@@ -4,7 +4,7 @@ import { buildGoogleAuthUrl, idTokenNonce, parseIdToken } from './lib/auth';
 import type { Msg } from './messages';
 import { cardMeanings } from './lib/cards';
 import { WORDS_TTL } from './lib/settings';
-import type { Deck, Reply, SavedWords, SyncItem } from './types';
+import type { Deck, Reply, SavedWord, SavedWords, SyncItem } from './types';
 
 export interface BackgroundDeps {
   storage: { get(k: string): Promise<unknown>; set(o: Record<string, unknown>): Promise<void>; remove(k: string): Promise<void> };
@@ -78,6 +78,19 @@ export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply
     return r;
   }
 
+  // FR-32: the server tags the card; the list here changes at once so every tab redraws.
+  async function known(word: SavedWord, value: boolean): Promise<Reply<unknown>> {
+    const r = await guard(d.api.markKnown(word.id, value));
+    if (!r.ok) return r;
+    await loading;
+    const kept = (await d.storage.get('words')) as SavedWords | undefined;
+    if (kept) {
+      const others = kept.list.filter((w) => w.id !== word.id);
+      await d.storage.set({ words: { ...kept, list: value ? others : [word, ...others] } });
+    }
+    return r;
+  }
+
   return async (msg) => {
     switch (msg?.type) {
       case 'session': {
@@ -92,6 +105,7 @@ export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply
       case 'lookupAi': return guard(d.api.lookupAi(msg.word, msg.sentence));
       case 'summary': return guard(d.api.summary());
       case 'words': return words();
+      case 'known': return known(msg.word, msg.known);
       case 'save': return save(msg.changes);
       case 'decks': return decks();
       default: return fail('server');

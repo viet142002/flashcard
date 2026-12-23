@@ -1,4 +1,4 @@
-import type { SyncItem } from './types';
+import type { SavedWord, SyncItem } from './types';
 
 export type Msg =
   | { type: 'session' }
@@ -8,5 +8,6 @@ export type Msg =
   | { type: 'lookupAi'; word: string; sentence: string }
   | { type: 'decks' }
   | { type: 'words' }
+  | { type: 'known'; word: SavedWord; known: boolean }
   | { type: 'save'; changes: SyncItem[] }
   | { type: 'summary' };
