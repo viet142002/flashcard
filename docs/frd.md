@@ -65,7 +65,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-04 | Fallback từ điển | AI lỗi, hết hạn mức hoặc quá 15 giây thì hiện nghĩa từ điển | P0 |
 | FR-05 | Sửa hoặc tự gõ nghĩa | Lưu được thẻ kể cả khi không tra ra từ | P0 |
 | FR-06 | Lưu thẻ | Lưu từ, nghĩa đã chọn, câu gốc và bản dịch câu (nếu có), link, bộ thẻ, tag | P0 |
-| FR-07 | Cảnh báo trùng | Trùng khi cùng từ gốc (không phân biệt hoa thường) trên mọi bộ của người dùng; cho thêm nghĩa vào thẻ cũ hoặc tạo thẻ mới | P1 |
+| FR-07 | Cảnh báo trùng | Trùng khi cùng từ gốc (không phân biệt hoa thường) trên mọi bộ của người dùng; cho thêm nghĩa vào thẻ cũ hoặc tạo thẻ mới. Thêm vào thẻ cũ chỉ thêm nghĩa chưa có, giữ bộ, tag, câu gốc và lịch ôn của thẻ cũ. Ở web, khi chưa tra từ điển thì so theo đúng chữ đã gõ | P1 |
 | FR-08 | Quản lý thẻ | Tìm, sửa, xoá, lọc theo bộ và tag | P0 |
 | FR-09 | Lật thẻ và lặp ngắt quãng | Chấm Quên, Khó, Được, Dễ; lịch ôn cập nhật ngay | P0 |
 | FR-10 | Gõ lại từ | Không phân biệt hoa thường, chỉ ra chỗ sai | P1 |
@@ -141,7 +141,8 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | Endpoint | Việc |
 | --- | --- |
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
-| `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển và kết quả `ai_cache` nếu có |
+| `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
+| `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |
 | `GET /me/summary?tz=` | Số thẻ đến hạn hôm nay (cách đếm như màn Hôm nay: thẻ ôn hạn trước nửa đêm theo `tz`, cộng thẻ mới còn lại trong 20), lượt AI còn lại và hạn mức ngày (`aiLimit`), 5 thẻ lưu gần nhất. `tz` là `getTimezoneOffset()` của máy, thiếu thì tính theo UTC |
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
@@ -217,6 +218,7 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 - Mọi truy vấn lọc theo `user_id` lấy từ phiên đăng nhập.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng văn bản.
 - Giới hạn tần suất theo người dùng; đăng ký giới hạn theo danh sách email.
+- Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 
 ## Kế hoạch

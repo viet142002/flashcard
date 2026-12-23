@@ -78,7 +78,9 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 | Đang chờ AI | Nghĩa từ điển kèm dòng "AI đang chọn nghĩa…" |
 | Hết lượt AI | Nghĩa từ điển, ghi chú "Hết lượt AI hôm nay" |
 | Không tìm thấy | Ô tự gõ đã được chọn sẵn |
-| Từ đã lưu (cùng từ gốc, mọi bộ) | Cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới" |
+| Từ đã lưu (cùng từ gốc, mọi bộ) | Cảnh báo kèm nghĩa cũ, chọn "Thêm vào thẻ cũ" (mặc định, phím Enter) hoặc "Tạo thẻ mới" |
+| Máy chủ hết lượt (429) | "Máy chủ đã hết lượt hôm nay, thử lại sau." |
+| Nghĩa dài quá 2000 ký tự | Khoá nút lưu và nói lý do; ô nghĩa và ô tag tối đa 500 ký tự |
 | Chưa đăng nhập | Nút "Đăng nhập bằng Google" |
 | Mất mạng | Báo lỗi và nút thử lại |
 | Đã lưu | "Đã lưu vào Đọc báo" kèm nút Hoàn tác |
@@ -183,6 +185,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 ### A5. Danh sách thẻ
 
 - Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn). Gõ không dấu vẫn tìm ra nghĩa có dấu; gõ có dấu thì khớp đúng dấu.
+- Hộp thêm thẻ: từ đã có thì bấm Lưu sẽ cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới".
 - Hộp thêm thẻ: con trỏ sẵn ở ô Từ, Esc đóng. Thẻ lưu dạng gốc mà từ điển trả về; đổi từ thì bỏ gợi ý, phiên âm và ví dụ của từ cũ.
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
 - Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.

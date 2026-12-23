@@ -157,6 +157,9 @@ describe('kiểm tra đầu vào và đăng nhập', () => {
     expect((await push('nope')).status).toBe(400);
     expect(await count('cards')).toBe(0);
   });
+  test('tên bảng trùng thuộc tính của Object → 400, không phải 500', async () => {
+    for (const table of ['constructor', 'toString', '__proto__']) expect((await push([{ table, row: {} }])).status).toBe(400);
+  });
   test('thiếu token → 401; token của người dùng đã bị xoá → 401', async () => {
     expect((await app.request('/sync/pull', {}, env)).status).toBe(401);
     expect((await app.request('/sync/push', { method: 'POST', body: '{}' }, env)).status).toBe(401);

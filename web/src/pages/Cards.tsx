@@ -192,11 +192,14 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [duplicate, setDuplicate] = useState<{ id: string; word: string; meaning_vi: string } | null>(null);
 
   const lines = meanings.split('\n').map((m) => m.trim()).filter(Boolean);
 
   function changeWord(next: string) {
     setWord(next);
+    setDuplicate(null);
+    setError('');
     typed.current = next.trim();
     if (found && found.word !== next.trim()) {
       setSuggestions([]); setNote('');
@@ -215,9 +218,20 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
     if (r.data.ipa) setIpa(r.data.ipa);
     setFound({ word: asked, lemma: r.data.lemma, ipa: r.data.ipa, example: r.data.entries.flatMap((e) => e.examples)[0] ?? '' });
   }
-  async function save() {
+  // `anyway`: the user saw the duplicate warning and still wants a second card.
+  async function save(anyway = false) {
     try {
+      const old = anyway ? undefined : await store.findDuplicate(word, found?.lemma);
+      if (old) { setDuplicate(old); return; }
       await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example: found?.example ?? '', lemma: found?.lemma });
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
+    }
+  }
+  async function merge() {
+    try {
+      await store.addMeanings(duplicate!.id, lines);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
@@ -243,10 +257,18 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
             {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
+        {duplicate && <p role="alert">Đã có thẻ “{duplicate.word}”: {parseMeanings(duplicate.meaning_vi).join('; ')}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onClose}>Huỷ</button>
-          <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
+          {duplicate ? (
+            <>
+              <button disabled={lines.length === 0} onClick={() => void save(true)}>Tạo thẻ mới</button>
+              <button className="primary" disabled={lines.length === 0} onClick={() => void merge()}>Thêm vào thẻ cũ</button>
+            </>
+          ) : (
+            <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
+          )}
         </div>
       </div>
     </div>

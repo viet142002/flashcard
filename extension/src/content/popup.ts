@@ -1,11 +1,16 @@
 import { h } from '../dom';
-import { buildSave, buildUndo, type SaveInput } from '../lib/cards';
+import { buildCardUpdate, buildSave, buildUndo, cardMeanings, mergeMeanings, type SaveInput } from '../lib/cards';
 import type { AiResult, ApiError, Deck, LookupResult, PickedText, Reply, SyncItem } from '../types';
 
 const WIDTH = 360;
 const MAX_HEIGHT = 480;
 const MARGIN = 8;
 const SHOWN = 3; // dictionary senses visible before "Xem thêm"
+// Limits mirror the API: it rejects the whole save past them.
+const MAX_MEANING = 500;
+const MAX_MEANINGS_JSON = 2000;
+const MAX_TAGS = 500;
+const QUOTA = 'Máy chủ đã hết lượt hôm nay, thử lại sau.';
 const POS_LABEL: Record<string, string> = { noun: 'danh từ', verb: 'động từ', adj: 'tính từ', adv: 'trạng từ', prep: 'giới từ' };
 
 export function placePopup(anchor: PickedText['rect'], view: { width: number; height: number }): { left: number; top?: number; bottom?: number } {
@@ -88,6 +93,7 @@ select, input[type=text] { color: inherit; background: transparent; border: 1px 
 .status:empty { display: none; }
 .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .note { margin-right: auto; } .error { color: #c92a2a; }
+.dup { color: var(--muted); }
 @media (prefers-color-scheme: dark) { .error { color: #ff8787; } }
 .spinner { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -109,7 +115,8 @@ export function openPopup(o: PopupOptions): Popup {
   let tags = '';
   let phase: 'edit' | 'saving' | 'saved' | 'undone' | 'saveError' = 'edit';
   let saveError: ApiError | null = null;
-  let savedInput: SaveInput | null = null;
+  let buildUndoChanges: (() => SyncItem[]) | null = null;
+  let merged = false;
   let signingIn = false;
   let undoing = false;
   let expanded = false;
@@ -128,7 +135,12 @@ export function openPopup(o: PopupOptions): Popup {
   const data = () => (typeof lookup === 'object' && 'data' in lookup ? lookup.data : null);
   const flat = () => [...new Set((data()?.entries ?? []).flatMap((e) => e.meanings))].slice(0, 30);
   const selectedDeck = () => session?.decks.find((d) => d.id === deckId) ?? null;
-  const canSave = () => !!session?.signedIn && !!selectedDeck() && items.some((i) => i.checked && i.text.trim());
+  const duplicate = () => data()?.duplicate ?? null;
+  const chosen = () => items.filter((i) => i.checked && i.text.trim());
+  const tooLong = (texts: string[]) => JSON.stringify(texts).length > MAX_MEANINGS_JSON;
+  const hasChoice = () => !!session?.signedIn && !!selectedDeck() && chosen().length > 0;
+  const canSave = () => hasChoice() && !tooLong(chosen().map((i) => i.text.trim()));
+  const canMerge = () => { const old = duplicate(); return !!old && hasChoice() && !tooLong(mergeMeanings(old, chosen().map((i) => i.text))); };
 
   function pickDeck() {
     const decks = session?.decks ?? [];
@@ -150,25 +162,37 @@ export function openPopup(o: PopupOptions): Popup {
     items.unshift(item);
   }
 
-  async function save() {
-    if ((phase !== 'edit' && phase !== 'saveError') || !canSave()) return;
+  async function save(merge = false) {
+    if ((phase !== 'edit' && phase !== 'saveError') || !(merge ? canMerge() : canSave())) return;
+    merged = merge;
     phase = 'saving'; saveError = null; render();
     const d = data();
+    if (merge) {
+      const old = duplicate()!;
+      const changes = buildCardUpdate(old, mergeMeanings(old, chosen().map((i) => i.text)), o.now());
+      const at = changes[0]!.row.updated_at as number;
+      await finish(changes, () => buildCardUpdate(old, cardMeanings(old.meaning_vi), o.now(), at));
+      return;
+    }
     const input: SaveInput = {
       cardId, deckId: deckId!, word: o.word, lemma: d?.lemma ?? o.word.toLowerCase(), ipa: d?.ipa ?? '',
       example: d?.entries.flatMap((e) => e.examples)[0] ?? '', sentence: o.sentence, sentenceVi: translated.sentence, url: o.url, tags: tags.trim(),
       meanings: items.filter((i) => i.checked).map((i) => ({ text: i.text, from: i.from })), now: o.now(),
     };
-    const reply = await o.onSave(buildSave(input));
+    await finish(buildSave(input), () => buildUndo(input, o.now()));
+  }
+
+  async function finish(changes: SyncItem[], undoWith: () => SyncItem[]) {
+    const reply = await o.onSave(changes);
     if (closed) return;
-    if (reply.ok) { phase = 'saved'; savedInput = input; } else { phase = 'saveError'; saveError = reply.error; }
+    if (reply.ok) { phase = 'saved'; buildUndoChanges = undoWith; } else { phase = 'saveError'; saveError = reply.error; }
     render();
   }
 
   async function undo() {
-    if (phase !== 'saved' || !savedInput || undoing) return;
+    if (phase !== 'saved' || !buildUndoChanges || undoing) return;
     undoing = true; saveError = null; render();
-    const reply = await o.onSave(buildUndo(savedInput, o.now()));
+    const reply = await o.onSave(buildUndoChanges());
     undoing = false;
     if (closed) return;
     if (reply.ok) phase = 'undone'; else { phase = 'saved'; saveError = reply.error; }
@@ -191,7 +215,7 @@ export function openPopup(o: PopupOptions): Popup {
   root.addEventListener('keydown', (ev) => {
     const e = ev as KeyboardEvent;
     // Enter on a button must stay that button's own action; Enter elsewhere in the popup saves.
-    if (e.key === 'Enter' && !e.isComposing && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); void save(); }
+    if (e.key === 'Enter' && !e.isComposing && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); void save(!!duplicate()); }
     e.stopPropagation(); // typing here must not trigger the host page's keyboard shortcuts
   });
   for (const type of ['keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
@@ -221,7 +245,7 @@ export function openPopup(o: PopupOptions): Popup {
     if (lookup === 'loading') return { text: 'Đang tra…', loading: true, buttons: [] };
     if ('error' in lookup) {
       if (lookup.error === 'auth') return needSignIn();
-      return { text: lookup.error === 'offline' ? 'Mất mạng.' : 'Lỗi máy chủ.', buttons: [retry()] };
+      return { text: lookup.error === 'offline' ? 'Mất mạng.' : lookup.error === 'limit' ? QUOTA : 'Lỗi máy chủ.', buttons: [retry()] };
     }
     if (session && !session.signedIn) return needSignIn();
     if (aiState === 'pending') return { text: 'AI đang chọn nghĩa…', loading: true, buttons: [] };
@@ -232,18 +256,21 @@ export function openPopup(o: PopupOptions): Popup {
 
   function actionsView(): HTMLElement[] {
     const note = (text: string, alert = false) => h('span', { 'data-role': 'save-status', class: alert ? 'note error' : 'note', role: alert ? 'alert' : 'status' }, text);
-    saveButton = btn('save', 'Lưu thẻ', () => void save(), { primary: true, busy: phase === 'saving' ? 'Đang lưu…' : undefined });
-    if (phase !== 'saving') saveButton.disabled = !canSave() || !editable();
+    const busy = (merge: boolean) => (phase === 'saving' && merged === merge ? 'Đang lưu…' : undefined);
+    saveButton = btn('save', duplicate() ? 'Tạo thẻ mới' : 'Lưu thẻ', () => void save(), { primary: !duplicate(), busy: busy(false) });
+    mergeButton = duplicate() ? btn('merge', 'Thêm vào thẻ cũ', () => void save(true), { primary: true, busy: busy(true) }) : null;
+    refreshSave();
+    const buttons = mergeButton ? [saveButton, mergeButton] : [saveButton];
     if (phase === 'saved') {
       const undoButton = btn('undo', 'Hoàn tác', () => void undo(), { busy: undoing ? 'Đang hoàn tác…' : undefined });
-      return [saveError ? note('Không hoàn tác được, thử lại.', true) : note(`✓ Đã lưu vào ${selectedDeck()?.name ?? ''}`), undoButton];
+      return [saveError ? note('Không hoàn tác được, thử lại.', true) : note(merged ? '✓ Đã thêm vào thẻ cũ' : `✓ Đã lưu vào ${selectedDeck()?.name ?? ''}`), undoButton];
     }
     if (phase === 'undone') return [note('Đã hoàn tác.')];
     if (phase === 'saveError') {
       if (saveError === 'auth') return [note('Cần đăng nhập lại.', true), signInButton()];
-      return [note(saveError === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Lỗi máy chủ, chưa lưu được.', true), saveButton];
+      return [note(saveError === 'offline' ? 'Mất mạng, chưa lưu được.' : saveError === 'limit' ? QUOTA : 'Lỗi máy chủ, chưa lưu được.', true), ...buttons];
     }
-    return [saveButton];
+    return buttons;
   }
 
   function sentenceView(): HTMLElement {
@@ -267,6 +294,7 @@ export function openPopup(o: PopupOptions): Popup {
     if (item.editing) {
       row.append(cb);
       const input = h('input', { type: 'text', 'data-role': 'edit-input' });
+      input.maxLength = MAX_MEANING;
       input.value = item.text;
       input.disabled = !editable();
       inputItem.set(input, item);
@@ -285,7 +313,14 @@ export function openPopup(o: PopupOptions): Popup {
   }
 
   let saveButton: HTMLButtonElement | null = null;
-  const refreshSave = () => { if (saveButton) saveButton.disabled = !canSave(); };
+  let mergeButton: HTMLButtonElement | null = null;
+  let lengthNote: HTMLElement | null = null;
+  const refreshSave = () => {
+    if (lengthNote) lengthNote.hidden = !tooLong(chosen().map((i) => i.text.trim()));
+    if (phase === 'saving') return; // the pressed button stays locked while it spins
+    if (saveButton) saveButton.disabled = !canSave() || !editable();
+    if (mergeButton) mergeButton.disabled = !canMerge() || !editable();
+  };
 
   function render() {
     if (closed) return;
@@ -343,13 +378,17 @@ export function openPopup(o: PopupOptions): Popup {
       deck.addEventListener('change', () => { deckId = deck.value; });
       const tag = h('input', { type: 'text', 'data-role': 'tag', placeholder: 'tag' });
       tag.value = tags;
+      tag.maxLength = MAX_TAGS;
       tag.addEventListener('input', () => { tags = tag.value; });
       const panel = h('div', { class: 'line', 'data-role': 'details-panel' }, 'Bộ:', deck, 'Tag:', tag);
       panel.hidden = !showDetails; // most saves keep the default deck and no tag
       const toggle = btn('details', showDetails ? 'Ẩn chi tiết' : 'Thêm chi tiết', () => { showDetails = !showDetails; render(); });
       toggle.className = 'link';
       toggle.setAttribute('aria-expanded', String(showDetails));
-      foot.append(panel, h('div', { class: 'actions', 'data-role': 'actions' }, ...(editable() ? [toggle] : []), ...actionsView()));
+      const old = duplicate();
+      if (old && editable()) foot.append(h('div', { class: 'dup', 'data-role': 'duplicate', role: 'status' }, `Đã có thẻ “${old.word}”: ${cardMeanings(old.meaning_vi).join('; ')}`));
+      lengthNote = h('div', { class: 'error', 'data-role': 'too-long', role: 'alert' }, `Các nghĩa dài quá ${MAX_MEANINGS_JSON} ký tự, bỏ bớt nghĩa.`);
+      foot.append(lengthNote, panel, h('div', { class: 'actions', 'data-role': 'actions' }, ...(editable() ? [toggle] : []), ...actionsView()));
       box.append(foot);
     }
 

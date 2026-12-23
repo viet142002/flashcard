@@ -30,6 +30,16 @@ export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ip
   return null;
 }
 
+// The old meanings plus the new ones it does not have yet.
+const mergeMeanings = (old: Card, added: string[]): string[] => {
+  const out = parseMeanings(old.meaning_vi);
+  const have = new Set(out.map((m) => m.toLowerCase()));
+  for (const m of added.map((x) => x.trim()).filter(Boolean)) {
+    if (!have.has(m.toLowerCase())) { out.push(m); have.add(m.toLowerCase()); }
+  }
+  return out;
+};
+
 const checkDeckName = (name: string) => { if (!name.trim() || name.length > 200) throw new Error('Tên bộ phải có từ 1 đến 200 ký tự.'); };
 
 export function createStore(db: Db, o: { now(): number; uuid(): string }) {
@@ -162,6 +172,24 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
       });
     },
 
+    // The newest card with the same word or base form, in any deck (FR-07).
+    async findDuplicate(word: string, lemma = word): Promise<Card | undefined> {
+      const keys = new Set([word, lemma].map((k) => k.trim().toLowerCase()).filter(Boolean));
+      const same = await db.cards.filter((c) => c.deleted_at === null && (keys.has(c.lemma.toLowerCase()) || keys.has(c.word.toLowerCase()))).toArray();
+      return same.sort((a, b) => b.updated_at - a.updated_at)[0];
+    },
+
+    async addMeanings(id: string, meanings: string[]): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        const old = await db.cards.get(id);
+        if (!old || old.deleted_at !== null) throw new Error('Không tìm thấy thẻ cũ.');
+        const next = { ...old, meaning_vi: JSON.stringify(mergeMeanings(old, meanings)), updated_at: bump(old.updated_at) };
+        const error = validateCard(next);
+        if (error) throw new Error(error);
+        await writeCard(next);
+      });
+    },
+
     // Valid rows are written even when others fail; the report names each rejected line.
     async importCards(rows: ImportRow[], opts: { deckId: string; onDuplicate: OnDuplicate }): Promise<ImportReport> {
       if (rows.length > MAX_ROWS) throw new Error('Mỗi lần nhập tối đa 1.000 dòng.');
@@ -190,11 +218,9 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
             report.created++;
             continue;
           }
-          const meanings = parseMeanings(old.meaning_vi);
-          const have = new Set(meanings.map((m) => m.toLowerCase()));
-          const added = opts.onDuplicate === 'merge' ? r.meanings.filter((m) => !have.has(m.toLowerCase())) : [];
-          if (!added.length) { report.skipped++; continue; }
-          const next = { ...old, meaning_vi: JSON.stringify([...meanings, ...added]), updated_at: bump(old.updated_at) };
+          const merged = opts.onDuplicate === 'merge' ? mergeMeanings(old, r.meanings) : [];
+          if (merged.length <= parseMeanings(old.meaning_vi).length) { report.skipped++; continue; }
+          const next = { ...old, meaning_vi: JSON.stringify(merged), updated_at: bump(old.updated_at) };
           const tooLong = validateCard(next);
           if (tooLong) { report.errors.push({ line: r.line, reason: tooLong }); continue; }
           await writeCard(next);

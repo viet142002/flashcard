@@ -59,7 +59,7 @@ export const pushHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const items: { table: SyncTable; row: Record<string, string | number | null> }[] = [];
   for (const it of raw) {
     const table = (it as SyncItem | null)?.table;
-    const row = table && table in SPEC ? clean(table, (it as SyncItem).row) : null;
+    const row = table && Object.hasOwn(SPEC, table) ? clean(table, (it as SyncItem).row) : null;
     if (!table || !row) return bad(c, 'bad_item');
     items.push({ table, row });
   }

@@ -11,6 +11,12 @@ export const requireUser = (deps: Deps): MiddlewareHandler<AppEnv> => async (c, 
   await next();
 };
 
+// A session outlives a deleted account. Goes after requireUser on routes that do not already check.
+export const requireAccount = (): MiddlewareHandler<AppEnv> => async (c, next) => {
+  if (!(await c.env.DB.prepare('SELECT 1 x FROM users WHERE id = ?').bind(c.get('userId')).first())) return c.json({ error: 'unauthorized' }, 401);
+  await next();
+};
+
 const allowed = (env: Env, email: string) =>
   env.ALLOWED_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
 

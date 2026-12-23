@@ -62,3 +62,8 @@ test('cleanUrl', () => {
   expect(cleanUrl('file:///a')).toBe('');
   expect(cleanUrl('rác')).toBe('');
 });
+
+test('cleanUrl bỏ token, mật khẩu và khoá trong URL, giữ tham số thường', () => {
+  expect(cleanUrl('https://u:pw@a.test/p?id=7&access_token=abc&q=x&API_KEY=1&sig=2&password=3&code=4&sessionid=5')).toBe('https://a.test/p?id=7&q=x');
+  expect(cleanUrl('https://a.test/p?X-Amz-Signature=1&auth=2&author=nam&keyword=k')).toBe('https://a.test/p?author=nam&keyword=k');
+});
