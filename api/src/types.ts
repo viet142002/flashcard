@@ -4,6 +4,8 @@ export interface Env {
   SESSION_SECRET: string;
   ALLOWED_EMAILS: string;
   ADMIN_EMAILS?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
   GOOGLE_CLIENT_IDS: string;
   ALLOWED_ORIGINS: string;
   RATE_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };

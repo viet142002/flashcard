@@ -5,6 +5,7 @@ import { config } from './config';
 import { createApi } from './lib/api';
 import { adoptAccount } from './lib/account';
 import { db } from './lib/db';
+import { refreshReminder } from './lib/reminder';
 import { session } from './lib/session';
 import { speak } from './lib/speech';
 import { createStore } from './lib/store';
@@ -82,5 +83,6 @@ const router = createHashRouter([{ path: '*', element: <AppRoutes /> }]);
 export default function App() {
   const token = useSyncExternalStore(session.onChange, session.get);
   useEffect(() => (token ? sync.start() : undefined), [token]);
+  useEffect(() => { if (token) void refreshReminder(api, db); }, [token]);
   return <ServicesContext.Provider value={services}><RouterProvider router={router} /></ServicesContext.Provider>;
 }

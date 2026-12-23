@@ -37,7 +37,7 @@ test('DELETE /me xoá toàn bộ dữ liệu của mình, không đụng ngườ
 
 test('mọi bảng có cột user_id đều được DELETE /me dọn', async () => {
   const tables = (await env.DB.prepare("SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = 'user_id'").all<{ name: string }>()).results.map((r) => r.name);
-  expect(tables.sort()).toEqual(['ai_usage', 'cards', 'decks', 'review_logs', 'review_states', 'shared_decks']);
+  expect(tables.sort()).toEqual(['ai_usage', 'cards', 'decks', 'reminders', 'review_logs', 'review_states', 'shared_decks']);
 });
 
 test('email bị bỏ khỏi danh sách: phiên cũ hết dùng được, nhưng vẫn xoá được dữ liệu', async () => {

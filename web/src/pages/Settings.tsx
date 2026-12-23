@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Confirm } from '../components/Confirm';
 import { Icon } from '../components/Icon';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
+import { disableReminder } from '../lib/reminder';
 import type { Session } from '../lib/session';
 import { NEW_PER_DAY } from '../lib/study';
 import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
@@ -82,6 +84,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   async function signOut() {
     setUnsynced(null);
     if (sync.getStatus().running) await sync.syncNow(); // let the run in flight finish, or it would write after the wipe
+    await disableReminder(api, db); // needs the session, and this device stops being theirs
     session.clear(); // stops the periodic sync, so nothing can pull data back in after the wipe
     await clearLocal(db);
     onSignOut();
@@ -122,6 +125,8 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
           {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
         </div>
       </div>
+
+      <ReminderSettings api={api} db={db} />
 
       <h2 className="group">Giọng đọc</h2>
       <div className="card rows">

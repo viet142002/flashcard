@@ -20,6 +20,9 @@ export interface Api {
   saveSettings(s: { newPerDay: number }): Promise<Reply<unknown>>;
   deleteAccount(): Promise<Reply<unknown>>;
   summary(): Promise<Reply<Summary>>;
+  reminderKey(): Promise<Reply<{ key: string }>>;
+  saveReminder(r: { endpoint: string; minute: number; tz: number }): Promise<Reply<unknown>>;
+  deleteReminder(endpoint: string): Promise<Reply<unknown>>;
   listMembers(): Promise<Reply<{ members: Member[]; ai: { used: number; capacity: number } }>>; // 'auth' for anyone but an admin
   saveMember(m: { email: string; aiLimit?: number; blocked?: boolean }): Promise<Reply<unknown>>;
 }
@@ -59,6 +62,9 @@ export function createApi(o: { baseUrl: string; getToken(): string | null; fetch
     getShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'GET' }),
     deleteShare: (id) => call(`/shares/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     summary: () => call('/me/summary', { method: 'GET' }),
+    reminderKey: () => call('/me/reminder/key', { method: 'GET' }),
+    saveReminder: (r) => call('/me/reminder', { method: 'POST', body: r }),
+    deleteReminder: (endpoint) => call('/me/reminder', { method: 'DELETE', body: { endpoint } }),
     listMembers: () => call('/admin/members', { method: 'GET' }),
     saveMember: (m) => call('/admin/members', { method: 'POST', body: m }),
   };
