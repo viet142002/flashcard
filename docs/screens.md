@@ -31,6 +31,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 - Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
 - Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
 - Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt (web thêm Gõ chữ).
+- Web cài được như app (FR-21), tên "Flashcard", icon hai thẻ chồng trên nền chàm; extension dùng cùng icon. Đã mở một lần thì mất mạng vẫn mở được; bản mới có hiệu lực ở lần mở sau.
 - Thanh dưới trên web là thanh nổi nền kính: mỗi mục là một nút tròn có biểu tượng; mục đang chọn tô màu và mở ra kèm tên. Trình đọc màn hình vẫn đọc tên mọi mục.
 
 ## Extension
