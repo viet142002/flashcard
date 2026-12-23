@@ -8,12 +8,11 @@ import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/spee
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
 
-const DAILY_AI = 50;
 const DICTIONARY = 'https://github.com/skypediacode/english-vietnamese-dictionary';
 
 export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: Db; sync: Sync; session: Session; onSignOut(): void }) {
   const [email] = useState(() => session.email());
-  const [ai, setAi] = useState<number | 'error' | null>(null);
+  const [ai, setAi] = useState<{ remaining: number; limit?: number } | 'error' | null>(null);
   const [syncNote, setSyncNote] = useState('');
   const [voice, setVoice] = useState(() => speechPrefs.get());
   const changeVoice = (next: SpeechPrefs) => { speechPrefs.set(next); setVoice(speechPrefs.get()); };
@@ -31,7 +30,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   useEffect(() => {
     let alive = true;
     setAi(null);
-    void api.summary().then((r) => { if (alive) setAi(r.ok ? r.data.aiRemaining : 'error'); });
+    void api.summary().then((r) => { if (alive) setAi(r.ok ? { remaining: r.data.aiRemaining, limit: r.data.aiLimit } : 'error'); });
     return () => { alive = false; };
   }, [api, attempt]);
 
@@ -83,7 +82,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
       </section>
       <section>
         <h2>Lượt AI hôm nay</h2>
-        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : `Đã dùng ${DAILY_AI - ai}, còn ${ai}.`}</p>
+        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : ai.limit === undefined ? `Còn ${ai.remaining} lượt.` : `Đã dùng ${Math.max(0, ai.limit - ai.remaining)}, còn ${ai.remaining}.`}</p>
         {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
       </section>
       <section>

@@ -1,18 +1,37 @@
 import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from './app';
-import { remainingToday } from './ai';
+import { DEFAULT_LIMIT, remainingToday } from './ai';
 import type { Deps } from './types';
+
+const DAY = 86_400_000;
+const NEW_PER_DAY = 20; // same as web/src/lib/study.ts
+
+// tz is the client's Date.getTimezoneOffset() in minutes; clients that do not send it get UTC days.
+function localToday(now: number, tz: string | undefined): number {
+  const n = Number(tz);
+  const offset = (Number.isInteger(n) && Math.abs(n) <= 840 ? n : 0) * 60_000;
+  return Math.floor((now - offset) / DAY) * DAY + offset;
+}
 
 export const summaryHandler = (deps: Deps): MiddlewareHandler<AppEnv> => async (c) => {
   const userId = c.get('userId');
   const db = c.env.DB;
   const now = deps.now();
-  const [due, recent, aiRemaining] = await Promise.all([
-    db.prepare('SELECT COUNT(*) n FROM review_states s JOIN cards c ON c.id = s.card_id WHERE s.user_id = ? AND s.due_at <= ? AND c.deleted_at IS NULL')
-      .bind(userId, now).first<{ n: number }>(),
+  const today = localToday(now, c.req.query('tz'));
+  const tomorrow = today + DAY;
+  // Same count as the web's Today screen: reviews due before local midnight plus today's remaining new cards.
+  const [due, fresh, introduced, recent, aiRemaining, user] = await Promise.all([
+    db.prepare('SELECT COUNT(*) n FROM review_states s JOIN cards c ON c.id = s.card_id WHERE s.user_id = ? AND s.reps > 0 AND s.due_at < ? AND c.deleted_at IS NULL')
+      .bind(userId, tomorrow).first<{ n: number }>(),
+    db.prepare('SELECT COUNT(*) n FROM (SELECT 1 FROM cards c LEFT JOIN review_states s ON s.card_id = c.id WHERE c.user_id = ? AND c.deleted_at IS NULL AND COALESCE(s.reps, 0) = 0 LIMIT ?)')
+      .bind(userId, NEW_PER_DAY).first<{ n: number }>(),
+    db.prepare('SELECT COUNT(DISTINCT card_id) n FROM review_logs l WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at < ? AND NOT EXISTS (SELECT 1 FROM review_logs p WHERE p.card_id = l.card_id AND p.reviewed_at < ?)')
+      .bind(userId, today, tomorrow, today).first<{ n: number }>(),
     db.prepare('SELECT id, word, meaning_vi, updated_at FROM cards WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 5')
       .bind(userId).all(),
     remainingToday(db, userId, now),
+    db.prepare('SELECT ai_limit FROM users WHERE id = ?').bind(userId).first<{ ai_limit: number }>(),
   ]);
-  return c.json({ due: due?.n ?? 0, aiRemaining, recent: recent.results });
+  const newToday = Math.min(fresh?.n ?? 0, Math.max(0, NEW_PER_DAY - (introduced?.n ?? 0)));
+  return c.json({ due: (due?.n ?? 0) + newToday, aiRemaining, aiLimit: user?.ai_limit ?? DEFAULT_LIMIT, recent: recent.results });
 };

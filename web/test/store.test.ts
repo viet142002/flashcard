@@ -99,6 +99,16 @@ describe('listCards', () => {
     expect((await store.listCards({ query: 'sông' })).map((c) => c.id).sort()).toEqual([a.id, b.id].sort());
     expect((await store.listCards({ deckId: 'd2', query: 'bank' }))).toEqual([]);
   });
+  test('gõ không dấu vẫn ra; gõ có dấu thì khớp đúng dấu', async () => {
+    const a = await addCard({ word: 'resilient', meaning_vi: '["kiên cường"]' });
+    const b = await addCard({ word: 'bank', meaning_vi: '["bờ sông"]' });
+    const c = await addCard({ word: 'go', meaning_vi: '["Đi"]' });
+    const ids = async (query: string) => (await store.listCards({ query })).map((x) => x.id);
+    expect(await ids('kien cuong')).toEqual([a.id]);
+    expect(await ids('bo song')).toEqual([b.id]);
+    expect(await ids('di')).toEqual([c.id]);
+    expect(await ids('bó')).toEqual([]);
+  });
   test('lọc theo trạng thái mới, đến hạn, đang học', async () => {
     const fresh = await addCard({}, 0, 0);
     const due = await addCard({}, 3, 900);

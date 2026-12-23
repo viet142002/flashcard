@@ -19,7 +19,7 @@ beforeEach(async () => {
 
 describe('Cài đặt (A9)', () => {
   test('hiện email, lượt AI, lần đồng bộ cuối và ghi nguồn từ điển', async () => {
-    vi.mocked(ctx.api.summary).mockResolvedValue({ ok: true, data: { due: 0, aiRemaining: 43, recent: [] } });
+    vi.mocked(ctx.api.summary).mockResolvedValue({ ok: true, data: { due: 0, aiRemaining: 43, aiLimit: 50, recent: [] } });
     await ctx.db.meta.put({ key: 'lastSyncAt', value: Date.UTC(2026, 11, 10, 3) });
     show();
     expect(screen.getByText('a@x.com')).toBeInTheDocument();
@@ -27,6 +27,16 @@ describe('Cài đặt (A9)', () => {
     expect(await screen.findByText(/đồng bộ lần cuối: .*2026/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /english-vietnamese-dictionary/i })).toHaveAttribute('href', 'https://github.com/skypediacode/english-vietnamese-dictionary');
     expect(screen.getByText(/CC BY-SA 4\.0/)).toBeInTheDocument();
+  });
+  test('hạn mức riêng: số đã dùng tính theo aiLimit', async () => {
+    vi.mocked(ctx.api.summary).mockResolvedValue({ ok: true, data: { due: 0, aiRemaining: 150, aiLimit: 200, recent: [] } });
+    show();
+    expect(await screen.findByText('Đã dùng 50, còn 150.')).toBeInTheDocument();
+  });
+  test('máy chủ cũ không trả aiLimit: chỉ hiện số còn lại', async () => {
+    vi.mocked(ctx.api.summary).mockResolvedValue({ ok: true, data: { due: 0, aiRemaining: 150, recent: [] } });
+    show();
+    expect(await screen.findByText('Còn 150 lượt.')).toBeInTheDocument();
   });
   test('mất mạng khi lấy lượt AI: báo Không tải được, phần khác vẫn hiện', async () => {
     vi.mocked(ctx.api.summary).mockResolvedValue({ ok: false, error: 'offline' });

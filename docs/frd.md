@@ -143,7 +143,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển và kết quả `ai_cache` nếu có |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |
-| `GET /me/summary` | Số thẻ đến hạn, lượt AI còn lại, 5 thẻ lưu gần nhất |
+| `GET /me/summary?tz=` | Số thẻ đến hạn hôm nay (cách đếm như màn Hôm nay: thẻ ôn hạn trước nửa đêm theo `tz`, cộng thẻ mới còn lại trong 20), lượt AI còn lại và hạn mức ngày (`aiLimit`), 5 thẻ lưu gần nhất. `tz` là `getTimezoneOffset()` của máy, thiếu thì tính theo UTC |
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
 | `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
 | `DELETE /me` | Xoá tài khoản và dữ liệu |

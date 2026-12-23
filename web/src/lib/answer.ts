@@ -3,6 +3,10 @@ import { parseMeanings } from './store';
 
 const normalize = (s: string) => s.normalize('NFC').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
+export const hasAccent = (s: string): boolean => /[\p{M}đ]/iu.test(s.normalize('NFD'));
+// "Kiên cường" → "kien cuong", for searching without typing accents.
+export const fold = (s: string): string => normalize(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+
 export function isCorrect(typed: string, card: { word: string; lemma: string }): boolean {
   const t = normalize(typed);
   return t !== '' && (t === normalize(card.word) || t === normalize(card.lemma));

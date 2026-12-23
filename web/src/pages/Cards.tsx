@@ -185,7 +185,9 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
   const [word, setWord] = useState('');
   const [meanings, setMeanings] = useState('');
   const [ipa, setIpa] = useState('');
-  const [example, setExample] = useState('');
+  // What the dictionary said, and for which word: none of it may follow the user to a different word.
+  const [found, setFound] = useState<{ word: string; lemma: string; ipa: string; example: string } | null>(null);
+  const typed = useRef('');
   const [deckId, setDeckId] = useState(defaultDeckId);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -193,17 +195,29 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
 
   const lines = meanings.split('\n').map((m) => m.trim()).filter(Boolean);
 
+  function changeWord(next: string) {
+    setWord(next);
+    typed.current = next.trim();
+    if (found && found.word !== next.trim()) {
+      setSuggestions([]); setNote('');
+      if (ipa === found.ipa) setIpa('');
+      setFound(null);
+    }
+  }
   async function search() {
+    const asked = word.trim();
+    typed.current = asked;
     setNote(''); setSuggestions([]);
-    const r = await lookup(word.trim());
+    const r = await lookup(asked);
+    if (typed.current !== asked) return; // the word changed while we waited
     if (!r.ok || !r.data.found) { setNote('Không tra được từ điển, bạn vẫn có thể tự gõ nghĩa.'); return; }
     setSuggestions([...new Set(r.data.entries.flatMap((e) => e.meanings))]);
     if (r.data.ipa) setIpa(r.data.ipa);
-    setExample(r.data.entries.flatMap((e) => e.examples)[0] ?? '');
+    setFound({ word: asked, lemma: r.data.lemma, ipa: r.data.ipa, example: r.data.entries.flatMap((e) => e.examples)[0] ?? '' });
   }
   async function save() {
     try {
-      await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example });
+      await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example: found?.example ?? '', lemma: found?.lemma });
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
@@ -212,9 +226,9 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true">
+      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true" onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose(); }}>
         <h2 style={{ margin: 0 }}>Thêm thẻ</h2>
-        <label>Từ <input type="text" value={word} onChange={(e) => setWord(e.target.value)} /></label>
+        <label>Từ <input type="text" autoFocus value={word} onChange={(e) => changeWord(e.target.value)} /></label>
         <button disabled={!word.trim()} onClick={() => void search()}>Tra từ điển</button>
         {note && <p className="muted">{note}</p>}
         {suggestions.length > 0 && (

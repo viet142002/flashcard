@@ -85,7 +85,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 
 ### E3. Menu trên thanh công cụ
 
-- Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`).
+- Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`, cùng cách đếm với màn Hôm nay).
 - Công tắc "Bật trên trang này".
 - 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
 
@@ -182,7 +182,8 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A5. Danh sách thẻ
 
-- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn).
+- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn). Gõ không dấu vẫn tìm ra nghĩa có dấu; gõ có dấu thì khớp đúng dấu.
+- Hộp thêm thẻ: con trỏ sẵn ở ô Từ, Esc đóng. Thẻ lưu dạng gốc mà từ điển trả về; đổi từ thì bỏ gợi ý, phiên âm và ví dụ của từ cũ.
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
 - Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.
 - Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.

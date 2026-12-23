@@ -40,6 +40,6 @@ export function createApi(o: { baseUrl: string; getToken(): Promise<string | nul
     lookupAi: (word, sentence) => call('/lookup/ai', { method: 'POST', body: { word, sentence } }),
     push: (changes) => call('/sync/push', { method: 'POST', body: { changes } }),
     pull: (since) => call(`/sync/pull?since=${since}`, { method: 'GET' }),
-    summary: () => call('/me/summary', { method: 'GET' }),
+    summary: () => call(`/me/summary?tz=${new Date().getTimezoneOffset()}`, { method: 'GET' }),
   };
 }

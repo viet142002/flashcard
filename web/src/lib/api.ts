@@ -1,6 +1,6 @@
 import type { Reply, SyncItem } from '../types';
 
-export interface Summary { due: number; aiRemaining: number; recent: { id: string; word: string; meaning_vi: string; updated_at: number }[] }
+export interface Summary { due: number; aiRemaining: number; aiLimit?: number; recent: { id: string; word: string; meaning_vi: string; updated_at: number }[] }
 export interface DictEntry { pos: string; ipa: string; meanings: string[]; examples: string[] }
 export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[] }
 
