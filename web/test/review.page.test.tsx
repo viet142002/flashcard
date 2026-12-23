@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor , within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor , within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Review } from '../src/pages/Review';
@@ -20,7 +20,8 @@ const show = () => renderAt(
     <Route path="/review" element={<Review db={ctx.db} store={ctx.store} speak={speak} now={() => clock.now} />} />
     <Route path="/" element={<p>MÀN HÔM NAY</p>} />
   </Routes>, ctx.services, '/review');
-const word = (name: string) => screen.findByRole('heading', { name });
+// The heading shows before React attaches the screen's key listener; flush that before pressing keys.
+const word = async (name: string) => { await screen.findByRole('heading', { name }); await act(async () => {}); };
 const flip = () => fireEvent.click(screen.getByRole('button', { name: 'Hiện đáp án' }));
 const rate = (label: string) => fireEvent.click(screen.getByRole('button', { name: label }));
 const key = (k: string, extra: object = {}, target: Element | Window = window) => fireEvent.keyDown(target, { key: k, ...extra });
