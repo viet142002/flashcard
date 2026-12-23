@@ -1,0 +1,31 @@
+/* Shared by the toolbar menu and the settings page; colours match the popup. */
+:root { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e2e2e6; --control: #8e8e96; --accent: #2457d6; --accent-fg: #fff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1e1f22; --fg: #ececf0; --muted: #a0a0a8; --line: #3a3b40; --control: #74767e; --accent: #7aa2ff; --accent-fg: #11131a; } }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+a { color: var(--accent); }
+p, h1, h2 { margin: 0; }
+button, select, input[type=text] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--control); border-radius: 8px; min-height: 32px; padding: 4px 12px; }
+button { cursor: pointer; }
+button:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+button.primary:not(:disabled):hover { background: var(--accent); filter: brightness(1.12); }
+button:not(:disabled):active { transform: scale(.98); }
+input[type=range] { min-height: 24px; accent-color: var(--accent); }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
+ul { margin: 0; padding: 0; list-style: none; }
+.muted { color: var(--muted); }
+
+/* Toolbar menu */
+.menu { padding: 12px; display: grid; gap: 8px; }
+.menu .due { font-size: 24px; font-weight: 600; }
+.menu li { padding: 4px 0; border-top: 1px solid var(--line); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 296px; }
+
+/* Settings page */
+.options { display: grid; gap: 12px; }
+.options section { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; justify-items: start; }
+.options h2 { font-size: 15px; }
+.options li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+.options .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

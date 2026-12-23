@@ -13,30 +13,36 @@ const firstMeaning = (json: string): string => {
 };
 
 export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): void {
-  const button = (role: string, label: string, on: () => void) => { const b = h('button', { 'data-role': role }, label); b.addEventListener('click', on); return b; };
+  const button = (role: string, label: string, on: () => void, primary = false) => {
+    const b = h('button', { 'data-role': role, ...(primary ? { class: 'primary' } : {}) }, label);
+    b.addEventListener('click', on);
+    return b;
+  };
   const kids: Node[] = [];
   if (!s.signedIn) {
-    kids.push(h('p', {}, 'Đăng nhập để tra và lưu từ.'), button('signin', 'Đăng nhập bằng Google', hd.onSignIn));
+    kids.push(h('p', {}, 'Đăng nhập để tra và lưu từ.'), button('signin', 'Đăng nhập bằng Google', hd.onSignIn, true));
   } else {
-    kids.push(h('p', {}, s.email ?? ''));
+    kids.push(h('p', { class: 'muted' }, s.email ?? ''));
     if (s.loading) kids.push(h('p', { role: 'status' }, 'Đang tải…'));
-    if (s.summary) {
-      kids.push(h('p', {}, `AI còn lại hôm nay: ${s.summary.aiRemaining}`), h('p', {}, `Thẻ đến hạn: ${s.summary.due}`));
-      if (s.summary.recent.length) {
-        kids.push(h('p', {}, 'Lưu gần nhất:'), h('ul', {}, ...s.summary.recent.map((r) => h('li', {}, `${r.word} — ${firstMeaning(r.meaning_vi)}`))));
-      }
-    }
+    if (s.summary) kids.push(h('p', { class: 'due', 'data-role': 'due' }, `${s.summary.due} thẻ đến hạn`));
+    if (s.webUrl) kids.push(button('open-web', 'Mở web để ôn', hd.onOpenWeb, true));
+    if (s.summary) kids.push(h('p', { class: 'muted' }, `AI còn lại hôm nay: ${s.summary.aiRemaining}`));
     if (s.host) {
       const toggle = h('input', { type: 'checkbox', 'data-role': 'host-toggle' });
       toggle.checked = s.hostEnabled;
       toggle.addEventListener('click', hd.onToggleHost);
       kids.push(h('label', {}, toggle, ` Bật trên trang này (${s.host})`));
     }
-    if (s.webUrl) kids.push(button('open-web', 'Mở web để ôn', hd.onOpenWeb));
+    if (s.summary?.recent.length) {
+      kids.push(h('p', { class: 'muted' }, 'Lưu gần nhất'), h('ul', {}, ...s.summary.recent.map((r) => {
+        const text = `${r.word} — ${firstMeaning(r.meaning_vi)}`;
+        return h('li', { title: text }, text); // one line each; the full text is in the tooltip
+      })));
+    }
   }
   if (s.update) kids.push(button('update', `Có bản mới ${s.update}, tải về`, hd.onUpdate));
   kids.push(button('open-options', 'Cài đặt', hd.onOpenOptions));
-  root.replaceChildren(h('div', { style: 'padding:12px;display:grid;gap:6px' }, ...kids));
+  root.replaceChildren(h('div', { class: 'menu' }, ...kids));
 }
 
 async function main() {
