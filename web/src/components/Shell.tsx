@@ -23,7 +23,8 @@ const TABS: [string, string, string][] = [
 export function Shell() {
   const { sync } = useServices();
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
-  const first = useLocation().pathname.split('/')[1] ?? '';
+  const { pathname } = useLocation();
+  const first = pathname.split('/')[1] ?? '';
   const current = UNDER[first] ?? `/${first}`;
   return (
     <div className="shell">
@@ -39,7 +40,7 @@ export function Shell() {
           <button className="sync-now" disabled={status.running} onClick={() => void sync.syncNow()}>Đồng bộ ngay</button>
         </div>
       </nav>
-      <main><Outlet /></main>
+      <main key={pathname}><Outlet /></main>{/* keyed so each screen plays its entrance */}
     </div>
   );
 }

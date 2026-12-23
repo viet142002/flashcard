@@ -21,6 +21,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Every button answers the pointer and the press. */
 button:not(:disabled):hover, a.button:hover { filter: brightness(.95); }
 button:not(:disabled):active, a.button:active { transform: scale(.97); }
+/* Phones paint their own rectangle over a tapped control; the press effect above already answers the tap. */
+a, button, summary, label { -webkit-tap-highlight-color: transparent; }
 @media (prefers-color-scheme: dark) { button:not(:disabled):hover, a.button:hover { filter: brightness(1.15); } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=text], input[type=search], input[type=number], select, textarea { background: var(--field, var(--surface)); border: 0; border-radius: 10px; padding: .5rem .7rem; width: 100%; }
@@ -404,3 +406,34 @@ button.row-item.danger { color: var(--danger); }
 .stepper input[type=number] { width: 4rem; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { display: none; }
 .stepper button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; }
+
+/* Motion. Everything here is dropped when the system asks for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* A damped spring: overshoots about 8% and settles. */
+  :root { --spring: linear(0, .11 4%, .37 9%, .72 16%, .96 23%, 1.07 30%, 1.08 36%, 1.04 46%, .99 58%, .99 70%, 1); }
+  button, a.button, .shell nav a { transition: transform .4s var(--spring), background-color .25s, filter .15s; }
+  .shell nav a:active { transform: scale(.9); }
+  .tab-icon { transition: background-color .25s, stroke .25s; }
+  @media (max-width: 899px) {
+    .tab-label { transition: max-width .45s var(--spring), padding .45s var(--spring), opacity .2s; }
+    .shell nav a[aria-current=page] .tab-icon { animation: tab-pop .5s var(--spring); }
+  }
+  @keyframes tab-pop { from { transform: scale(.55); } }
+
+  /* No fill mode: a transform left on main would trap the fixed sheets and toasts inside it. */
+  .shell main { animation: page-in .28s ease-out; }
+  @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+  .flashcard { animation: card-in .35s ease-out; }
+  .flashcard.flipped { animation: card-flip .55s var(--spring); }
+  @keyframes card-in { from { opacity: 0; transform: translateX(2rem); } }
+  @keyframes card-flip { from { transform: perspective(900px) rotateY(-90deg); } to { transform: perspective(900px) rotateY(0); } }
+
+  dialog.modal[open] { animation: sheet-up .4s var(--spring); }
+  .toast, .answer-card { animation: rise .3s ease-out; }
+  .options button.option-ok { animation: tab-pop .4s var(--spring); }
+  .options button.option-bad { animation: shake .3s ease-in-out; }
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(2rem); } }
+  @keyframes rise { from { opacity: 0; translate: 0 .75rem; } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+}
