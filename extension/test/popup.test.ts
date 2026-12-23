@@ -284,10 +284,28 @@ describe('bàn phím, đóng, an toàn', () => {
 describe('vị trí', () => {
   test('placePopup: dưới vùng chọn khi đủ chỗ, lật lên khi sát đáy, kẹp trong màn hình', () => {
     const view = { width: 1024, height: 768 };
-    expect(placePopup({ left: 100, top: 100, right: 130, bottom: 120 }, view)).toEqual({ left: 100, top: 128 });
-    expect(placePopup({ left: 100, top: 700, right: 130, bottom: 720 }, view)).toEqual({ left: 100, bottom: 76 });
+    expect(placePopup({ left: 100, top: 100, right: 130, bottom: 120 }, view)).toEqual({ left: 100, top: 128, maxHeight: 480 });
+    expect(placePopup({ left: 100, top: 700, right: 130, bottom: 720 }, view)).toEqual({ left: 100, bottom: 76, maxHeight: 480 });
     expect(placePopup({ left: 1000, top: 100, right: 1020, bottom: 120 }, view).left).toBe(1024 - 360 - 8);
     expect(placePopup({ left: -50, top: 100, right: -20, bottom: 120 }, view).left).toBe(8);
+  });
+  test('chỗ trống ít hơn 480 px: chiều cao bị giới hạn đúng bằng chỗ trống, AI về cũng không tràn màn hình', () => {
+    const view = { width: 1024, height: 600 };
+    expect(placePopup({ left: 100, top: 200, right: 130, bottom: 220 }, view)).toEqual({ left: 100, top: 228, maxHeight: 364 });
+    expect(placePopup({ left: 100, top: 360, right: 130, bottom: 380 }, view)).toEqual({ left: 100, bottom: 248, maxHeight: 344 });
+  });
+  test('hai phía đều chật: dán vào mép màn hình, vẫn nằm trọn trong khung nhìn', () => {
+    const view = { width: 1024, height: 400 };
+    expect(placePopup({ left: 100, top: 210, right: 130, bottom: 230 }, view)).toEqual({ left: 100, top: 8, maxHeight: 260 });
+    expect(placePopup({ left: 100, top: 160, right: 130, bottom: 180 }, view)).toEqual({ left: 100, bottom: 8, maxHeight: 260 });
+  });
+  test('vùng chọn đã cuộn khỏi màn hình: popup vẫn ở trong khung nhìn', () => {
+    const view = { width: 1024, height: 768 };
+    expect(placePopup({ left: 100, top: -300, right: 130, bottom: -280 }, view).top).toBe(8);
+  });
+  test('popup giới hạn chiều cao theo chỗ trống', () => {
+    setup({ anchor: { left: 100, top: 400, right: 130, bottom: 420 } });
+    expect(q('[data-role=box]').style.maxHeight).toBe(`${Math.min(480, 400 - 16)}px`);
   });
   test('popup áp dụng vị trí lên host', () => {
     setup({ anchor: { left: 1000, top: 700, right: 1020, bottom: 720 } });
@@ -458,13 +476,25 @@ describe('trạng thái tải ngay tại nơi bấm', () => {
 describe('nút Lưu luôn trong tầm mắt', () => {
   test('vẽ lại không làm popup nhảy về đầu', () => {
     const p = setup(); ready(p);
-    q('[data-role=box]').scrollTop = 120;
+    q('[data-role=body]').scrollTop = 120;
     p.setAi(ai());
-    expect(q('[data-role=box]').scrollTop).toBe(120);
+    expect(q('[data-role=body]').scrollTop).toBe(120);
   });
-  test('thanh bộ, tag và nút Lưu được ghim ở đáy popup', () => {
+  test('đầu và chân popup đứng yên, chỉ phần giữa cuộn', () => {
     const p = setup(); ready(p);
-    expect(root.querySelector('style')!.textContent).toMatch(/\.foot \{[^}]*position: sticky;[^}]*bottom: 0/);
+    expect([...q('[data-role=box]').children].map((c) => c.className)).toEqual(['head', 'body', 'foot']);
+    const css = root.querySelector('style')!.textContent!;
+    expect(css).toMatch(/\.body \{[^}]*min-height: 0;[^}]*overflow: auto/);
+    expect(css).toMatch(/\.box \{[^}]*flex-direction: column/);
+  });
+  test('AI đang chọn nghĩa giữ chỗ ngay trong danh sách nên khi AI về các dòng không bị đẩy', () => {
+    const p = setup(); ready(p);
+    const list = () => q('.list');
+    expect(list().firstElementChild!.getAttribute('data-role')).toBe('status');
+    expect(q('[data-role=sentence-wait]')).toBeTruthy();
+    p.setAi(ai());
+    expect(list().firstElementChild!.textContent).toBe(''); // hidden by .status:empty, the AI row takes its place
+    expect(q('[data-role=sentence-wait]')).toBeNull();
   });
 });
 
@@ -519,20 +549,26 @@ describe('giao diện popup gọn', () => {
     expect(speak.textContent).toBe('');
     expect(speak.getAttribute('aria-label')).toBe('Nghe phát âm');
   });
-  test('bộ và tag ẩn mặc định, chỉ hiện khi bấm Thêm chi tiết, và vẫn mở sau khi vẽ lại', () => {
+  test('bộ và tag ẩn mặc định, mở bằng nút mang tên bộ, và vẫn mở sau khi vẽ lại', () => {
     const p = setup(); ready(p);
     const panel = () => q('[data-role=details-panel]');
     const toggle = () => q('[data-role=details]');
     expect(panel().hidden).toBe(true);
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
-    expect(toggle().textContent).toBe('Thêm chi tiết');
+    expect(toggle().textContent).toBe('Chung');
+    expect(toggle().getAttribute('aria-label')).toBe('Bộ thẻ: Chung. Đổi bộ và tag');
     click('[data-role=details]');
     expect(panel().hidden).toBe(false);
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
     p.setAi(ai());
     expect(panel().hidden).toBe(false);
+    const deck = q('[data-role=deck]') as HTMLSelectElement;
+    expect(toggle().textContent).toBe('Ẩn chi tiết');
+    deck.value = 'd-news';
+    deck.dispatchEvent(new Event('change'));
     click('[data-role=details]');
     expect(panel().hidden).toBe(true);
+    expect(toggle().textContent).toBe('Đọc báo');
   });
   test('không mở chi tiết vẫn lưu được vào bộ mặc định', async () => {
     const p = setup(); ready(p);

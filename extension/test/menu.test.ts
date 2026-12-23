@@ -31,6 +31,14 @@ describe('menu thanh công cụ (E3)', () => {
     expect(open.className).toBe('primary');
     expect(open.compareDocumentPosition(q('ul')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+  test('cài đặt là nút biểu tượng ở đầu menu; công tắc đúng nghĩa', () => {
+    renderMenu(root, state(), handlers());
+    const gear = q('[data-role=open-options]');
+    expect(gear.getAttribute('aria-label')).toBe('Cài đặt');
+    expect(gear.querySelector('svg')).toBeTruthy();
+    expect(gear.compareDocumentPosition(q('[data-role=due]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(q('[data-role=host-toggle]').getAttribute('role')).toBe('switch');
+  });
   test('công tắc theo trang phản ánh trạng thái và gọi onToggleHost', () => {
     const h = handlers();
     renderMenu(root, state({ hostEnabled: false }), h);
@@ -98,8 +106,11 @@ describe('cài đặt (E4)', () => {
   });
   test('kiểu hiện popup có hai lựa chọn; đổi sang tự động gọi onChange đã chuẩn hoá', () => {
     const { onChange } = draw();
-    expect([...q('[data-role=mode]').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Bấm icon', 'Tự động']);
-    set('[data-role=mode]', 'auto');
+    const modes = () => [...q('[data-role=mode]').querySelectorAll('button')];
+    expect(modes().map((o) => o.textContent)).toEqual(['Bấm icon', 'Tự động']);
+    expect(modes().map((o) => o.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    modes()[1]!.click();
+    expect(modes()[1]!.getAttribute('aria-pressed')).toBe('true');
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, mode: 'auto' });
   });
   test('thanh trượt N chỉ bật ở kiểu tự động, trong 200–2000', () => {
@@ -139,6 +150,15 @@ describe('cài đặt (E4)', () => {
     click('[data-role=remove-host]');
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['news.test'] }));
     expect(root.querySelectorAll('[data-role=remove-host]')).toHaveLength(1);
+  });
+  test('Enter ở ô thêm trang thì thêm; nút bỏ chặn ghi Bật lại; danh sách trống có lời nhắn', () => {
+    const { onChange } = draw();
+    expect(root.textContent).toContain('Chưa tắt trang nào');
+    set('[data-role=host-input]', 'b.test', 'input');
+    q('[data-role=host-input]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ disabledHosts: ['b.test'] }));
+    expect(q('[data-role=remove-host]').textContent).toBe('Bật lại');
+    expect(q('[data-role=remove-host]').getAttribute('aria-label')).toBe('Bật lại trên b.test');
   });
   test('ghi nguồn từ điển theo giấy phép (popup không còn dòng nguồn)', () => {
     draw();
