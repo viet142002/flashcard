@@ -1,4 +1,4 @@
-import { distinctMeanings, splitWord } from './answer';
+import { distinctMeanings } from './answer';
 import type { Card } from '../types';
 import type { Db } from './db';
 
@@ -24,8 +24,6 @@ export interface TodayPlan {
   nextDueAt: number | null;
   streak: number;
   choiceReady: boolean;
-  hero: { sentence: string; word: string } | null; // the first queued card whose own sentence holds its word
-  week: boolean[]; // the last seven days, oldest first: was anything reviewed
 }
 
 // `match` narrows the queue to one deck or tag; the daily new-card allowance stays shared.
@@ -62,21 +60,16 @@ export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boole
 
   const later = cards.map((c) => states.get(c.id)).filter((s) => s && s.reps > 0 && s.due_at >= tomorrow).map((s) => s!.due_at);
 
-  const sentenceOf = queued
-    .map((c) => ({ word: c.word, sentence: [c.source_sentence, c.example].find((t) => splitWord(t, c.word).some((p) => p.hit)) }))
-    .find((h) => h.sentence);
-  const studied = new Set(logs.map((l) => dayStart(l.reviewed_at)));
+  const studied = logs.map((l) => l.reviewed_at);
 
   return {
-    hero: sentenceOf ? { sentence: sentenceOf.sentence!, word: sentenceOf.word } : null,
-    week: Array.from({ length: 7 }, (_, i) => studied.has(dayStart(nowMs, i - 6))),
     queue: queued.map((c) => c.id),
     reviews: due.length,
     fresh: fresh.length,
     totalCards: cards.length,
     byDeck: [...perDeck].map(([deckId, count]) => ({ deckId, name: names.get(deckId) ?? '', count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     nextDueAt: later.length ? Math.min(...later) : null,
-    streak: streakDays(logs.map((l) => l.reviewed_at), nowMs),
+    streak: streakDays(studied, nowMs),
     choiceReady: distinctMeanings(cards) >= 4,
   };
 }

@@ -60,7 +60,7 @@ describe('Gõ từ', () => {
     await next();
     await done();
     expect(record.mock.calls).toEqual([['one', 3, 'type'], ['two', 1, 'type']]);
-    expect(screen.getByText('Đã ôn 2 thẻ, đúng 50%')).toBeInTheDocument();
+    expect(screen.getByText('đúng 1 trên 2 thẻ')).toBeInTheDocument();
   });
   test('Không biết là sai', async () => {
     await card('one', 3);
@@ -122,7 +122,7 @@ describe('Gõ từ', () => {
     await type('later');
     await next();
     await done();
-    expect(screen.getByText('Đã ôn 1 thẻ, đúng 100%')).toBeInTheDocument();
+    expect(screen.getByText('đúng 1 trên 1 thẻ')).toBeInTheDocument();
     expect(await ctx.db.reviewLogs.count()).toBe(0);
     expect(await ctx.db.reviewStates.toArray()).toEqual(before);
   });
@@ -144,7 +144,7 @@ describe('Gõ từ', () => {
     await next();
     await done();
     expect(record).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Đã ôn 1 thẻ, đúng 0%')).toBeInTheDocument();
+    expect(screen.getByText('đúng 0 trên 1 thẻ')).toBeInTheDocument();
   });
   test('thẻ đang hỏi bị xoá rồi mới trả lời: không ghi, sang thẻ kế', async () => {
     await card('one', 3); await card('two', 4);
@@ -182,7 +182,7 @@ describe('route', () => {
 });
 
 describe('Trắc nghiệm', () => {
-  const options = () => screen.queryAllByRole('button', { name: /^[1-4]\. / }) as HTMLButtonElement[];
+  const options = () => [...document.querySelectorAll<HTMLButtonElement>('.options button')];
   const four = async () => { await card('one', 3); await card('two', 4); await card('three', 5); await card('four', 6); };
   const ready = async () => { await screen.findByRole('heading', { name: 'one' }); await waitFor(() => expect(options()).toHaveLength(4)); };
   const right = () => options().find((b) => b.textContent!.includes('nghĩa one'))!;

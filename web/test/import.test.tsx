@@ -111,5 +111,6 @@ describe('xuất', () => {
 
 test('màn Thẻ có link sang Nhập và xuất', async () => {
   renderAt(<Cards store={ctx.store} lookup={vi.fn()} />, ctx.services);
+  fireEvent.click(screen.getByRole('button', { name: 'Thêm thao tác' }));
   expect(await screen.findByRole('link', { name: 'Nhập và xuất' })).toHaveAttribute('href', '/import');
 });

@@ -3,6 +3,7 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { Confirm } from '../components/Confirm';
 import { Sentence } from '../components/Sentence';
 import { SpeakButton } from '../components/SpeakButton';
+import { Icon } from '../components/Icon';
 import { dueLabel } from '../lib/schedule';
 import { State } from '../components/State';
 import { parseMeanings, validateCard, type DeckWithCount, type Store } from '../lib/store';
@@ -65,65 +66,75 @@ function Editor({ card, state, decks, store, speak, openUrl }: { card: Card; sta
   }
 
   return (
-    <>
-      <div className="page-head detail-head">
-        <button onClick={() => navigate('/cards')}>Quay lại danh sách</button>
-        <div className="word-line title">
+    <div className="detail">
+      <div className="screen-head">
+        <button className="icon-button" aria-label="Quay lại danh sách" onClick={() => navigate('/cards')}><Icon name="back" /></button>
+        <span className="grow" />
+        {/^https?:\/\//i.test(card.source_url) && <button className="icon-button" aria-label="Mở trang gốc" onClick={() => openUrl(card.source_url)}><Icon name="external" /></button>}
+        <button className="icon-button danger" aria-label="Xoá thẻ" onClick={() => setDeleting(true)}><Icon name="trash" /></button>
+      </div>
+
+      <div className="detail-top">
+        <div className="word-line">
           <h1 className="en">{card.word}</h1>
           <SpeakButton label="Nghe" onSpeak={() => speak(form.word)} />
         </div>
-        {/^https?:\/\//i.test(card.source_url) && <button onClick={() => openUrl(card.source_url)}>Mở trang gốc</button>}
-      </div>
-
-      <div className="detail">
-      <aside className="card preview" aria-label="Xem trước thẻ">
-        <p className="en preview-word">{form.word}</p>
         {form.ipa && <p className="muted">{form.ipa}</p>}
-        {(form.source_sentence || form.example) && <p className="en"><Sentence text={form.source_sentence || form.example} word={form.word} /></p>}
-        <p className="meaning">{form.meanings.filter((m) => m.trim()).join('; ')}</p>
-        <p className="muted row stats">
+        <p className="muted stats-line">
           <span>Đã ôn {state?.reps ?? 0} lần</span>
           <span>Quên {state?.lapses ?? 0} lần</span>
           <span>{state && state.reps > 0 ? dueLabel(state, Date.now()) : 'Chưa ôn'}</span>
         </p>
-      </aside>
-      <div className="card form">
-        <label>Từ <input type="text" value={form.word} onChange={(e) => set('word', e.target.value)} /></label>
-        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '.4rem' }}>
-          <legend>Các nghĩa</legend>
+      </div>
+
+      <div className="form">
+        <h2 className="group">Nghĩa</h2>
+        <div className="card stack">
           {form.meanings.map((m, i) => (
             <div className="row" key={i}>
               <input type="text" aria-label={`Nghĩa ${i + 1}`} value={m} onChange={(e) => set('meanings', form.meanings.map((x, j) => (j === i ? e.target.value : x)))} />
-              <button aria-label={`Xoá nghĩa ${i + 1}`} onClick={() => set('meanings', form.meanings.filter((_, j) => j !== i))}>Xoá</button>
+              <button className="icon-button" aria-label={`Xoá nghĩa ${i + 1}`} onClick={() => set('meanings', form.meanings.filter((_, j) => j !== i))}><Icon name="trash" /></button>
             </div>
           ))}
-          <div><button onClick={() => set('meanings', [...form.meanings, ''])}>Thêm nghĩa</button></div>
-        </fieldset>
-        <label>Phiên âm <input type="text" value={form.ipa} onChange={(e) => set('ipa', e.target.value)} /></label>
-        <label>Ví dụ <textarea rows={2} value={form.example} onChange={(e) => set('example', e.target.value)} /></label>
-        <label>Câu gốc <textarea rows={2} value={form.source_sentence} onChange={(e) => set('source_sentence', e.target.value)} /></label>
-        <label>Nghĩa câu gốc <textarea rows={2} value={form.sentence_vi} onChange={(e) => set('sentence_vi', e.target.value)} /></label>
-        <label>Link trang <input type="text" value={form.source_url} onChange={(e) => set('source_url', e.target.value)} /></label>
-        <label>Bộ
-          <select value={form.deck_id} onChange={(e) => set('deck_id', e.target.value)}>
-            {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </label>
-        <label>Tag <input type="text" value={form.tags} onChange={(e) => set('tags', e.target.value)} /></label>
-
-        {(problem || saveError) && <p role="alert" className="error">{problem ?? saveError}</p>}
-        {saved && <p role="status">Đã lưu</p>}
-        <div className="row savebar">
-          <button className="primary" disabled={!dirty || !!problem} onClick={() => void save()}>Lưu</button>
-          <button className="danger" onClick={() => setDeleting(true)}>Xoá thẻ</button>
+          <button onClick={() => set('meanings', [...form.meanings, ''])}>Thêm nghĩa</button>
         </div>
-      </div>
+
+        <h2 className="group">Từ</h2>
+        <div className="card stack">
+          <label>Từ <input type="text" value={form.word} onChange={(e) => set('word', e.target.value)} /></label>
+          <label>Phiên âm <input type="text" value={form.ipa} onChange={(e) => set('ipa', e.target.value)} /></label>
+        </div>
+
+        <h2 className="group">Ngữ cảnh</h2>
+        <div className="card stack">
+          {form.source_sentence && <p className="en"><Sentence text={form.source_sentence} word={form.word} /></p>}
+          <label>Ví dụ <textarea rows={2} value={form.example} onChange={(e) => set('example', e.target.value)} /></label>
+          <label>Câu gốc <textarea rows={2} value={form.source_sentence} onChange={(e) => set('source_sentence', e.target.value)} /></label>
+          <label>Nghĩa câu gốc <textarea rows={2} value={form.sentence_vi} onChange={(e) => set('sentence_vi', e.target.value)} /></label>
+          <label>Link trang <input type="text" value={form.source_url} onChange={(e) => set('source_url', e.target.value)} /></label>
+        </div>
+
+        <h2 className="group">Phân loại</h2>
+        <div className="card stack">
+          <label>Bộ
+            <select value={form.deck_id} onChange={(e) => set('deck_id', e.target.value)}>
+              {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </label>
+          <label>Tag <input type="text" value={form.tags} onChange={(e) => set('tags', e.target.value)} /></label>
+        </div>
+
+        <div className="savebar">
+          {(problem || saveError) && <p role="alert" className="error">{problem ?? saveError}</p>}
+          {saved && <p role="status">Đã lưu</p>}
+          <button className="primary" disabled={!dirty || !!problem} onClick={() => void save()}>Lưu</button>
+        </div>
       </div>
 
       <Confirm open={deleting} danger title="Xoá thẻ này?" body="Bạn có 5 giây để hoàn tác sau khi xoá." confirmLabel="Xoá"
         onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
       <Confirm open={blocker.state === 'blocked'} title="Bỏ thay đổi?" body="Bạn đã sửa thẻ nhưng chưa lưu." confirmLabel="Bỏ thay đổi" cancelLabel="Ở lại"
         onConfirm={() => blocker.proceed?.()} onCancel={() => blocker.reset?.()} />
-    </>
+    </div>
   );
 }

@@ -30,7 +30,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 - Giao diện tiếng Việt; có chế độ sáng và tối theo hệ thống (đề xuất).
 - Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
 - Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
-- Viền ô nhập đạt tương phản 3:1; hộp thoại là hộp thoại modal của trình duyệt (giữ focus, đóng thì trả focus). Màn không có mục riêng thì sáng mục dẫn tới nó (Bộ thẻ, Nhập và xuất: Thẻ; phiên ôn: Hôm nay).
+- Web không dùng viền: khối tách nhau bằng màu nền và khoảng cách; ô nhập tô nền, có viền xanh khi focus bằng bàn phím. Hộp thoại là hộp thoại modal của trình duyệt (giữ focus, đóng thì trả focus). Màn không có mục riêng thì sáng mục dẫn tới nó (Bộ thẻ, Nhập và xuất: Thẻ; phiên ôn: Hôm nay).
 - Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt (web thêm Gõ chữ).
 - Web cài được như app (FR-21), tên "Flashcard", icon hai thẻ chồng trên nền chàm; extension dùng cùng icon. Đã mở một lần thì mất mạng vẫn mở được; bản mới có hiệu lực ở lần mở sau.
 - Thanh dưới trên web là thanh nổi nền kính: mỗi mục là một nút tròn có biểu tượng; mục đang chọn tô màu và mở ra kèm tên. Trình đọc màn hình vẫn đọc tên mọi mục.
@@ -136,8 +136,7 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 └────────────────────────────┘
 ```
 
-- Đầu thẻ chính là câu gốc (hoặc ví dụ) của thẻ đầu tiên trong hàng đợi có chứa từ, từ bị che. Không có câu thì bỏ phần này.
-- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì ôn riêng bộ đó (FR-22). Ở danh sách thẻ, khi đang lọc theo bộ hoặc tag có nút "Ôn phần đang lọc".
+- Từ trên xuống: tiêu đề kèm "Chuỗi N ngày"; khối số thẻ đến hạn với nút "Bắt đầu ôn"; ba ô Gõ từ, Trắc nghiệm, Nghe có icon; danh sách "Theo bộ" (bấm thì ôn riêng bộ đó, FR-22); hai ô "Tỉ lệ nhớ" và "Ngày mai"; mục mở rộng "Xem thống kê đầy đủ". Ở danh sách thẻ, khi đang lọc theo bộ hoặc tag có link "Ôn phần đang lọc".
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
 - Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
@@ -163,6 +162,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 
 Mặt hỏi của lật thẻ hiện cả câu gốc, tô từ đang học (kiểu Gõ từ vẫn che từ). Sau khi chấm có nút "Hoàn tác lần chấm" (phím Z), chỉ lấy lại được lần gần nhất (FR-23). Ôn theo bộ hoặc tag thì ghi tên phần đang ôn. Dưới 900 px, trong phiên ôn thanh điều hướng ẩn đi và nút chấm nằm sát đáy màn hình.
 
+Bố cục phiên ôn: thẻ chiếm hết chiều cao còn lại, phần trả lời nằm sát đáy. Trên đầu thẻ là nhãn "Thẻ mới" hoặc "Ôn lại" kèm tên bộ. Mặt hỏi có "Nghe chậm" và "Chạm thẻ để xem nghĩa"; mặt đáp án tách khối "Câu bạn đã đọc" và "Ví dụ". Gõ từ và Nghe: "Kiểm tra" là nút chính, "Không biết" là nút chữ không nền. Trắc nghiệm hiện câu gốc trên thẻ, đáp án không đánh số (phím 1–4 vẫn dùng được).
+
 Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 
 | Kiểu | Mặt hỏi | Trả lời | Phản hồi |
@@ -183,7 +184,7 @@ Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu ri
 
 ### A4. Kết quả phiên ôn
 
-- Số thẻ đã ôn, tỉ lệ đúng, danh sách từ đã quên, mỗi từ kèm nghĩa và câu.
+- Tỉ lệ đúng cỡ lớn kèm "đúng X trên Y thẻ", danh sách từ đã quên, mỗi từ kèm nghĩa, câu và nút nghe; các nút nằm cuối màn.
 - Nút "Ôn lại từ đã quên" và "Về Hôm nay".
 
 ## Web và app: quản lý và cài đặt
@@ -192,11 +193,12 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A5. Danh sách thẻ
 
-- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn). Gõ không dấu vẫn tìm ra nghĩa có dấu; gõ có dấu thì khớp đúng dấu.
+- Đầu trang: tiêu đề, nút thêm thẻ, nút ⋮ (Chọn nhiều, Bộ thẻ và tag, Nhập và xuất). Dưới đó là ô tìm, nút lọc, và chip nhanh: Tất cả, Đến hạn, Mới, Hay quên.
+- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn, hay quên). Bộ lọc và sắp xếp nằm trong bảng lọc (điện thoại: trượt từ dưới). Gõ không dấu vẫn tìm ra nghĩa có dấu; gõ có dấu thì khớp đúng dấu.
 - Hộp thêm thẻ: từ đã có thì bấm Lưu sẽ cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới".
 - Hộp thêm thẻ: con trỏ sẵn ở ô Từ, Esc đóng. Thẻ lưu dạng gốc mà từ điển trả về; đổi từ thì bỏ gợi ý, phiên âm và ví dụ của từ cũ.
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
-- Mỗi dòng có nút nghe. Sắp xếp theo: mới sửa (mặc định), A–Z, đến hạn sớm, quên nhiều. Có ô "Chọn tất cả N thẻ" cho các thẻ đang lọc. Dưới 900 px chỉ hiện ô tìm, các bộ lọc và sắp xếp nằm sau nút "Bộ lọc".
+- Mỗi thẻ là một khối: từ (chấm đỏ nếu đến hạn), nghĩa, bộ và ngày ôn, nút nghe. Sắp xếp theo: mới sửa (mặc định), A–Z, đến hạn sớm, quên nhiều. Ô tích chỉ hiện ở chế độ "Chọn nhiều", kèm "Chọn tất cả N thẻ" và nút "Xong".
 - Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.
 - Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.
 - Trạng thái trống và trạng thái không có kết quả tìm kiếm khác nhau.
@@ -208,16 +210,18 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Lịch sử ôn: số lần ôn, số lần quên, ngày ôn tới.
 - Rời màn hình khi chưa lưu thì hỏi lại.
 
-- Có khung xem trước thẻ (bên phải trên máy tính, ở trên đầu trên điện thoại); nút Lưu và Xoá thẻ luôn thấy được.
+- Đầu trang là icon quay lại, mở trang gốc, xoá; dưới là từ cỡ lớn, phiên âm, lịch sử ôn. Các ô chia nhóm Nghĩa, Từ, Ngữ cảnh, Phân loại, một cột; nút Lưu ghim ở đáy.
 - Thẻ quá hạn ghi "Đến hạn", không ghi ngày đã qua (cả ở danh sách).
 
 ### A7. Bộ thẻ và tag
 
 - Tạo, đổi tên, xoá; hiện số thẻ mỗi bộ.
+- Đầu trang: nút về danh sách thẻ, tiêu đề, nút "Bộ mới" (hộp thoại). Dưới 900 px chia hai tab "Bộ thẻ" và "Tag" (`?tab=tags`); rộng hơn hiện cả hai.
+- Mỗi bộ và tag là một thẻ: tên (bấm để xem thẻ đã lọc), số thẻ, số đến hạn, nhãn "Đang chia sẻ". Bộ có thẻ đến hạn có một nút "Ôn". Đổi tên, chia sẻ, xoá nằm sau nút ⋮, mở bảng thao tác (điện thoại: trượt từ dưới). Link của bộ đã xoá hiện thành một thẻ riêng có nút "Thu hồi".
 - Xoá bộ phải chọn: chuyển thẻ sang bộ khác hoặc xoá cả thẻ.
 - Bộ "Chung" đổi tên được nhưng không xoá được.
 
-- Mỗi bộ có thẻ thì có nút "Chia sẻ" (FR-27, cần mạng). Dưới danh sách bộ là khối "Đang chia sẻ": link, nút chép, nút thu hồi (có hỏi lại).
+- Chia sẻ (FR-27, cần mạng) nằm trong bảng thao tác của bộ có thẻ. Bộ đang chia sẻ thì bảng hiện link, "Chép link", "Cập nhật nội dung link", "Thu hồi link" (có hỏi lại).
 - Mở link chia sẻ: tên bộ, số từ, xem trước 10 từ, nút "Thêm vào kho của tôi"; link đã thu hồi hoặc mất mạng thì báo và cho thử lại. Chưa đăng nhập thì đăng nhập xong quay lại đúng link.
 
 ### A8. Nhập và xuất
@@ -230,7 +234,8 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A9. Cài đặt và tài khoản
 
-- Số thẻ mới mỗi ngày (0–100, mặc định 20), bấm Lưu; cần mạng.
+- Chia nhóm: tài khoản và đồng bộ; Học tập (thẻ mới, lượt AI); Giọng đọc; Dữ liệu (nhập xuất, quyền riêng tư, nguồn từ điển); đăng xuất và xoá tài khoản.
+- Số thẻ mới mỗi ngày (0–100, mặc định 20): nút − và + lưu ngay, số gõ tay lưu khi Enter hoặc rời ô; cần mạng.
 - Xoá tài khoản: hộp xác nhận yêu cầu gõ lại email; xong thì xoá dữ liệu trên máy và về màn đăng nhập. Lỗi mạng thì giữ nguyên và báo.
 - Màn Hôm nay và Thẻ khi chưa có thẻ có link "Tải extension".
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).

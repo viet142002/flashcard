@@ -115,6 +115,6 @@ describe('hoàn tác lần chấm (FR-23)', () => {
     await waitFor(() => { fireEvent.keyDown(window, { key: 'z' }); expect(screen.getByRole('heading', { name: 'one' })).toBeInTheDocument(); });
     rate('Được');
     await screen.findByRole('heading', { name: 'Kết quả phiên ôn' });
-    await waitFor(() => expect(screen.getByText('Đã ôn 1 thẻ, đúng 100%')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('đúng 1 trên 1 thẻ')).toBeInTheDocument());
   });
 });

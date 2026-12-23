@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
 import { Modal } from '../components/Modal';
 import { EXTENSION_URL } from '../config';
 import { SpeakButton } from '../components/SpeakButton';
+import { Icon } from '../components/Icon';
 import type { LookupResult } from '../lib/api';
 import { parseMeanings, type CardFilter, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -25,9 +26,13 @@ type Sort = 'recent' | 'word' | 'due' | 'lapses';
 
 export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
   const [sort, setSort] = useState<Sort>('recent');
-  const [filtersOpen, setFiltersOpen] = useState(false); // phones only; wide screens always show them
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const state = useLocation().state as { undoIds?: string[] } | null;
-  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
+  // A deck or tag opened from the Decks screen arrives already filtered.
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState<CardFilter>(() => ({ deckId: params.get('deck') ?? undefined, tag: params.get('tag') ?? undefined }));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [moveTo, setMoveTo] = useState('');
@@ -47,6 +52,7 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
 
   const { data, error, loading, retry } = useLive(async () => ({
     all: (await store.listCards(NO_FILTER)).length,
+    due: (await store.listCards({ status: 'due' })).length,
     cards: await store.listCards(filter),
     decks: await store.listDecks(),
     tags: await store.listTags(),
@@ -92,23 +98,30 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
   }
 
   const deckName = (id: string) => data?.decks.find((d) => d.id === id)?.name ?? '';
+  const stopSelecting = () => { setSelecting(false); setSelected(new Set()); };
   const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p><p><a href={EXTENSION_URL}>Tải extension</a></p></div>;
+  const chips: [CardFilter['status'], string][] = [[undefined, `Tất cả ${data?.all ?? ''}`], ['due', `Đến hạn ${data?.due ?? ''}`], ['new', 'Mới'], ['lapsed', 'Hay quên']];
 
   return (
     <div className="cards-page">
-      <div className="page-head">
+      <div className="screen-head">
         <h1>Thẻ</h1>
-        <Link to="/decks">Bộ thẻ và tag</Link>
-        <Link to="/import">Nhập và xuất</Link>
-        {scope && <Link to={`/review?${scope}`}>Ôn phần đang lọc</Link>}
-        <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
+        <button className="icon-button" aria-label="Thêm thẻ" onClick={() => setAdding(true)}><Icon name="plus" /></button>
+        <button className="icon-button" aria-label="Thêm thao tác" onClick={() => setMenu(true)}><Icon name="more" /></button>
       </div>
 
-      <button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>Bộ lọc</button>
-      <div className={filtersOpen ? 'filters open' : 'filters'}>
-        <label className="search">Tìm từ hoặc nghĩa
-          <input type="search" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
+      <div className="search-line">
+        <label className="search"><span className="visually-hidden">Tìm từ hoặc nghĩa</span>
+          <input type="search" placeholder="Tìm từ hoặc nghĩa" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
         </label>
+        <button className="icon-button" aria-label="Bộ lọc" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}><Icon name="filter" /></button>
+      </div>
+      <div className="chips">
+        {chips.map(([status, label]) => <button key={label} aria-pressed={filter.status === status} onClick={() => set({ status })}>{label.trim()}</button>)}
+      </div>
+      {scope && <p><Link to={`/review?${scope}`}>Ôn phần đang lọc</Link></p>}
+
+      <div className={filtersOpen ? 'filter-panel open' : 'filter-panel'}>
         <label>Bộ
           <select value={filter.deckId ?? ''} onChange={(e) => set({ deckId: e.target.value || undefined })}>
             <option value="">Tất cả bộ</option>
@@ -127,6 +140,7 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
             <option value="new">Mới</option>
             <option value="learning">Đang học</option>
             <option value="due">Đến hạn</option>
+            <option value="lapsed">Hay quên</option>
           </select>
         </label>
         <label>Sắp xếp
@@ -137,17 +151,20 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
             <option value="lapses">Quên nhiều</option>
           </select>
         </label>
+        <button className="primary" onClick={() => setFiltersOpen(false)}>Xem {total} thẻ</button>
       </div>
 
-      {total > 0 && (
-        <label className="check select-all">
-          <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(cards.map((c) => c.id)))} />
-          Chọn tất cả {total} thẻ
-        </label>
+      {selecting && (
+        <div className="card select-bar">
+          <label className="check grow">
+            <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(cards.map((c) => c.id)))} />
+            Chọn tất cả {total} thẻ
+          </label>
+          <button onClick={stopSelecting}>Xong</button>
+        </div>
       )}
-
       {selected.size > 0 && (
-        <div className="card row" style={{ marginBottom: '1rem' }}>
+        <div className="card select-bar">
           <strong className="grow">Đã chọn {selected.size}</strong>
           <label>Chuyển sang bộ
             <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
@@ -168,19 +185,17 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
           </div>
         ) : (
           <>
-          <ul key={current} style={{ listStyle: 'none', margin: 0 }} className="card card-list">
+          <ul key={current} className="card-list">
             {data && cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
               const s = data.states.get(c.id);
+              const meta = dueLabel(s, Date.now());
               return (
-                <li key={c.id} className="list-row">
-                  <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                <li key={c.id} className="card card-row">
+                  {selecting && <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />}
                   <div className="card-main">
-                    <Link className="en" to={`/cards/${c.id}`}>{c.word}</Link>
+                    <span><Link className="en" to={`/cards/${c.id}`}>{c.word}</Link>{meta === 'Đến hạn' && <span className="due-dot" aria-hidden="true" />}</span>
                     <span>{parseMeanings(c.meaning_vi)[0] ?? ''}</span>
-                  </div>
-                  <div className="card-meta muted">
-                    <span>{deckName(c.deck_id)}</span>
-                    <span>{dueLabel(s, Date.now())}</span>
+                    <span className="card-meta muted"><span>{deckName(c.deck_id)}</span><span>{meta}</span></span>
                   </div>
                   {speak && <SpeakButton label={`Nghe ${c.word}`} onSpeak={() => speak(c.word)} />}
                 </li>
@@ -208,6 +223,16 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
         </div>
       )}
 
+      {menu && (
+        <Modal className="sheet" label="Thao tác với thẻ" onClose={() => setMenu(false)}>
+          <div className="actions-list">
+            <button onClick={() => { setSelecting(true); setMenu(false); }}>Chọn nhiều</button>
+            <Link to="/decks">Bộ thẻ và tag</Link>
+            <Link to="/import">Nhập và xuất</Link>
+          </div>
+          <button onClick={() => setMenu(false)}>Đóng</button>
+        </Modal>
+      )}
       {adding && <AddDialog store={store} lookup={lookup} defaultDeckId={data?.decks.find((d) => d.is_default)?.id ?? data?.decks[0]?.id ?? ''} decks={data?.decks ?? []} onClose={() => setAdding(false)} />}
     </div>
   );

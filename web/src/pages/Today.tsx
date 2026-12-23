@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Sentence } from '../components/Sentence';
+import { Icon } from '../components/Icon';
 import { State } from '../components/State';
-import { EXTENSION_URL } from '../config';
 import { Stats } from '../components/Stats';
-import { loadStats } from '../lib/stats';
+import { EXTENSION_URL } from '../config';
 import type { Mode } from '../types';
 import type { Db } from '../lib/db';
 import { canSpeak } from '../lib/speech';
+import { loadStats } from '../lib/stats';
 import { todayPlan } from '../lib/study';
 import { useLive } from '../lib/useLive';
 
-const MODES: [Exclude<Mode, 'flip'>, string][] = [['type', 'Gõ từ'], ['choice', 'Trắc nghiệm'], ['listen', 'Nghe']];
+const MODES: [Exclude<Mode, 'flip'>, string, 'keyboard' | 'choice' | 'ear'][] = [['type', 'Gõ từ', 'keyboard'], ['choice', 'Trắc nghiệm', 'choice'], ['listen', 'Nghe', 'ear']];
 
 function Modes({ choiceReady, practice }: { choiceReady: boolean; practice: boolean }) {
   const locked: Partial<Record<Mode, string>> = {
@@ -20,11 +20,11 @@ function Modes({ choiceReady, practice }: { choiceReady: boolean; practice: bool
   };
   return (
     <>
-      {practice && <p className="muted">Luyện tập (không đổi lịch)</p>}
+      {practice && <p className="muted group">Luyện tập (không đổi lịch)</p>}
       <div className="modes">
-        {MODES.map(([mode, label]) => (locked[mode]
-          ? <button key={mode} disabled>{label}</button>
-          : <Link key={mode} className="button" to={`/review/${mode}`}>{label}</Link>))}
+        {MODES.map(([mode, label, icon]) => (locked[mode]
+          ? <button key={mode} disabled><Icon name={icon} />{label}</button>
+          : <Link key={mode} className="button" to={`/review/${mode}`}><Icon name={icon} />{label}</Link>))}
       </div>
       {Object.values(locked).map((why) => why && <p key={why} className="muted modes-why">{why}</p>)}
     </>
@@ -39,8 +39,11 @@ export function Today({ db, now }: { db: Db; now(): number }) {
   const stats = useLive(() => loadStats(db, now()), [db, tick]).data;
 
   return (
-    <>
-      <h1>Hôm nay</h1>
+    <div className="today">
+      <div className="screen-head">
+        <h1>Hôm nay</h1>
+        {data && data.totalCards > 0 && <span className="streak">Chuỗi {data.streak} ngày</span>}
+      </div>
       <State loading={loading} error={error} onRetry={retry} empty={data?.totalCards === 0}
         emptyView={
           <div className="card">
@@ -53,7 +56,6 @@ export function Today({ db, now }: { db: Db; now(): number }) {
         {data && (
           <>
             <div className="card today-hero">
-              {data.hero && <p className="en hero-sentence" data-testid="hero"><Sentence text={data.hero.sentence} word={data.hero.word} gap /></p>}
               {data.queue.length > 0 ? (
                 <>
                   <p className="due-count">{data.queue.length} thẻ đến hạn</p>
@@ -66,21 +68,35 @@ export function Today({ db, now }: { db: Db; now(): number }) {
                   {data.nextDueAt && <p className="muted">Thẻ tiếp theo đến hạn: {new Date(data.nextDueAt).toLocaleString('vi-VN')}</p>}
                 </>
               )}
-              <Modes choiceReady={data.choiceReady} practice={data.queue.length === 0} />
             </div>
-            <div className="streak">
-              <strong>Chuỗi ngày: {data.streak}</strong>
-              <span className="week" role="img" aria-label={`Đã ôn ${data.week.filter(Boolean).length} trong 7 ngày qua`}>{data.week.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}</span>
-            </div>
+            <Modes choiceReady={data.choiceReady} practice={data.queue.length === 0} />
             {data.byDeck.length > 0 && (
-              <ul className="deck-chips">
-                {data.byDeck.map((d) => <li key={d.deckId}><Link to={`/review?deck=${d.deckId}`}>{d.name}: {d.count}</Link></li>)}
-              </ul>
+              <>
+                <h2 className="group">Theo bộ</h2>
+                <ul className="card rows plain">
+                  {data.byDeck.map((d) => (
+                    <li key={d.deckId}>
+                      <Link className="row-item" to={`/review?deck=${d.deckId}`}><span className="grow">{d.name}</span><span className="muted">{d.count} thẻ</span><Icon name="right" /></Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
-            {stats && <Stats data={stats} />}
+            {stats && (
+              <>
+                <div className="tiles">
+                  <div className="card"><p className="muted">Tỉ lệ nhớ</p><p><b>{stats.retention ? `${stats.retention.percent}%` : '–'}</b></p></div>
+                  <div className="card"><p className="muted">Ngày mai</p><p><b>{stats.forecast[1]?.count ?? 0} thẻ</b></p></div>
+                </div>
+                <details className="more-stats">
+                  <summary>Xem thống kê đầy đủ</summary>
+                  <Stats data={stats} />
+                </details>
+              </>
+            )}
           </>
         )}
       </State>
-    </>
+    </div>
   );
 }

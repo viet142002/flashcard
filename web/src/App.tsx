@@ -24,19 +24,20 @@ import { ServicesContext, useServices, type Services } from './services';
 
 const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} speak={(t) => speak(t)} />; };
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
-const DecksRoute = () => { const { store, api: a, sync: sy } = useServices(); return <Decks store={store} api={a} sync={sy} />; };
+const DecksRoute = () => { const { db: d, store, api: a, sync: sy } = useServices(); return <Decks db={d} store={store} api={a} sync={sy} />; };
 const ShareRoute = () => { const { store, api: a } = useServices(); return <SharePage store={store} api={a} />; };
 // Someone opening a link while signed out comes back to it after signing in.
 const SignedOut = () => { const at = useLocation(); return <Navigate to="/login" replace state={{ from: at.pathname }} />; };
 const SignedIn = () => { const from = (useLocation().state as { from?: string } | null)?.from; return <Navigate to={from ?? '/'} replace />; };
 const ImportRoute = () => { const { store } = useServices(); return <ImportPage store={store} />; };
 const SettingsRoute = () => { const { api: a, db: d, sync: sy, session: se } = useServices(); return <Settings api={a} db={d} sync={sy} session={se} onSignOut={() => {}} />; };
-const ReviewRoute = () => { const { db: d, store } = useServices(); return <Review db={d} store={store} speak={(t) => speak(t)} now={Date.now} />; };
+const say = (text: string, rate?: number) => speak(text, { rate });
+const ReviewRoute = () => { const { db: d, store } = useServices(); return <Review db={d} store={store} speak={say} now={Date.now} />; };
 const ModeRoute = () => {
   const { db: d, store } = useServices();
   const { mode } = useParams();
   if (mode !== 'type' && mode !== 'choice' && mode !== 'listen') return <Navigate to="/" replace />;
-  return <Review key={mode} mode={mode} db={d} store={store} speak={(t) => speak(t)} now={Date.now} />;
+  return <Review key={mode} mode={mode} db={d} store={store} speak={say} now={Date.now} />;
 };
 const GameRoute = () => { const { db: d } = useServices(); return <TypeGame db={d} speak={(t) => speak(t)} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };

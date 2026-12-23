@@ -4,7 +4,7 @@ import type { Card, Deck, ReviewState, SyncTable, Mode } from '../types';
 import type { Db } from './db';
 import { schedule, type Rating } from './schedule';
 
-export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' }
+export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' | 'lapsed' }
 export interface DeckWithCount extends Deck { count: number }
 // What it takes to take one rating back.
 export interface ReviewUndo { prev: ReviewState; logId: string }
@@ -115,6 +115,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         if (f.deckId && c.deck_id !== f.deckId) return false;
         if (f.tag && !parseTags(c.tags).includes(f.tag)) return false;
         if (q && !(simplify(c.word).includes(q) || parseMeanings(c.meaning_vi).some((m) => simplify(m).includes(q)))) return false;
+        if (f.status === 'lapsed') return (states.get(c.id)?.lapses ?? 0) > 0;
         if (f.status) {
           const s = states.get(c.id);
           const reps = s?.reps ?? 0;

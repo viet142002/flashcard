@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { choiceOptions, primaryMeaning } from '../../lib/answer';
 import type { Card } from '../../types';
+import { Sentence } from '../Sentence';
 import { SpeakButton } from '../SpeakButton';
 
 export function Choice({ card, pool, verdict, speak, onAnswer }: { card: Card; pool: Card[]; verdict: boolean | null; speak(text: string): void; onAnswer(correct: boolean): boolean }) {
@@ -29,11 +30,12 @@ export function Choice({ card, pool, verdict, speak, onAnswer }: { card: Card; p
           <SpeakButton label="Nghe" onSpeak={() => speak(card.word)} />
         </div>
         {card.ipa && <p className="muted">{card.ipa}</p>}
+        {card.source_sentence && <p className="en"><Sentence text={card.source_sentence} word={card.word} /></p>}
       </div>
       <div className="options">
         {options.map((o, i) => (
           <button key={o} className={state(o) && `option-${state(o)}`} disabled={answered} aria-keyshortcuts={String(i + 1)} onClick={() => pick(o)}>
-            {i + 1}. {o}{state(o) === 'ok' ? ' ✓' : state(o) === 'bad' ? ' ✗' : ''}
+            {o}{state(o) === 'ok' ? ' ✓' : state(o) === 'bad' ? ' ✗' : ''}
           </button>
         ))}
       </div>
