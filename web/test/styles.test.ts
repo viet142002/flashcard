@@ -8,3 +8,9 @@ test('reduced motion keeps the typo flash fading out', () => {
   expect(reduced).toContain('.game-detail');
   expect(reduced).not.toContain('.game-flash');
 });
+
+// The CSS minifier keeps only the last of the pair: with -webkit- last, Chrome got no blur at all.
+test('the tab bar blur keeps the unprefixed property last', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  expect(css).toMatch(/-webkit-backdrop-filter: blur\(16px\); backdrop-filter: blur\(16px\);/);
+});
