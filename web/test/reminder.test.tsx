@@ -64,6 +64,30 @@ describe('nhắc ôn trên web (FR-14)', () => {
     expect(await screen.findByText('Mất mạng, chưa lưu được.')).toBeInTheDocument();
     expect((await toggle()).checked).toBe(false);
   });
+  test('công tắc và giờ đổi ngay khi chọn, khoá đến khi xong; thành công thì không báo gì, lỗi thì trả lại và báo', async () => {
+    browser();
+    const s = setup();
+    let finish!: (r: unknown) => void;
+    s.saveReminder.mockImplementation(() => new Promise((done) => { finish = done; }) as never);
+    show(s);
+    const time = () => screen.getByLabelText('Giờ nhắc') as HTMLSelectElement;
+    fireEvent.click(await toggle());
+    expect((await toggle()).checked).toBe(true);
+    expect((await toggle()).disabled).toBe(true);
+    await waitFor(() => expect(s.saveReminder).toHaveBeenCalledOnce());
+    finish({ ok: true, data: {} });
+    await waitFor(async () => expect((await toggle()).disabled).toBe(false));
+    expect((await toggle()).checked).toBe(true);
+    expect(screen.queryByText('Đã lưu.')).toBeNull();
+    fireEvent.change(time(), { target: { value: '435' } });
+    expect(time().value).toBe('435');
+    expect(time().disabled).toBe(true);
+    await waitFor(() => expect(s.saveReminder).toHaveBeenCalledTimes(2));
+    finish({ ok: false, error: 'offline' });
+    expect(await screen.findByText('Mất mạng, chưa lưu được.')).toBeInTheDocument();
+    expect(time().value).toBe('1200');
+    expect((await toggle()).checked).toBe(true);
+  });
   test('trình duyệt không hỗ trợ thì chỉ có lời hướng dẫn', async () => {
     show(setup());
     expect(await screen.findByText(/chưa nhận được thông báo đẩy/)).toBeInTheDocument();
