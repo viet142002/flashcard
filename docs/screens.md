@@ -117,7 +117,7 @@ Chia khối: Popup tra từ, Giọng đọc, Trang đã tắt, Tài khoản. Men
 ### E5. Từ đã lưu trên trang
 
 - Từ đã lưu có gạch chân màu nhấn và nền rất nhạt. Ô nhập, vùng soạn thảo, khối mã và đoạn tiếng Việt không tô.
-- Rê chuột 300 ms lên từ: hộp nhỏ có từ, nghĩa đầu tiên, nút nghe, "Mở thẻ". Rời chuột, cuộn, bấm chỗ khác hoặc Esc thì ẩn. Popup tra từ đang mở thì không hiện. Bấm vào từ vẫn là hành vi của trang.
+- Rê chuột 300 ms lên từ: hộp nhỏ có từ (bấm vào để mở thẻ), nghĩa đầu tiên, nút nghe, nút dấu tích "Đã thuộc". Bấm dấu tích thì hết tô, hiện thông báo góc phải dưới kèm "Hoàn tác" trong 6 giây (FR-32). Rời chuột, cuộn, bấm chỗ khác hoặc Esc thì ẩn. Popup tra từ đang mở thì không hiện. Bấm vào từ vẫn là hành vi của trang.
 - "Bật trên trang này" ở menu tắt cả phần tô.
 
 ## Web và app: ôn tập
@@ -257,6 +257,10 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
 - Các mục nằm chung một khung, cách nhau bằng đường kẻ. Lượt AI tải lỗi thì có nút Thử lại.
 - Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
+
+### A6. Đã thuộc (FR-32)
+
+Chi tiết thẻ có nút "Đánh dấu đã thuộc" hoặc "Học lại", lưu ngay, không đụng phần đang sửa. Danh sách thẻ ghi "Đã thuộc" thay cho lịch ôn.
 
 ### A11. Quản trị
 

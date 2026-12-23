@@ -90,6 +90,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-29 | Tô từ đã lưu khi đọc | Extension gạch chân từ đã lưu (và dạng chia theo quy tắc) trên trang đang đọc, không sửa HTML của trang; rê chuột thấy nghĩa, nghe, mở thẻ. Bỏ thẻ của bộ từ thông dụng và thẻ có `stability` từ 90 ngày; tối đa 3.000 từ, 500 chỗ mỗi trang. So khớp trên máy. Tắt được trong cài đặt và theo từng trang | P1 |
 | FR-30 | Lật thẻ chiều Việt sang Anh | Trong phiên lật thẻ, nút "Việt → Anh" đổi mặt hỏi thành nghĩa và câu đã che từ; không hiện hay đọc từ tiếng Anh trước khi lật. Chung một lịch ôn; nhớ lựa chọn trên thiết bị; thẻ chưa có nghĩa giữ chiều cũ | P1 |
 | FR-31 | Mức nhớ mục tiêu | Chọn 85%, 90% (mặc định) hoặc 95% trong Cài đặt, riêng từng thiết bị; mức cao thì khoảng cách ôn ngắn hơn, áp dụng từ lần chấm tiếp theo | P1 |
+| FR-32 | Đánh dấu đã thuộc | Từ hộp nghĩa trên trang (có Hoàn tác) hoặc chi tiết thẻ ("Học lại" để bỏ). Gắn tag `đã thuộc`; thẻ có tag này không được tô, không vào lịch ôn, thẻ mới, số đến hạn hay nhắc ôn; lịch cũ được giữ nguyên | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -156,6 +157,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
 | `POST /shares`, `GET /shares`, `GET /shares/:id`, `DELETE /shares/:id` | Tạo hoặc cập nhật bản chụp một bộ (`deckId`); liệt kê link của mình; đọc một link (người được mời nào cũng được); thu hồi (chỉ chủ) |
 | `GET /words` | Từ để extension tô: `id`, `word`, `lemma`, nghĩa đầu tiên; thẻ chưa xoá, không thuộc bộ có sẵn, chưa nhớ chắc, mới sửa trước, tối đa 3.000 |
+| `POST /words/:id/known` | `{known}`: thêm hoặc bỏ tag `đã thuộc` của thẻ mình; `updated_at` và `seq` tăng để các máy nhận |
 | `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
 | `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này cùng `userId` |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |

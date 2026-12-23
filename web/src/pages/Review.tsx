@@ -9,7 +9,7 @@ import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer'
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { canSpeak } from '../lib/speech';
-import { parseMeanings, parseTags, type ReviewUndo, type Store } from '../lib/store';
+import { isKnown, parseMeanings, parseTags, type ReviewUndo, type Store } from '../lib/store';
 import { todayPlan } from '../lib/study';
 import { useLive } from '../lib/useLive';
 import type { Card, Mode, ReviewState } from '../types';
@@ -55,7 +55,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       if (mode === 'flip' && (plan.queue.length || (!deck && !tag))) return { ids: plan.queue, all: false };
       const cards = await db.cards.filter((c) => c.deleted_at === null).toArray();
       if (alive) setPool(cards);
-      const usable = cards.filter((c) => match(c) && (mode === 'flip' || mode === 'listen' || primaryMeaning(c))).map((c) => c.id);
+      const usable = cards.filter((c) => match(c) && !isKnown(c) && (mode === 'flip' || mode === 'listen' || primaryMeaning(c))).map((c) => c.id);
       const due = plan.queue.filter((x) => usable.includes(x));
       return due.length ? { ids: due, all: false } : { ids: shuffle(usable), all: true };
     })().then(

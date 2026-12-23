@@ -118,3 +118,10 @@ describe('gửi theo lịch', () => {
     expect(sent).toHaveLength(0);
   });
 });
+
+test('thẻ đã thuộc không tính vào số đến hạn, nên không nhắc', async () => {
+  await env.DB.prepare("UPDATE cards SET tags = 'a, đã thuộc' WHERE id = 'c1'").run();
+  await subscribe('u1');
+  await run();
+  expect(sent).toHaveLength(0);
+});

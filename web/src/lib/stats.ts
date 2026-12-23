@@ -1,3 +1,4 @@
+import { isKnown } from './store';
 import type { Db } from './db';
 
 const WEEKS = 12;
@@ -34,7 +35,7 @@ export async function loadStats(db: Db, now: number): Promise<Stats> {
 
   const forecast = Array.from({ length: 7 }, (_, i) => {
     const from = i ? dayStart(now, i) : -Infinity, to = dayStart(now, i + 1);
-    return { at: dayStart(now, i), count: states.filter((s) => s.reps > 0 && s.due_at >= from && s.due_at < to).length };
+    return { at: dayStart(now, i), count: states.filter((s) => !isKnown(cards.get(s.card_id)!) && s.reps > 0 && s.due_at >= from && s.due_at < to).length };
   });
 
   const leeches = states.filter((s) => s.lapses > 0)

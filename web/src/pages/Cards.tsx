@@ -8,7 +8,7 @@ import { EXTENSION_URL } from '../config';
 import { SpeakButton } from '../components/SpeakButton';
 import { Icon } from '../components/Icon';
 import type { LookupResult } from '../lib/api';
-import { parseMeanings, type CardFilter, type Store } from '../lib/store';
+import { isKnown, parseMeanings, type CardFilter, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
 import type { Reply } from '../types';
 
@@ -188,7 +188,7 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
           <ul key={current} className="card-list">
             {data && cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
               const s = data.states.get(c.id);
-              const meta = dueLabel(s, Date.now());
+              const meta = isKnown(c) ? 'Đã thuộc' : dueLabel(s, Date.now());
               return (
                 <li key={c.id} className="card card-row">
                   {selecting && <input type="checkbox" aria-label={`Chọn ${c.word}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />}

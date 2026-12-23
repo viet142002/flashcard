@@ -47,7 +47,8 @@ async function dueCount(now) {
     const today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const tomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const state = new Map(states.map((s) => [s.card_id, s]));
-    const live = cards.filter((c) => c.deleted_at === null).map((c) => state.get(c.id));
+    const known = (c) => (c.tags || '').split(',').some((t) => t.trim() === 'đã thuộc');
+    const live = cards.filter((c) => c.deleted_at === null && !known(c)).map((c) => state.get(c.id));
     const reviews = live.filter((s) => s && s.reps > 0 && s.due_at < tomorrow).length;
     const fresh = live.filter((s) => !s || !s.reps).length;
     const first = new Map();

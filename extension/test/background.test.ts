@@ -23,6 +23,7 @@ const api = {
   summary: async () => lookupReply,
   push: async (c: SyncItem[]) => { calls.push(`push:${c.length}`); return pushReply; },
   words: async () => { calls.push('words'); return wordsReply; },
+  markKnown: async (id: string, known: boolean) => { calls.push(`known:${id}:${known}`); return pushReply; },
   decks: async () => { calls.push('decks'); return decksReply; },
 } as unknown as Api;
 const make = () => createBackground({
@@ -132,6 +133,23 @@ describe('danh sách từ để tô (FR-29)', () => {
     store.words = { at: 0, list: [] };
     await make()({ type: 'signIn' });
     expect(store.words).toBeUndefined();
+  });
+});
+
+describe('đánh dấu đã thuộc (FR-32)', () => {
+  const word = { id: 'a', word: 'bank', lemma: 'bank', meaning: 'n' };
+  const list = () => (store.words as { list: { id: string }[] }).list.map((w) => w.id);
+  test('gỡ khỏi danh sách tô; hoàn tác thì trả lại; lỗi thì giữ nguyên', async () => {
+    store = { token: 'T', words: { at: 0, list: [word] } };
+    const bg = make();
+    expect((await bg({ type: 'known', word, known: true })).ok).toBe(true);
+    expect(list()).toEqual([]);
+    await bg({ type: 'known', word, known: false });
+    expect(list()).toEqual(['a']);
+    pushReply = { ok: false, error: 'offline' };
+    expect(await bg({ type: 'known', word, known: true })).toEqual({ ok: false, error: 'offline' });
+    expect(list()).toEqual(['a']);
+    expect(calls).toEqual(['known:a:true', 'known:a:false', 'known:a:true']);
   });
 });
 

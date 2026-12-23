@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from './app';
 import { DEFAULT_LIMIT, remainingToday } from './ai';
+import { LEARNING_SQL } from './known';
 import type { Deps } from './types';
 
 const DAY = 86_400_000;
@@ -19,9 +20,9 @@ export async function dueToday(db: D1Database, userId: string, now: number, tz: 
   const today = localToday(now, tz);
   const tomorrow = today + DAY;
   const [due, fresh, introduced, user] = await Promise.all([
-    db.prepare('SELECT COUNT(*) n FROM review_states s JOIN cards c ON c.id = s.card_id WHERE s.user_id = ? AND s.reps > 0 AND s.due_at < ? AND c.deleted_at IS NULL')
+    db.prepare(`SELECT COUNT(*) n FROM review_states s JOIN cards c ON c.id = s.card_id WHERE s.user_id = ? AND s.reps > 0 AND s.due_at < ? AND c.deleted_at IS NULL AND ${LEARNING_SQL}`)
       .bind(userId, tomorrow).first<{ n: number }>(),
-    db.prepare('SELECT COUNT(*) n FROM (SELECT 1 FROM cards c LEFT JOIN review_states s ON s.card_id = c.id WHERE c.user_id = ? AND c.deleted_at IS NULL AND COALESCE(s.reps, 0) = 0 LIMIT ?)')
+    db.prepare(`SELECT COUNT(*) n FROM (SELECT 1 FROM cards c LEFT JOIN review_states s ON s.card_id = c.id WHERE c.user_id = ? AND c.deleted_at IS NULL AND COALESCE(s.reps, 0) = 0 AND ${LEARNING_SQL} LIMIT ?)`)
       .bind(userId, MAX_NEW_PER_DAY).first<{ n: number }>(),
     db.prepare('SELECT COUNT(DISTINCT card_id) n FROM review_logs l WHERE user_id = ? AND reviewed_at >= ? AND reviewed_at < ? AND NOT EXISTS (SELECT 1 FROM review_logs p WHERE p.card_id = l.card_id AND p.reviewed_at < ?)')
       .bind(userId, today, tomorrow, today).first<{ n: number }>(),

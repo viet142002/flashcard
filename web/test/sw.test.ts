@@ -89,3 +89,19 @@ describe('thông báo nhắc ôn (FR-14)', () => {
     expect(options).toMatchObject({ body: '3 thẻ đến hạn', tag: 'review' });
   });
 });
+
+describe('nhắc ôn bỏ thẻ đã thuộc (FR-32)', () => {
+  test('không đếm thẻ có tag đã thuộc', async () => {
+    const shown: string[] = [];
+    Object.assign(self, { registration: { showNotification: async (_: string, o: { body: string }) => { shown.push(o.body); } } });
+    load();
+    const db = new Db();
+    await db.cards.clear(); await db.reviewStates.clear(); await db.reviewLogs.clear(); await db.meta.clear();
+    await db.cards.bulkPut([{ id: 'a', deleted_at: null, tags: 'đã thuộc' }, { id: 'b', deleted_at: null, tags: '' }] as never);
+    db.close();
+    let done: Promise<unknown> = Promise.resolve();
+    handlers.push!({ waitUntil: (p: Promise<unknown>) => { done = p; } });
+    await done;
+    expect(shown).toEqual(['1 thẻ đến hạn']);
+  });
+});
