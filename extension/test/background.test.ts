@@ -10,6 +10,8 @@ let loginReply: Reply<{ token: string; user: { id: string; email: string } }>;
 let lookupReply: Reply<unknown>;
 let pushReply: Reply<unknown>;
 let authUrl = '';
+const idToken = (nonce: string) => `h.${Buffer.from(JSON.stringify({ nonce })).toString('base64url')}.s`;
+const redirected = (nonce = 'nonce1') => `https://abc.chromiumapp.org/#id_token=${idToken(nonce)}`;
 let authResult: () => Promise<string>;
 
 const api = {
@@ -31,7 +33,7 @@ beforeEach(() => {
   loginReply = { ok: true, data: { token: 'T', user: { id: 'u1', email: 'a@x.com' } } };
   lookupReply = { ok: true, data: { x: 1 } };
   pushReply = { ok: true, data: { seq: 1, applied: 2, ignored: 0 } };
-  authResult = async () => 'https://abc.chromiumapp.org/#id_token=IDT';
+  authResult = async () => redirected();
 });
 
 describe('đăng nhập', () => {
@@ -49,7 +51,9 @@ describe('đăng nhập', () => {
     expect(await bg({ type: 'signIn' })).toEqual({ ok: false, error: 'auth' });
     authResult = async () => 'https://abc.chromiumapp.org/#error=access_denied';
     expect(await bg({ type: 'signIn' })).toEqual({ ok: false, error: 'auth' });
-    authResult = async () => 'https://abc.chromiumapp.org/#id_token=IDT';
+    authResult = async () => redirected('nonce-cua-lan-khac');
+    expect(await bg({ type: 'signIn' })).toEqual({ ok: false, error: 'auth' });
+    authResult = async () => redirected();
     loginReply = { ok: false, error: 'auth' };
     expect(await bg({ type: 'signIn' })).toEqual({ ok: false, error: 'auth' });
     expect(store.token).toBeUndefined();

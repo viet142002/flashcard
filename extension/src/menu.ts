@@ -1,11 +1,12 @@
 import { config } from './config';
 import { h } from './dom';
 import { normalizeSettings } from './lib/settings';
+import { availableUpdate, DOWNLOAD_URL } from './lib/update';
 import type { Msg } from './messages';
 import type { Reply, Summary } from './types';
 
-export interface MenuState { signedIn: boolean; email?: string; summary?: Summary; loading?: boolean; host: string; hostEnabled: boolean; webUrl: string }
-export interface MenuHandlers { onToggleHost(): void; onSignIn(): void; onOpenWeb(): void; onOpenOptions(): void }
+export interface MenuState { signedIn: boolean; email?: string; summary?: Summary; loading?: boolean; host: string; hostEnabled: boolean; webUrl: string; update?: string }
+export interface MenuHandlers { onToggleHost(): void; onSignIn(): void; onOpenWeb(): void; onOpenOptions(): void; onUpdate(): void }
 
 const firstMeaning = (json: string): string => {
   try { const v = JSON.parse(json); return Array.isArray(v) && typeof v[0] === 'string' ? v[0] : ''; } catch { return ''; }
@@ -33,6 +34,7 @@ export function renderMenu(root: HTMLElement, s: MenuState, hd: MenuHandlers): v
     }
     if (s.webUrl) kids.push(button('open-web', 'Mở web để ôn', hd.onOpenWeb));
   }
+  if (s.update) kids.push(button('update', `Có bản mới ${s.update}, tải về`, hd.onUpdate));
   kids.push(button('open-options', 'Cài đặt', hd.onOpenOptions));
   root.replaceChildren(h('div', { style: 'padding:12px;display:grid;gap:6px' }, ...kids));
 }
@@ -44,6 +46,7 @@ async function main() {
   let host = '';
   try { const u = new URL(tab?.url ?? ''); if (u.protocol === 'http:' || u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch { /* not a web page */ }
 
+  let update = '';
   async function draw() {
     // Read storage directly: asking the service worker would wait for it to start before anything shows.
     const [synced, local] = await Promise.all([chrome.storage.sync.get('settings'), chrome.storage.local.get(['token', 'email'])]);
@@ -51,7 +54,7 @@ async function main() {
     const signedIn = !!local.token;
     const state: MenuState = {
       signedIn, email: local.email as string | undefined, loading: signedIn,
-      host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
+      host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl, update,
     };
     const handlers: MenuHandlers = {
       onToggleHost: async () => {
@@ -62,6 +65,7 @@ async function main() {
       onSignIn: async () => { await send({ type: 'signIn' }); void draw(); },
       onOpenWeb: () => void chrome.tabs.create({ url: config.webUrl }),
       onOpenOptions: () => void chrome.runtime.openOptionsPage(),
+      onUpdate: () => void chrome.tabs.create({ url: DOWNLOAD_URL }),
     };
     renderMenu(root, state, handlers); // everything local shows at once; the summary needs the network
     if (!signedIn) return;
@@ -69,6 +73,11 @@ async function main() {
     renderMenu(root, { ...state, loading: false, signedIn: summary.ok || summary.error !== 'auth', summary: summary.ok ? summary.data : undefined }, handlers);
   }
   await draw();
+  update = await availableUpdate({
+    current: chrome.runtime.getManifest().version, fetch, now: Date.now(),
+    storage: { get: async (k) => (await chrome.storage.local.get(k))[k], set: (o) => chrome.storage.local.set(o) },
+  });
+  if (update) await draw();
 }
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.id) void main();

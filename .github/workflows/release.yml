@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: VERSION="${GITHUB_REF_NAME#v}" npm run build
       - run: cd dist && zip -r ../flashcard-extension.zip .
       - run: gh release create "$GITHUB_REF_NAME" flashcard-extension.zip --title "$GITHUB_REF_NAME" --notes "Giải nén, rồi nạp thư mục đó bằng Load unpacked. Xem README."
         env:

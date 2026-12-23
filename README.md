@@ -14,7 +14,7 @@ Bôi đen một từ tiếng Anh trên trang web, xem nghĩa tiếng Việt theo
 3. Bấm **Load unpacked** và chọn thư mục vừa giải nén.
 4. Bấm icon extension, đăng nhập bằng Google.
 
-Extension không tự cập nhật. Khi có bản mới: tải lại zip, giải nén đè lên thư mục cũ, rồi bấm nút tải lại trên trang extensions.
+Extension không tự cập nhật. Menu của extension báo khi có bản mới: tải lại zip, giải nén đè lên thư mục cũ, rồi bấm nút tải lại trên trang extensions.
 
 ## Phát hành bản mới
 

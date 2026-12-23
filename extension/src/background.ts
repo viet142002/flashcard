@@ -1,6 +1,6 @@
 import { config } from './config';
 import { createApi, type Api } from './lib/api';
-import { buildGoogleAuthUrl, parseIdToken } from './lib/auth';
+import { buildGoogleAuthUrl, idTokenNonce, parseIdToken } from './lib/auth';
 import type { Msg } from './messages';
 import type { Deck, Reply } from './types';
 
@@ -26,12 +26,13 @@ export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply
 
   async function signIn(): Promise<Reply<unknown>> {
     let idToken: string | null;
+    const nonce = d.newNonce();
     try {
-      idToken = parseIdToken(await d.launchAuth(buildGoogleAuthUrl({ clientId: d.clientId, redirectUri: d.redirectUri, nonce: d.newNonce() })));
+      idToken = parseIdToken(await d.launchAuth(buildGoogleAuthUrl({ clientId: d.clientId, redirectUri: d.redirectUri, nonce })));
     } catch {
       return fail('auth');
     }
-    if (!idToken) return fail('auth');
+    if (!idToken || idTokenNonce(idToken) !== nonce) return fail('auth');
     const r = await d.api.login(idToken);
     if (!r.ok) return r;
     await d.storage.set({ token: r.data.token, email: r.data.user.email });

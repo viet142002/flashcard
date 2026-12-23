@@ -5,6 +5,7 @@ export interface Env {
   ALLOWED_EMAILS: string;
   GOOGLE_CLIENT_IDS: string;
   ALLOWED_ORIGINS: string;
+  RATE_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 
 export interface Deps {

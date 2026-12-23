@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
+import { EXTENSION_URL } from '../config';
 import { SpeakButton } from '../components/SpeakButton';
 import type { LookupResult } from '../lib/api';
 import { parseMeanings, type CardFilter, type Store } from '../lib/store';
@@ -90,7 +91,7 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
   }
 
   const deckName = (id: string) => data?.decks.find((d) => d.id === id)?.name ?? '';
-  const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p></div>;
+  const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p><p><a href={EXTENSION_URL}>Tải extension</a></p></div>;
 
   return (
     <div className="cards-page">

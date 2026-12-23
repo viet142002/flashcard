@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto';
 
 const ICONS = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.png`]));
 
-export function buildManifest(config: { apiBase: string; googleClientId: string }, publicKey: string): object {
+export function buildManifest(config: { apiBase: string; googleClientId: string }, publicKey: string, version = '0.1.0'): object {
   return {
     icons: ICONS,
     manifest_version: 3,
     name: 'Flashcard từ vựng',
-    version: '0.1.0',
+    version,
     description: 'Bôi đen một từ để xem nghĩa theo câu và lưu thành thẻ ôn.',
     key: publicKey,
     permissions: ['storage', 'identity', 'activeTab'],

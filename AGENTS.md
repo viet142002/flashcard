@@ -45,7 +45,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 - Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
 - Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng text (không `innerHTML`).
-- Giới hạn tần suất request theo người dùng làm ở giai đoạn 5. Từ giai đoạn 1 đã có hạn mức AI theo ngày (mặc định 50) và danh sách email.
+- Giới hạn tần suất 300 request mỗi phút theo người dùng (binding `RATE_LIMITER`), hạn mức AI theo ngày (mặc định 50) và danh sách email kiểm ở mọi request.
 - Chỉ email đã xác minh và có trong danh sách trên Worker mới tạo được tài khoản.
 - CSV/TSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 - `DELETE /me` xoá toàn bộ dữ liệu của người dùng. Thêm bảng mới có dữ liệu người dùng thì cập nhật nó.

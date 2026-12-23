@@ -24,6 +24,10 @@ describe('buildManifest', () => {
     expect(manifest.action.default_icon).toEqual(manifest.icons);
     for (const file of Object.values(manifest.icons as Record<string, string>)) expect(existsSync(file)).toBe(true);
   });
+  test('số bản lấy từ lúc phát hành', () => {
+    expect(manifest.version).toBe('0.1.0');
+    expect((buildManifest(cfg, 'k', '0.4.2') as any).version).toBe('0.4.2');
+  });
   test('bỏ dấu gạch cuối của apiBase', () => {
     expect((buildManifest({ ...cfg, apiBase: cfg.apiBase + '/' }, 'k') as any).host_permissions).toContain(cfg.apiBase + '/*');
   });

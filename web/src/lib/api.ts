@@ -10,6 +10,7 @@ export interface Api {
   push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
   pull(since: number): Promise<Reply<{ seq: number; items: SyncItem[]; more: boolean; newPerDay?: number }>>;
   saveSettings(s: { newPerDay: number }): Promise<Reply<unknown>>;
+  deleteAccount(): Promise<Reply<unknown>>;
   summary(): Promise<Reply<Summary>>;
 }
 
@@ -42,6 +43,7 @@ export function createApi(o: { baseUrl: string; getToken(): string | null; fetch
     push: (changes) => call('/sync/push', { method: 'POST', body: { changes } }),
     pull: (since) => call(`/sync/pull?since=${since}`, { method: 'GET' }),
     saveSettings: (s) => call('/me/settings', { method: 'POST', body: s }),
+    deleteAccount: () => call('/me', { method: 'DELETE' }),
     summary: () => call('/me/summary', { method: 'GET' }),
   };
 }

@@ -53,6 +53,17 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     const r = await sync.syncNow();
     setSyncNote(r.ok ? 'Đồng bộ xong.' : r.error === 'offline' ? 'Mất mạng, sẽ đồng bộ sau.' : 'Lỗi đồng bộ, thử lại sau.');
   }
+  const [deleting, setDeleting] = useState(false);
+  const [typedEmail, setTypedEmail] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  async function deleteAccount() {
+    setDeleting(false);
+    setDeleteError('');
+    if (sync.getStatus().running) await sync.syncNow();
+    const r = await api.deleteAccount();
+    if (!r.ok) { setDeleteError(r.error === 'offline' ? 'Mất mạng, chưa xoá được tài khoản.' : 'Chưa xoá được tài khoản, thử lại.'); return; }
+    await signOut(); // the server copy is gone, so nothing unsynced is worth keeping
+  }
   async function signOut() {
     setUnsynced(null);
     if (sync.getStatus().running) await sync.syncNow(); // let the run in flight finish, or it would write after the wipe
@@ -122,14 +133,20 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
       </section>
       <section>
         <h2>Xoá tài khoản</h2>
-        <button className="danger" disabled>Xoá tài khoản</button>
-        <p className="muted">Có ở bản phát hành.</p>
+        <p className="muted">Xoá toàn bộ thẻ, bộ và lịch sử ôn trên máy chủ. Không lấy lại được; muốn giữ thẻ thì xuất file trước.</p>
+        <button className="danger" onClick={() => { setTypedEmail(''); setDeleting(true); }}>Xoá tài khoản</button>
+        {deleteError && <p role="alert" className="error">{deleteError}</p>}
       </section>
       </div>
 
       <Confirm open={unsynced !== null} danger title="Đăng xuất khi chưa đồng bộ?" confirmLabel="Vẫn đăng xuất"
         body={`Còn ${unsynced ?? 0} thay đổi chưa gửi lên máy chủ. Đăng xuất sẽ xoá chúng khỏi trình duyệt này.`}
         onConfirm={() => void signOut()} onCancel={() => setUnsynced(null)} />
+      <Confirm open={deleting} danger title="Xoá tài khoản vĩnh viễn?" confirmLabel="Xoá vĩnh viễn" body="Thao tác này không hoàn tác được."
+        confirmDisabled={!email || typedEmail.trim().toLowerCase() !== email.toLowerCase()}
+        onConfirm={() => void deleteAccount()} onCancel={() => setDeleting(false)}>
+        <label>Gõ email của bạn để xác nhận <input type="text" autoComplete="off" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></label>
+      </Confirm>
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Sentence } from '../components/Sentence';
 import { State } from '../components/State';
+import { EXTENSION_URL } from '../config';
 import { Stats } from '../components/Stats';
 import { loadStats } from '../lib/stats';
 import type { Mode } from '../types';
@@ -45,6 +46,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
           <div className="card">
             <p>Chưa có thẻ nào.</p>
             <p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc <Link to="/cards">thêm thẻ bằng tay</Link>.</p>
+            <p><a href={EXTENSION_URL}>Tải extension</a></p>
           </div>
         }>
         {data && (

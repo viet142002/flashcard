@@ -80,11 +80,6 @@ describe('Cài đặt (A9)', () => {
     expect(await ctx.db.decks.count()).toBe(0);
     expect(await ctx.db.meta.count()).toBe(0);
   });
-  test('Xoá tài khoản bị khoá kèm chú thích', () => {
-    show();
-    expect(screen.getByRole('button', { name: 'Xoá tài khoản' })).toBeDisabled();
-    expect(screen.getByText(/có ở bản phát hành/i)).toBeInTheDocument();
-  });
   test('route /settings dùng màn Cài đặt thật', async () => {
     renderAt(<AppRoutes />, ctx.services, '/settings');
     expect(await screen.findByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument();

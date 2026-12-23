@@ -224,6 +224,10 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 - Mọi truy vấn lọc theo `user_id` lấy từ phiên đăng nhập.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng văn bản.
 - Giới hạn tần suất theo người dùng; đăng ký giới hạn theo danh sách email.
+- Giới hạn 300 request mỗi phút theo người dùng (đăng nhập: theo IP), đếm riêng ở từng điểm Cloudflare; vượt thì trả 429.
+- Email bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
+- Extension chỉ nhận ID token có `nonce` đúng với lần đăng nhập đó.
+- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI. `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
 - Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 

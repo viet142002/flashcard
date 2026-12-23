@@ -105,8 +105,8 @@ describe('hoàn tác lần chấm (FR-23)', () => {
     show();
     await word('one'); flip(); rate('Quên');
     await screen.findByRole('heading', { name: 'Kết quả phiên ôn' });
-    fireEvent.keyDown(window, { key: 'z' });
-    await word('one');
+    // The key handler is swapped in an effect, a beat after the heading shows: press until it takes.
+    await waitFor(() => { fireEvent.keyDown(window, { key: 'z' }); expect(screen.getByRole('heading', { name: 'one' })).toBeInTheDocument(); });
     rate('Được');
     await screen.findByRole('heading', { name: 'Kết quả phiên ôn' });
     await waitFor(() => expect(screen.getByText('Đã ôn 1 thẻ, đúng 100%')).toBeInTheDocument());

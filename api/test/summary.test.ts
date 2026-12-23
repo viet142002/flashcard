@@ -19,7 +19,8 @@ const addCard = (n: number, user: string, updatedAt: number, deleted: number | n
 ];
 
 beforeEach(async () => {
-  await env.DB.batch(['cards', 'review_states', 'review_logs', 'ai_usage'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  await env.DB.batch(['users', 'cards', 'review_states', 'review_logs', 'ai_usage'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  await env.DB.prepare("INSERT INTO users (id, google_sub, email, created_at) VALUES ('u-a', 'u-a', 'u-a@x.com', 0)").run();
 });
 
 test('người dùng mới: không có gì', async () => {

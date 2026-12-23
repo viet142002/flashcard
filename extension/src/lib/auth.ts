@@ -6,6 +6,17 @@ export function buildGoogleAuthUrl(o: { clientId: string; redirectUri: string; n
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
+// The token must answer this very sign-in, not an earlier one replayed into the redirect.
+export function idTokenNonce(idToken: string): string | null {
+  try {
+    const payload = idToken.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
+    const { nonce } = JSON.parse(atob(payload));
+    return typeof nonce === 'string' ? nonce : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseIdToken(redirectedUrl: string): string | null {
   try {
     return new URLSearchParams(new URL(redirectedUrl).hash.slice(1)).get('id_token');

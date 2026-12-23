@@ -90,6 +90,7 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 
 - Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`, cùng cách đếm với màn Hôm nay).
 - Công tắc "Bật trên trang này".
+- Khi GitHub có bản phát hành mới hơn (hỏi tối đa mỗi ngày một lần) thì hiện nút "Có bản mới X, tải về".
 - 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
 
 ### E4. Cài đặt extension
@@ -222,6 +223,8 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 ### A9. Cài đặt và tài khoản
 
 - Số thẻ mới mỗi ngày (0–100, mặc định 20), bấm Lưu; cần mạng.
+- Xoá tài khoản: hộp xác nhận yêu cầu gõ lại email; xong thì xoá dữ liệu trên máy và về màn đăng nhập. Lỗi mạng thì giữ nguyên và báo.
+- Màn Hôm nay và Thẻ khi chưa có thẻ có link "Tải extension".
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.

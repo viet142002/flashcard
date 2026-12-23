@@ -17,5 +17,5 @@ await esbuild.build({
 });
 for (const f of ['menu.html', 'options.html']) fs.copyFileSync(`src/${f}`, `dist/${f}`);
 fs.cpSync('icons', 'dist/icons', { recursive: true });
-fs.writeFileSync('dist/manifest.json', JSON.stringify(buildManifest(config, publicKey), null, 2));
+fs.writeFileSync('dist/manifest.json', JSON.stringify(buildManifest(config, publicKey, process.env.VERSION || undefined), null, 2));
 console.log('dist/ ready');
