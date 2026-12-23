@@ -132,7 +132,8 @@ export const pullHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const db = c.env.DB;
   const tables = Object.keys(PULL_SQL) as SyncTable[];
   const found = await db.batch<{ seq: number }>(tables.map((t) => db.prepare(PULL_SQL[t]).bind(userId, since, limit + 1)));
-  if (!(await db.prepare('SELECT 1 x FROM users WHERE id = ?').bind(userId).first())) return c.json({ error: 'unauthorized' }, 401);
+  const user = await db.prepare('SELECT new_per_day FROM users WHERE id = ?').bind(userId).first<{ new_per_day: number }>();
+  if (!user) return c.json({ error: 'unauthorized' }, 401);
 
   // A table that returned limit+1 rows may hold more rows of its last seq, so drop that seq and everything after.
   const cutoffs = found.filter((r) => r.results.length > limit).map((r) => r.results[limit].seq);
@@ -140,5 +141,5 @@ export const pullHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const cutoff = more ? Math.min(...cutoffs) : Infinity;
   const items = tables.flatMap((table, i) => found[i].results.filter((r) => r.seq < cutoff).map((row) => ({ table, row })))
     .sort((a, b) => a.row.seq - b.row.seq);
-  return c.json({ seq: items.length ? items[items.length - 1].row.seq : since, items, more });
+  return c.json({ seq: items.length ? items[items.length - 1].row.seq : since, items, more, newPerDay: user.new_per_day });
 };

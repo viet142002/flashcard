@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Sentence } from '../components/Sentence';
 import { State } from '../components/State';
+import { Stats } from '../components/Stats';
+import { loadStats } from '../lib/stats';
 import type { Mode } from '../types';
 import type { Db } from '../lib/db';
 import { canSpeak } from '../lib/speech';
@@ -33,6 +35,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
   const [tick, setTick] = useState(0);
   useEffect(() => { const id = setInterval(() => setTick((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
   const { data, error, loading, retry } = useLive(() => todayPlan(db, now()), [db, tick]);
+  const stats = useLive(() => loadStats(db, now()), [db, tick]).data;
 
   return (
     <>
@@ -71,6 +74,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
                 {data.byDeck.map((d) => <li key={d.deckId}><Link to={`/review?deck=${d.deckId}`}>{d.name}: {d.count}</Link></li>)}
               </ul>
             )}
+            {stats && <Stats data={stats} />}
           </>
         )}
       </State>

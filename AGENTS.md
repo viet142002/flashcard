@@ -81,7 +81,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 - Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 15 giây.
 - AI trả về sau không được đổi lựa chọn người dùng đã bấm.
 - Gõ lại, trắc nghiệm, nghe chỉ đổi lịch thẻ đến hạn (đúng = Được, sai = Quên).
-- Tối đa 20 thẻ mới mỗi ngày; thẻ ôn lại không giới hạn.
+- Tối đa 20 thẻ mới mỗi ngày (mặc định, người dùng đổi được 0–100); thẻ ôn lại không giới hạn.
 - Chuỗi ngày tính theo giờ thiết bị, cần ôn ít nhất một thẻ.
 - Giao diện tiếng Việt, sáng/tối theo hệ thống.
 - Màn có dữ liệu đủ 4 trạng thái: tải, trống, lỗi, bình thường.

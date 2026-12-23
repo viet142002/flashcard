@@ -21,7 +21,7 @@ import { Settings } from './pages/Settings';
 import { Today } from './pages/Today';
 import { ServicesContext, useServices, type Services } from './services';
 
-const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} />; };
+const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} speak={(t) => speak(t)} />; };
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
 const DecksRoute = () => { const { store } = useServices(); return <Decks store={store} />; };
 const ImportRoute = () => { const { store } = useServices(); return <ImportPage store={store} />; };

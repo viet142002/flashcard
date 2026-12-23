@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
+import { SpeakButton } from '../components/SpeakButton';
 import type { LookupResult } from '../lib/api';
 import { parseMeanings, type CardFilter, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -11,13 +12,18 @@ import type { Reply } from '../types';
 export interface CardsProps {
   store: Store;
   lookup(word: string): Promise<Reply<LookupResult>>;
+  speak?(text: string): void;
   undoMs?: number;
 }
 
 const NO_FILTER: CardFilter = {};
 const PAGE_SIZE = 20;
 
-export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
+type Sort = 'recent' | 'word' | 'due' | 'lapses';
+
+export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
+  const [sort, setSort] = useState<Sort>('recent');
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones only; wide screens always show them
   const state = useLocation().state as { undoIds?: string[] } | null;
   const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -48,6 +54,13 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const [page, setPage] = useState(0);
   const set = (patch: Partial<CardFilter>) => { setFilter((f) => ({ ...f, ...patch })); setPage(0); };
   const total = data?.cards.length ?? 0;
+  // The store already returns the most recently changed first.
+  const cards = [...(data?.cards ?? [])];
+  const stateOf = (id: string) => data?.states.get(id);
+  if (sort === 'word') cards.sort((a, b) => a.word.localeCompare(b.word));
+  if (sort === 'due') cards.sort((a, b) => (stateOf(a.id)?.due_at ?? Infinity) - (stateOf(b.id)?.due_at ?? Infinity));
+  if (sort === 'lapses') cards.sort((a, b) => (stateOf(b.id)?.lapses ?? 0) - (stateOf(a.id)?.lapses ?? 0));
+  const allSelected = total > 0 && cards.every((c) => selected.has(c.id));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, pages - 1); // deleting can leave the page past the end
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -89,7 +102,8 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
       </div>
 
-      <div className="filters">
+      <button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>Bộ lọc</button>
+      <div className={filtersOpen ? 'filters open' : 'filters'}>
         <label className="search">Tìm từ hoặc nghĩa
           <input type="search" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
         </label>
@@ -113,7 +127,22 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
             <option value="due">Đến hạn</option>
           </select>
         </label>
+        <label>Sắp xếp
+          <select value={sort} onChange={(e) => { setSort(e.target.value as Sort); setPage(0); }}>
+            <option value="recent">Mới sửa</option>
+            <option value="word">A–Z</option>
+            <option value="due">Đến hạn sớm</option>
+            <option value="lapses">Quên nhiều</option>
+          </select>
+        </label>
       </div>
+
+      {total > 0 && (
+        <label className="check select-all">
+          <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(cards.map((c) => c.id)))} />
+          Chọn tất cả {total} thẻ
+        </label>
+      )}
 
       {selected.size > 0 && (
         <div className="card row" style={{ marginBottom: '1rem' }}>
@@ -138,7 +167,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         ) : (
           <>
           <ul key={current} style={{ listStyle: 'none', margin: 0 }} className="card card-list">
-            {data?.cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
+            {data && cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
               const s = data.states.get(c.id);
               return (
                 <li key={c.id} className="list-row">
@@ -151,6 +180,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
                     <span>{deckName(c.deck_id)}</span>
                     <span>{dueLabel(s, Date.now())}</span>
                   </div>
+                  {speak && <SpeakButton label={`Nghe ${c.word}`} onSpeak={() => speak(c.word)} />}
                 </li>
               );
             })}

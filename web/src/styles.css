@@ -17,7 +17,7 @@ button.primary { background: var(--accent); color: var(--accent-fg); border-colo
 button.danger { color: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input[type=text], input[type=search], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; width: 100%; }
+input[type=text], input[type=search], input[type=number], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; width: 100%; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
@@ -117,7 +117,10 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
 .modes-why { font-size: .85rem; margin: .5rem 0 0; }
 
 /* Card list */
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto)); gap: .75rem; margin-bottom: 1rem; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, minmax(6rem, auto)); gap: .75rem; margin-bottom: 1rem; }
+.filter-toggle { display: none; }
+.select-all { font-size: .9rem; margin-bottom: .5rem; }
+.list-row button.speak { width: 2rem; height: 2rem; }
 .card-main { flex: 1; min-width: 0; display: flex; gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
 .card-main a { font-weight: 600; }
 .card-meta { display: flex; gap: .75rem; white-space: nowrap; }
@@ -125,7 +128,11 @@ button.speak:hover { background: color-mix(in srgb, var(--accent) 28%, transpare
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filters .search { grid-column: 1 / -1; }
   .filters select { font-size: .875rem; padding-inline: .2rem; }
-  .card-list .list-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: .15rem; }
+  .filter-toggle { display: block; margin-bottom: .5rem; }
+  .filters > label:not(.search) { display: none; }
+  .filters.open > label { display: block; }
+  .card-list .list-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: .15rem; }
+  .card-list .list-row button.speak { grid-column: 3; grid-row: 1 / span 2; }
   .list-row input[type=checkbox] { width: 1.25rem; height: 1.25rem; }
   .card-meta { grid-column: 2; font-size: .85rem; }
   /* The sidebar status is hidden here, but being offline must still be visible. */
@@ -297,3 +304,21 @@ a.button.primary { color: var(--accent-fg); background: var(--accent); }
   .cards-page .page-head h1 { flex: 1 1 60%; order: -2; }
   .cards-page .page-head button { order: -1; }
 }
+
+/* Statistics (FR-24): one hue only, more reviews is a stronger step of the accent. */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; margin-top: 1rem; }
+.stats-grid h2 { font-size: 1rem; margin: 0 0 .5rem; }
+.stats-grid p { margin: 0; }
+.hero-number { font-size: 2.5rem; font-weight: 600; line-height: 1.2; }
+.forecast { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; list-style: none; margin: 0; padding: 0; height: 8rem; }
+.forecast li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; font-size: .75rem; min-height: 0; }
+.forecast i { align-self: end; width: min(1.5rem, 100%); background: var(--accent); border-radius: 4px 4px 0 0; }
+.forecast small { color: var(--muted); border-top: 1px solid var(--line); width: 100%; text-align: center; }
+.heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, .8rem); grid-auto-columns: .8rem; gap: 2px; justify-content: center; }
+.heatmap i { border-radius: 3px; background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.heatmap i[data-level="1"] { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); }
+.heatmap i[data-level="2"] { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.heatmap i[data-level="3"] { background: color-mix(in srgb, var(--accent) 78%, var(--surface)); }
+.heatmap i[data-level="4"] { background: var(--accent); }
+.leeches { list-style: none; margin: 0; padding: 0; }
+.leeches li { display: flex; justify-content: space-between; gap: .75rem; overflow-wrap: anywhere; }

@@ -4,6 +4,7 @@ import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
 import type { Session } from '../lib/session';
+import { NEW_PER_DAY } from '../lib/study';
 import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
@@ -23,6 +24,19 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     load();
     return () => globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', load);
   }, []);
+  const storedNew = useLive(async () => ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY, [db]).data;
+  const [newDraft, setNewDraft] = useState<string | null>(null); // null: show what is stored
+  const [newNote, setNewNote] = useState('');
+  async function saveNewPerDay() {
+    const n = Number(newDraft ?? storedNew);
+    if (!Number.isInteger(n) || n < 0 || n > 100) { setNewNote('Nhập số từ 0 đến 100.'); return; }
+    setNewNote('Đang lưu…');
+    const r = await api.saveSettings({ newPerDay: n });
+    if (!r.ok) { setNewNote(r.error === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Không lưu được, thử lại.'); return; }
+    await db.meta.put({ key: 'newPerDay', value: n });
+    setNewDraft(null);
+    setNewNote('Đã lưu.');
+  }
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
@@ -60,6 +74,14 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         <h2>Tài khoản</h2>
         <p>{email}</p>
         <button onClick={() => void askSignOut()}>Đăng xuất</button>
+      </section>
+      <section>
+        <h2>Thẻ mới mỗi ngày</h2>
+        <label>Số thẻ mới mỗi ngày
+          <input type="number" min="0" max="100" value={newDraft ?? storedNew ?? ''} onChange={(e) => { setNewDraft(e.target.value); setNewNote(''); }} />
+        </label>
+        <button onClick={() => void saveNewPerDay()}>Lưu số thẻ mới</button>
+        {newNote && <p role="status">{newNote}</p>}
       </section>
       <section>
         <h2>Giọng đọc</h2>

@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { aiHandler } from './ai';
 import { loginHandler, requireAccount, requireUser } from './auth';
 import { decksHandler } from './decks';
+import { settingsHandler } from './settings';
 import { lookupHandler } from './lookup';
 import { summaryHandler } from './summary';
 import { pullHandler, pushHandler } from './sync';
@@ -22,6 +23,7 @@ export function createApp(deps: Deps) {
   app.post('/lookup', requireUser(deps), requireAccount(), lookupHandler());
   app.post('/lookup/ai', requireUser(deps), requireAccount(), aiHandler(deps));
   app.get('/decks', requireUser(deps), requireAccount(), decksHandler());
+  app.post('/me/settings', requireUser(deps), requireAccount(), settingsHandler());
   app.post('/sync/push', requireUser(deps), pushHandler());
   app.get('/sync/pull', requireUser(deps), pullHandler());
   app.get('/me/summary', requireUser(deps), summaryHandler(deps));

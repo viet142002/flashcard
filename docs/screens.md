@@ -191,6 +191,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Hộp thêm thẻ: từ đã có thì bấm Lưu sẽ cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới".
 - Hộp thêm thẻ: con trỏ sẵn ở ô Từ, Esc đóng. Thẻ lưu dạng gốc mà từ điển trả về; đổi từ thì bỏ gợi ý, phiên âm và ví dụ của từ cũ.
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
+- Mỗi dòng có nút nghe. Sắp xếp theo: mới sửa (mặc định), A–Z, đến hạn sớm, quên nhiều. Có ô "Chọn tất cả N thẻ" cho các thẻ đang lọc. Dưới 900 px chỉ hiện ô tìm, các bộ lọc và sắp xếp nằm sau nút "Bộ lọc".
 - Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.
 - Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.
 - Trạng thái trống và trạng thái không có kết quả tìm kiếm khác nhau.
@@ -220,6 +221,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A9. Cài đặt và tài khoản
 
+- Số thẻ mới mỗi ngày (0–100, mặc định 20), bấm Lưu; cần mạng.
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
@@ -240,7 +242,8 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### Đã chốt và hướng giao diện
 
-- Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn.
+- Tối đa 20 thẻ mới mỗi ngày (đổi được, FR-25); thẻ đến hạn ôn lại không bị giới hạn.
+- Dưới phần ôn ở màn Hôm nay là thống kê (FR-24): tỉ lệ nhớ, 7 ngày tới, lịch ôn 12 tuần, từ hay quên. Một màu nhấn, ô đậm hơn là ôn nhiều hơn.
 - Màn Hôm nay hiển thị chuỗi ngày học.
 - Lấy ý tưởng từ Quizlet: thẻ lớn ở giữa, lật khi chạm, thanh tiến độ, các kiểu học bày thành ô chọn, bộ thẻ dạng khối.
 - Màu, tên, logo và biểu tượng làm riêng, không sao chép của Quizlet.

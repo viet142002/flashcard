@@ -76,12 +76,14 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-15 | Nhập và xuất | CSV hai chiều; file TSV nhập được vào Anki | P0 |
 | FR-16 | Xoá tài khoản | Xoá toàn bộ dữ liệu của người dùng trên server | P0 |
 | FR-17 | Chuyển nhà cung cấp AI | Hết hạn mức thì thử nhà cung cấp tiếp theo; làm khi cần | P1 |
-| FR-18 | Giới hạn thẻ mới | Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn | P0 |
+| FR-18 | Giới hạn thẻ mới | Tối đa 20 thẻ mới mỗi ngày (mặc định, đổi được theo FR-25); thẻ đến hạn ôn lại không bị giới hạn | P0 |
 | FR-19 | Chuỗi ngày học | Màn Hôm nay hiển thị chuỗi; một ngày được tính khi ôn ít nhất một thẻ | P0 |
 | FR-20 | Gõ chữ (game) | Từ lấy từ thẻ rơi xuống, gõ hết từ để bắn; hai kiểu: từ hiện sẵn, hoặc nghĩa tiếng Việt rơi và gõ từ tiếng Anh; sidebar hiện nghĩa, phiên âm, ví dụ của từ vừa gõ; hết mạng (3) thì liệt kê từ bị rơi để luyện lại; có tạm dừng; tốc độ rơi chọn Dễ, Trung bình, Khó và tăng dần theo thời gian; có cảnh 2D (tàu, khiên, vật thể, đạn, nổ), âm thanh tắt được, kỷ lục lưu trên máy theo kiểu chơi và tốc độ; không đổi lịch ôn | P2 |
 | FR-21 | Web cài được và mở khi mất mạng (PWA) | Cài được lên màn hình chính; mở lại và ôn khi tắt mạng, có mạng thì đồng bộ (khi mở trang, khi quay lại tab hoặc bấm đồng bộ). Service worker chỉ lưu phần vỏ của app, không lưu phản hồi API | P1 |
 | FR-22 | Ôn theo bộ hoặc tag | Chỉ lấy thẻ của bộ hoặc tag đã chọn; vẫn chung giới hạn 20 thẻ mới mỗi ngày; không có thẻ đến hạn thì luyện cả phần đó, không đổi lịch | P1 |
 | FR-23 | Hoàn tác lần chấm | Trong phiên lật thẻ, lấy lại được lần chấm gần nhất: lịch trở về như cũ, chấm lại được. Lịch sử đã đồng bộ lên server thì server vẫn giữ (review_logs chỉ thêm) | P1 |
+| FR-24 | Thống kê | Màn Hôm nay có: tỉ lệ nhớ 30 ngày (không tính lần học đầu của thẻ), lịch ôn 12 tuần, số thẻ đến hạn 7 ngày tới (hôm nay gồm cả quá hạn), 5 từ quên nhiều nhất. Tính trên máy, chạy được khi mất mạng | P2 |
+| FR-25 | Chọn số thẻ mới mỗi ngày | 0 đến 100, mặc định 20, lưu theo tài khoản; đổi ở Cài đặt khi có mạng; máy khác nhận khi đồng bộ; số ở menu extension đổi theo | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -146,6 +148,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
 | `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
+| `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |
 | `GET /me/summary?tz=` | Số thẻ đến hạn hôm nay (cách đếm như màn Hôm nay: thẻ ôn hạn trước nửa đêm theo `tz`, cộng thẻ mới còn lại trong 20), lượt AI còn lại và hạn mức ngày (`aiLimit`), 5 thẻ lưu gần nhất. `tz` là `getTimezoneOffset()` của máy, thiếu thì tính theo UTC |
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
