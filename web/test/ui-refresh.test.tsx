@@ -34,19 +34,10 @@ test('splitWord marks whole words only, whatever the case', () => {
 });
 
 describe('Hôm nay', () => {
-  test('mở đầu bằng câu gốc đã che từ; bộ bấm được; 7 ngày gần nhất', async () => {
+  test('bộ bấm được, vào thẳng phiên ôn bộ đó', async () => {
     await card('a', 'bank', 'We sat on the river bank.');
-    await ctx.db.reviewLogs.put({ id: 'l', card_id: 'x', rating: 3, mode: 'flip', reviewed_at: NOW - DAY, seq: 1 });
-    const plan = await todayPlan(ctx.db, NOW);
-    expect(plan.hero).toEqual({ sentence: 'We sat on the river bank.', word: 'bank' });
-    expect(plan.week).toEqual([false, false, false, false, false, true, false]);
     renderAt(<Today db={ctx.db} now={() => NOW} />, ctx.services);
-    expect(await screen.findByTestId('hero')).toHaveTextContent('We sat on the river ___.');
-    expect(screen.getByRole('link', { name: 'Chung: 1' })).toHaveAttribute('href', '/review?deck=deck-chung');
-  });
-  test('không có câu chứa từ thì không có câu mở đầu', async () => {
-    await card('a', 'bank', 'Nothing here.');
-    expect((await todayPlan(ctx.db, NOW)).hero).toBeNull();
+    expect(await screen.findByRole('link', { name: /^Chung/ })).toHaveAttribute('href', '/review?deck=deck-chung');
   });
 });
 

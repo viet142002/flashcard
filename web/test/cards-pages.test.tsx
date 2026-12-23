@@ -47,7 +47,6 @@ describe('phân trang danh sách thẻ', () => {
     await screen.findByText('Trang 1 / 3, 45 thẻ');
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
     await ctx.store.deleteCards(screen.getAllByRole('link', { name: /^w\d/ }).map((l) => l.textContent!));
     expect(await screen.findByText('Trang 2 / 2, 40 thẻ')).toBeInTheDocument();
   });

@@ -8,7 +8,7 @@ import { makeServices, renderAt, seedDeck } from './helpers';
 let ctx: ReturnType<typeof makeServices>;
 const show = () => renderAt(<Settings api={ctx.api} db={ctx.db} sync={ctx.sync} session={ctx.session} onSignOut={vi.fn()} />, ctx.services);
 const field = () => screen.getByLabelText('Số thẻ mới mỗi ngày');
-const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu số thẻ mới' }));
+const save = () => fireEvent.keyDown(field(), { key: 'Enter' });
 
 beforeEach(async () => {
   ctx = makeServices();

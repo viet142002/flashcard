@@ -17,6 +17,7 @@ const addCard = async (id: string, over: Partial<Card> = {}, reps = 0, dueAt = c
 };
 const show = (props: { undoMs?: number } = {}) => renderAt(<Cards store={ctx.store} lookup={lookup} {...props} />, ctx.services);
 const rows = () => screen.queryAllByRole('listitem');
+const selectMode = () => { fireEvent.click(screen.getByRole('button', { name: 'Thêm thao tác' })); fireEvent.click(screen.getByRole('button', { name: 'Chọn nhiều' })); };
 
 beforeEach(async () => {
   clock.now = 1_000_000;
@@ -97,6 +98,7 @@ describe('chọn nhiều', () => {
     await addCard('a'); await addCard('b'); await addCard('c');
     show();
     await screen.findByText('a');
+    selectMode();
     fireEvent.click(screen.getByLabelText('Chọn a'));
     fireEvent.click(screen.getByLabelText('Chọn b'));
     expect(screen.getByText('Đã chọn 2')).toBeInTheDocument();
@@ -110,6 +112,7 @@ describe('chọn nhiều', () => {
     await addCard('a'); await addCard('b');
     show({ undoMs: 150 });
     await screen.findByText('a');
+    selectMode();
     fireEvent.click(screen.getByLabelText('Chọn a'));
     fireEvent.click(screen.getByLabelText('Chọn b'));
     fireEvent.click(screen.getByRole('button', { name: 'Xoá' }));
@@ -126,6 +129,7 @@ describe('chọn nhiều', () => {
     await addCard('a');
     show({ undoMs: 60 });
     await screen.findByText('a');
+    selectMode();
     fireEvent.click(screen.getByLabelText('Chọn a'));
     fireEvent.click(screen.getByRole('button', { name: 'Xoá' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá' }));
@@ -137,6 +141,7 @@ describe('chọn nhiều', () => {
     await addCard('a');
     show();
     await screen.findByText('a');
+    selectMode();
     fireEvent.click(screen.getByLabelText('Chọn a'));
     fireEvent.click(screen.getByRole('button', { name: 'Xoá' }));
     fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));

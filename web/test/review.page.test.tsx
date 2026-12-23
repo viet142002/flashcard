@@ -166,7 +166,7 @@ describe('kết quả (A4)', () => {
   };
   test('số thẻ, tỉ lệ đúng, từ đã quên, về Hôm nay', async () => {
     await finish();
-    expect(screen.getByText('Đã ôn 4 thẻ, đúng 50%')).toBeInTheDocument();
+    expect(screen.getByText('đúng 2 trên 4 thẻ')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((l) => within(l).getByRole('link').textContent)).toEqual(['one', 'four']); // each row also carries the meaning
     expect(screen.getByRole('link', { name: 'Về Hôm nay' })).toHaveAttribute('href', '/');
   });
@@ -177,7 +177,7 @@ describe('kết quả (A4)', () => {
     for (const name of ['one', 'four']) { await word(name); flip(); expect(rateButtons()).toHaveLength(0); rate('Tiếp'); }
     await screen.findByRole('heading', { name: 'Kết quả phiên ôn' });
     expect(record).not.toHaveBeenCalled();
-    expect(screen.getByText('Đã ôn 4 thẻ, đúng 50%')).toBeInTheDocument();
+    expect(screen.getByText('đúng 2 trên 4 thẻ')).toBeInTheDocument();
   });
   test('không quên từ nào thì không có nút ôn lại', async () => {
     await card('one', 3);

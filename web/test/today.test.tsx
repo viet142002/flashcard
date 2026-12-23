@@ -50,8 +50,8 @@ describe('Hôm nay (A2)', () => {
     show();
     expect(await screen.findByText('2 thẻ đến hạn')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Bắt đầu ôn' })).toHaveAttribute('href', '/review');
-    expect(screen.getByText('Chuỗi ngày: 1')).toBeInTheDocument();
-    expect(screen.getByText('Chung: 2')).toBeInTheDocument();
+    expect(screen.getByText('Chuỗi 1 ngày')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Chung.*2 thẻ/ })).toBeInTheDocument();
     expect(screen.queryByText(/sắp có/i)).toBeNull();
   });
   test('chưa có thẻ nào: hướng dẫn cài extension hoặc thêm tay', async () => {
@@ -64,7 +64,7 @@ describe('Hôm nay (A2)', () => {
     show();
     expect(await screen.findByText('Đã ôn xong hôm nay')).toBeInTheDocument();
     expect(screen.getByText(/thẻ tiếp theo đến hạn/i)).toHaveTextContent('2026');
-    expect(screen.getByText('Chuỗi ngày: 0')).toBeInTheDocument();
+    expect(screen.getByText('Chuỗi 0 ngày')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Bắt đầu ôn' })).toBeNull();
   });
   test('lỗi đọc dữ liệu: trạng thái lỗi, Thử lại đọc lại', async () => {

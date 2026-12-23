@@ -40,6 +40,8 @@ describe('công cụ danh sách thẻ (A5)', () => {
     for (let i = 0; i < 25; i++) await add(`z${i}`, 0, 1);
     show();
     await screen.findByText('banana');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm thao tác' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn nhiều' }));
     const all = screen.getByLabelText('Chọn tất cả 28 thẻ');
     fireEvent.click(all);
     expect(screen.getByText('Đã chọn 28')).toBeInTheDocument();

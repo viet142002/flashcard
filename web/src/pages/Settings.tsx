@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Confirm } from '../components/Confirm';
+import { Icon } from '../components/Icon';
 import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
@@ -27,10 +29,11 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   const storedNew = useLive(async () => ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY, [db]).data;
   const [newDraft, setNewDraft] = useState<string | null>(null); // null: show what is stored
   const [newNote, setNewNote] = useState('');
-  async function saveNewPerDay() {
-    const raw = (newDraft ?? String(storedNew ?? '')).trim();
+  async function saveNewPerDay(value: string) {
+    const raw = value.trim();
     const n = Number(raw);
     if (!raw || !Number.isInteger(n) || n < 0 || n > 100) { setNewNote('Nhập số từ 0 đến 100.'); return; }
+    setNewDraft(raw);
     setNewNote('Đang lưu…');
     const r = await api.saveSettings({ newPerDay: n });
     if (!r.ok) { setNewNote(r.error === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Không lưu được, thử lại.'); return; }
@@ -38,6 +41,9 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     setNewDraft(null);
     setNewNote('Đã lưu.');
   }
+  // Typed numbers save on Enter or on leaving the box; an untouched box saves nothing.
+  const commitTyped = () => { if (newDraft !== null && newDraft !== String(storedNew)) void saveNewPerDay(newDraft); };
+  const step = (by: number) => void saveNewPerDay(String(Math.min(100, Math.max(0, Number(newDraft ?? storedNew) + by))));
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
@@ -79,65 +85,71 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   }
 
   return (
-    <>
-      <h1>Cài đặt</h1>
-      <div className="card settings">
-      <section>
-        <h2>Tài khoản</h2>
-        <p>{email}</p>
-        <button onClick={() => void askSignOut()}>Đăng xuất</button>
-      </section>
-      <section>
-        <h2>Thẻ mới mỗi ngày</h2>
-        <label>Số thẻ mới mỗi ngày
-          <input type="number" min="0" max="100" value={newDraft ?? storedNew ?? ''} onChange={(e) => { setNewDraft(e.target.value); setNewNote(''); }} />
-        </label>
-        <button onClick={() => void saveNewPerDay()}>Lưu số thẻ mới</button>
+    <div className="settings">
+      <div className="screen-head"><h1>Cài đặt</h1></div>
+
+      <div className="card rows">
+        <div className="row-item">
+          <span className="grow">{email}<span className="muted card-meta">Đồng bộ lần cuối: {lastSync ? new Date(lastSync).toLocaleString('vi-VN') : 'chưa lần nào'}</span></span>
+          <button className="icon-button" aria-label="Đồng bộ ngay" onClick={() => void syncNow()}><Icon name="sync" /></button>
+        </div>
+        {syncNote && <p role="status">{syncNote}</p>}
+      </div>
+
+      <h2 className="group">Học tập</h2>
+      <div className="card rows">
+        <div className="row-item">
+          <span className="grow">Thẻ mới mỗi ngày</span>
+          <span className="stepper">
+            <button aria-label="Bớt một thẻ mới" onClick={() => step(-1)}><Icon name="minus" /></button>
+            <input type="number" min="0" max="100" aria-label="Số thẻ mới mỗi ngày" value={newDraft ?? storedNew ?? ''}
+              onChange={(e) => { setNewDraft(e.target.value); setNewNote(''); }} onBlur={commitTyped} onKeyDown={(e) => { if (e.key === 'Enter') commitTyped(); }} />
+            <button aria-label="Thêm một thẻ mới" onClick={() => step(1)}><Icon name="plus" /></button>
+          </span>
+        </div>
         {newNote && <p role="status">{newNote}</p>}
-      </section>
-      <section>
-        <h2>Giọng đọc</h2>
-        <label>Giọng
+        <div className="row-item">
+          <span className="grow">Lượt AI hôm nay</span>
+          <span className="muted">{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : ai.limit === undefined ? `Còn ${ai.remaining} lượt.` : `Đã dùng ${Math.max(0, ai.limit - ai.remaining)}, còn ${ai.remaining}.`}</span>
+          {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
+        </div>
+      </div>
+
+      <h2 className="group">Giọng đọc</h2>
+      <div className="card rows">
+        <label className="row-item"><span className="grow">Giọng</span>
           <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'], voiceURI: '' })}>
             <option value="en-US">Giọng Mỹ</option>
             <option value="en-GB">Giọng Anh</option>
           </select>
         </label>
-        <label>Giọng cụ thể trên máy này
+        <label className="row-item"><span className="grow">Giọng cụ thể trên máy này</span>
           <select value={voices.some((v) => v.voiceURI === voice.voiceURI) ? voice.voiceURI : ''} onChange={(e) => changeVoice({ ...voice, voiceURI: e.target.value })}>
             <option value="">Mặc định theo giọng ở trên</option>
             {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
           </select>
         </label>
-        <label>Tốc độ đọc: {voice.rate}
+        <label className="row-item"><span className="grow">Tốc độ đọc: {voice.rate}</span>
           <input type="range" min="0.5" max="1.5" step="0.1" value={voice.rate} onChange={(e) => changeVoice({ ...voice, rate: Number(e.target.value) })} />
         </label>
-        <button onClick={() => speak('This is how it sounds.')}>Nghe thử</button>
-      </section>
-      <section>
-        <h2>Lượt AI hôm nay</h2>
-        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : ai.limit === undefined ? `Còn ${ai.remaining} lượt.` : `Đã dùng ${Math.max(0, ai.limit - ai.remaining)}, còn ${ai.remaining}.`}</p>
-        {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
-      </section>
-      <section>
-        <h2>Đồng bộ</h2>
-        <p>Đồng bộ lần cuối: {lastSync ? new Date(lastSync).toLocaleString('vi-VN') : 'chưa lần nào'}</p>
-        <button onClick={() => void syncNow()}>Đồng bộ ngay</button>
-        {syncNote && <p role="status">{syncNote}</p>}
-      </section>
-      <section>
-        <h2>Nguồn từ điển</h2>
-        <p>
-          <a href={DICTIONARY} target="_blank" rel="noreferrer">english-vietnamese-dictionary (Skypedia)</a>, giấy phép CC BY-SA 4.0.
+        <button className="row-item" onClick={() => speak('This is how it sounds.')}>Nghe thử</button>
+      </div>
+
+      <h2 className="group">Dữ liệu</h2>
+      <div className="card rows">
+        <Link className="row-item" to="/import"><span className="grow">Nhập và xuất</span><Icon name="right" /></Link>
+        <Link className="row-item" to="/privacy"><span className="grow">Quyền riêng tư</span><Icon name="right" /></Link>
+        <p className="muted">
+          Nguồn từ điển: <a href={DICTIONARY} target="_blank" rel="noreferrer">english-vietnamese-dictionary (Skypedia)</a>, giấy phép CC BY-SA 4.0.
           Dựa trên MinhQND Dictionary, Wiktionary và các nguồn mở khác ghi trong ATTRIBUTION.md của kho này.
         </p>
-      </section>
-      <section>
-        <h2>Xoá tài khoản</h2>
+      </div>
+
+      <div className="card rows" style={{ marginTop: '1rem' }}>
+        <button className="row-item" onClick={() => void askSignOut()}>Đăng xuất</button>
+        <button className="row-item danger" onClick={() => { setTypedEmail(''); setDeleting(true); }}>Xoá tài khoản</button>
         <p className="muted">Xoá toàn bộ thẻ, bộ và lịch sử ôn trên máy chủ. Không lấy lại được; muốn giữ thẻ thì xuất file trước.</p>
-        <button className="danger" onClick={() => { setTypedEmail(''); setDeleting(true); }}>Xoá tài khoản</button>
         {deleteError && <p role="alert" className="error">{deleteError}</p>}
-      </section>
       </div>
 
       <Confirm open={unsynced !== null} danger title="Đăng xuất khi chưa đồng bộ?" confirmLabel="Vẫn đăng xuất"
@@ -148,6 +160,6 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         onConfirm={() => void deleteAccount()} onCancel={() => setDeleting(false)}>
         <label>Gõ email của bạn để xác nhận <input type="text" autoComplete="off" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></label>
       </Confirm>
-    </>
+    </div>
   );
 }
