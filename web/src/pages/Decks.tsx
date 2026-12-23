@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { DeckShares } from '../components/DeckShares';
+import type { Api, Share } from '../lib/api';
+import type { Sync } from '../lib/sync';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
 import type { DeckWithCount, Store } from '../lib/store';
@@ -6,7 +9,29 @@ import { useLive } from '../lib/useLive';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Có lỗi xảy ra.');
 
-export function Decks({ store }: { store: Store }) {
+export function Decks({ store, api, sync }: { store: Store; api?: Api; sync?: Sync }) {
+  const [shares, setShares] = useState<Share[]>([]);
+  const [shareNote, setShareNote] = useState('');
+  const loadShares = useCallback(async () => {
+    const r = await api?.listShares();
+    if (r?.ok) setShares(r.data.shares);
+  }, [api]);
+  useEffect(() => { void loadShares(); }, [loadShares]);
+  async function share(d: DeckWithCount) {
+    if (d.count > 1000) { setShareNote('Bộ quá 1.000 thẻ, hãy tách nhỏ rồi chia sẻ.'); return; }
+    setShareNote('Đang tạo link…');
+    // The server shares its own copy, so this browser's changes go up first.
+    if (!(await sync!.syncNow()).ok) { setShareNote('Cần mạng để chia sẻ bộ.'); return; }
+    const r = await api!.createShare(d.id);
+    if (!r.ok) { setShareNote('Không chia sẻ được, thử lại.'); return; }
+    setShareNote('');
+    await loadShares();
+  }
+  async function unshare(id: string) {
+    const r = await api!.deleteShare(id);
+    setShareNote(r.ok ? '' : 'Không thu hồi được, thử lại.');
+    await loadShares();
+  }
   const { data, error, loading, retry } = useLive(async () => ({ decks: await store.listDecks(), tags: await store.listTags() }), [store]);
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
@@ -46,7 +71,7 @@ export function Decks({ store }: { store: Store }) {
           </div>
           <ul className="card" style={{ listStyle: 'none', margin: 0, padding: '0 1rem' }}>
             {data?.decks.map((d) => (
-              <li key={d.id} className="list-row">
+              <li key={d.id} className="list-row share-row">
                 {renaming?.id === d.id ? (
                   <>
                     <input type="text" className="grow" aria-label={`Tên mới của bộ ${d.name}`} value={renaming.value} onChange={(e) => setRenaming({ id: d.id, value: e.target.value })} />
@@ -58,6 +83,7 @@ export function Decks({ store }: { store: Store }) {
                     <span className="grow">{d.name}</span>
                     <span className="muted">{d.count} thẻ</span>
                     <button aria-label={`Đổi tên ${d.name}`} onClick={() => setRenaming({ id: d.id, value: d.name })}>Đổi tên</button>
+                    {api && <button aria-label={`Chia sẻ ${d.name}`} disabled={!d.count} onClick={() => void share(d)}>Chia sẻ</button>}
                     {!d.is_default && <button className="danger" aria-label={`Xoá ${d.name}`} onClick={() => setDeleting(d)}>Xoá</button>}
                   </>
                 )}
@@ -66,12 +92,15 @@ export function Decks({ store }: { store: Store }) {
           </ul>
         </section>
 
+        {shareNote && <p role="status">{shareNote}</p>}
+        <DeckShares shares={shares} onRemove={unshare} />
+
         <section>
           <h2>Tag</h2>
           {data?.tags.length === 0 ? <p className="muted">Chưa có tag</p> : (
             <ul className="card" style={{ listStyle: 'none', margin: 0, padding: '0 1rem' }}>
               {data?.tags.map((t) => (
-                <li key={t.tag} className="list-row">
+                <li key={t.tag} className="list-row share-row">
                   <span className="grow">{t.tag}</span>
                   <span className="muted">{t.count} thẻ</span>
                   <button aria-label={`Đổi tên tag ${t.tag}`} onClick={() => { setDialogError(''); setTagRename({ tag: t.tag, value: t.tag }); }}>Đổi tên</button>

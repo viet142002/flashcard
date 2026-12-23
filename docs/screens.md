@@ -217,8 +217,12 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Xoá bộ phải chọn: chuyển thẻ sang bộ khác hoặc xoá cả thẻ.
 - Bộ "Chung" đổi tên được nhưng không xoá được.
 
+- Mỗi bộ có thẻ thì có nút "Chia sẻ" (FR-27, cần mạng). Dưới danh sách bộ là khối "Đang chia sẻ": link, nút chép, nút thu hồi (có hỏi lại).
+- Mở link chia sẻ: tên bộ, số từ, xem trước 10 từ, nút "Thêm vào kho của tôi"; link đã thu hồi hoặc mất mạng thì báo và cho thử lại. Chưa đăng nhập thì đăng nhập xong quay lại đúng link.
+
 ### A8. Nhập và xuất
 
+- Đầu màn là khối "Bộ từ thông dụng" với một nút thêm (FR-26). Màn Hôm nay khi chưa có thẻ có link tới đây.
 - Nhập CSV: chọn file, ghép cột, xem trước 5 dòng, chọn cách xử lý từ trùng, xem báo cáo dòng lỗi.
 - Xuất: chọn bộ, chọn CSV hoặc TSV cho Anki.
 - Nhập nhận cả TSV và chữ dán từ Quizlet. Từ trùng: bỏ qua (mặc định), thêm nghĩa vào thẻ cũ, hoặc tạo thẻ mới.

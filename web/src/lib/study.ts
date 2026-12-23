@@ -51,7 +51,8 @@ export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boole
   const perDay = ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY;
   const fresh = cards
     .filter((c) => match(c) && (states.get(c.id)?.reps ?? 0) === 0)
-    .sort((a, b) => a.updated_at - b.updated_at)
+    // Words the user saved come before those of a ready-made set, or 750 of them would stand in the way.
+    .sort((a, b) => Number(a.meaning_source === 'bo-san') - Number(b.meaning_source === 'bo-san') || a.updated_at - b.updated_at)
     .slice(0, Math.max(0, perDay - introduced));
 
   const queued = [...due, ...fresh];

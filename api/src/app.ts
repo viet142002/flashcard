@@ -5,6 +5,7 @@ import { loginHandler, requireAccount, requireUser } from './auth';
 import { deleteAccountHandler } from './account';
 import { decksHandler } from './decks';
 import { settingsHandler } from './settings';
+import { createShareHandler, deleteShareHandler, getShareHandler, listSharesHandler } from './shares';
 import { lookupHandler } from './lookup';
 import { summaryHandler } from './summary';
 import { pullHandler, pushHandler } from './sync';
@@ -25,6 +26,10 @@ export function createApp(deps: Deps) {
   app.post('/lookup/ai', requireUser(deps), requireAccount(), aiHandler(deps));
   app.get('/decks', requireUser(deps), requireAccount(), decksHandler());
   app.post('/me/settings', requireUser(deps), requireAccount(), settingsHandler());
+  app.post('/shares', requireUser(deps), requireAccount(), createShareHandler(deps));
+  app.get('/shares', requireUser(deps), requireAccount(), listSharesHandler());
+  app.get('/shares/:id', requireUser(deps), requireAccount(), getShareHandler());
+  app.delete('/shares/:id', requireUser(deps), requireAccount(), deleteShareHandler());
   app.post('/sync/push', requireUser(deps), requireAccount(), pushHandler());
   app.get('/sync/pull', requireUser(deps), requireAccount(), pullHandler());
   app.get('/me/summary', requireUser(deps), requireAccount(), summaryHandler(deps));

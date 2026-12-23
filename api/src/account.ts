@@ -5,7 +5,7 @@ import type { AppEnv } from './app';
 export const deleteAccountHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const userId = c.get('userId');
   const db = c.env.DB;
-  await db.batch(['review_logs', 'review_states', 'cards', 'decks', 'ai_usage'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
+  await db.batch(['review_logs', 'review_states', 'cards', 'decks', 'ai_usage', 'shared_decks'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
     .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(userId)));
   return c.json({ ok: true });
 };

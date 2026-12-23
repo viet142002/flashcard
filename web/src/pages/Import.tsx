@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { StarterSet } from '../components/StarterSet';
 import { State } from '../components/State';
 import { parseTable, readSource, type Delimiter, type Row, type Source } from '../lib/csv';
 import type { DeckWithCount, ImportReport, OnDuplicate, Store } from '../lib/store';
@@ -22,7 +23,7 @@ function saveFile(name: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ImportPage({ store, download = saveFile }: { store: Store; download?(name: string, content: string): void }) {
+export function ImportPage({ store, download = saveFile, loadStarter }: { store: Store; download?(name: string, content: string): void; loadStarter?(): Promise<string> }) {
   const decks = useLive(async () => ({ decks: await store.listDecks() }), [store]);
   return (
     <>
@@ -32,6 +33,7 @@ export function ImportPage({ store, download = saveFile }: { store: Store; downl
       </div>
       <State loading={decks.loading} error={decks.error} onRetry={decks.retry} emptyView={null}>
         {decks.data && <>
+          <StarterSet store={store} load={loadStarter} />
           <ImportSection store={store} decks={decks.data.decks} />
           <ExportSection store={store} decks={decks.data.decks} download={download} />
         </>}
