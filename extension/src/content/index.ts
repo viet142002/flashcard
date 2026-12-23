@@ -61,7 +61,8 @@ function openFor(sel: PickedText) {
     speak: (text) => speak(text, settings),
     onSave: async (changes: SyncItem[]) => {
       const reply = await send({ type: 'save', changes });
-      const card = changes.find((c) => c.table === 'cards' && c.row.deleted_at === null)?.row as { deck_id?: string } | undefined;
+      // Only a new card (it comes with a review state) says which deck was last used.
+      const card = changes.some((c) => c.table === 'review_states') ? changes.find((c) => c.table === 'cards')?.row as { deck_id?: string } | undefined : undefined;
       if (reply.ok && card?.deck_id) void chrome.storage.sync.set({ settings: { ...settings, defaultDeckId: card.deck_id } }); // "last used deck"
       return reply;
     },

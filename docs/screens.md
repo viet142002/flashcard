@@ -31,6 +31,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 - Màn hình có dữ liệu phải thiết kế đủ 4 trạng thái: đang tải, trống, lỗi, bình thường.
 - Thao tác xoá luôn hỏi lại; xoá một thẻ cho hoàn tác trong 5 giây.
 - Web rộng từ 900 px dùng thanh bên; hẹp hơn và app dùng thanh dưới gồm Hôm nay, Thẻ, Cài đặt (web thêm Gõ chữ).
+- Web cài được như app (FR-21), tên "Flashcard", icon hai thẻ chồng trên nền chàm; extension dùng cùng icon. Đã mở một lần thì mất mạng vẫn mở được; bản mới có hiệu lực ở lần mở sau.
 - Thanh dưới trên web là thanh nổi nền kính: mỗi mục là một nút tròn có biểu tượng; mục đang chọn tô màu và mở ra kèm tên. Trình đọc màn hình vẫn đọc tên mọi mục.
 
 ## Extension
@@ -78,15 +79,18 @@ Popup phải lưu được thẻ bằng một lần bấm sau khi nghĩa hiện 
 | Đang chờ AI | Nghĩa từ điển kèm dòng "AI đang chọn nghĩa…" |
 | Hết lượt AI | Nghĩa từ điển, ghi chú "Hết lượt AI hôm nay" |
 | Không tìm thấy | Ô tự gõ đã được chọn sẵn |
-| Từ đã lưu (cùng từ gốc, mọi bộ) | Cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới" |
+| Từ đã lưu (cùng từ gốc, mọi bộ) | Cảnh báo kèm nghĩa cũ, chọn "Thêm vào thẻ cũ" (mặc định, phím Enter) hoặc "Tạo thẻ mới" |
+| Máy chủ hết lượt (429) | "Máy chủ đã hết lượt hôm nay, thử lại sau." |
+| Nghĩa dài quá 2000 ký tự | Khoá nút lưu và nói lý do; ô nghĩa và ô tag tối đa 500 ký tự |
 | Chưa đăng nhập | Nút "Đăng nhập bằng Google" |
 | Mất mạng | Báo lỗi và nút thử lại |
 | Đã lưu | "Đã lưu vào Đọc báo" kèm nút Hoàn tác |
 
 ### E3. Menu trên thanh công cụ
 
-- Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`).
+- Tài khoản, số lượt AI còn lại, số thẻ đến hạn (lấy từ `GET /me/summary`, cùng cách đếm với màn Hôm nay).
 - Công tắc "Bật trên trang này".
+- Khi GitHub có bản phát hành mới hơn (hỏi tối đa mỗi ngày một lần) thì hiện nút "Có bản mới X, tải về".
 - 5 thẻ lưu gần nhất, nút mở web để ôn, nút mở cài đặt.
 
 ### E4. Cài đặt extension
@@ -129,7 +133,7 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 ```
 
 - Đầu thẻ chính là câu gốc (hoặc ví dụ) của thẻ đầu tiên trong hàng đợi có chứa từ, từ bị che. Không có câu thì bỏ phần này.
-- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì mở danh sách thẻ đã lọc theo bộ.
+- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì ôn riêng bộ đó (FR-22). Ở danh sách thẻ, khi đang lọc theo bộ hoặc tag có nút "Ôn phần đang lọc".
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
 - Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
@@ -145,13 +149,15 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 │                            │
 │           bank             │
 │         /bæŋk/  🔊         │
-│   …on the ___ of the river │
+│  …on the [bank] of the river │
 │                            │
 │       [ Hiện đáp án ]      │
 ├────────────────────────────┤
 │ Quên   Khó   Được    Dễ    │
 └────────────────────────────┘
 ```
+
+Mặt hỏi của lật thẻ hiện cả câu gốc, tô từ đang học (kiểu Gõ từ vẫn che từ). Sau khi chấm có nút "Hoàn tác lần chấm" (phím Z), chỉ lấy lại được lần gần nhất (FR-23). Ôn theo bộ hoặc tag thì ghi tên phần đang ôn. Dưới 900 px, trong phiên ôn thanh điều hướng ẩn đi và nút chấm nằm sát đáy màn hình.
 
 Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 
@@ -182,8 +188,11 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A5. Danh sách thẻ
 
-- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn).
+- Ô tìm theo từ hoặc nghĩa; lọc theo bộ, tag, trạng thái (mới, đang học, đến hạn). Gõ không dấu vẫn tìm ra nghĩa có dấu; gõ có dấu thì khớp đúng dấu.
+- Hộp thêm thẻ: từ đã có thì bấm Lưu sẽ cảnh báo, chọn "Thêm vào thẻ cũ" hoặc "Tạo thẻ mới".
+- Hộp thêm thẻ: con trỏ sẵn ở ô Từ, Esc đóng. Thẻ lưu dạng gốc mà từ điển trả về; đổi từ thì bỏ gợi ý, phiên âm và ví dụ của từ cũ.
 - Mỗi dòng: từ, nghĩa chính, bộ, ngày ôn tới.
+- Mỗi dòng có nút nghe. Sắp xếp theo: mới sửa (mặc định), A–Z, đến hạn sớm, quên nhiều. Có ô "Chọn tất cả N thẻ" cho các thẻ đang lọc. Dưới 900 px chỉ hiện ô tìm, các bộ lọc và sắp xếp nằm sau nút "Bộ lọc".
 - Mỗi trang 20 thẻ, đổi bộ lọc thì về trang 1. Đầu trang và bộ lọc đứng yên, chỉ danh sách cuộn.
 - Nút thêm thẻ tay (gợi ý nghĩa và phiên âm từ từ điển); chọn nhiều để chuyển bộ hoặc xoá.
 - Trạng thái trống và trạng thái không có kết quả tìm kiếm khác nhau.
@@ -213,6 +222,9 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### A9. Cài đặt và tài khoản
 
+- Số thẻ mới mỗi ngày (0–100, mặc định 20), bấm Lưu; cần mạng.
+- Xoá tài khoản: hộp xác nhận yêu cầu gõ lại email; xong thì xoá dữ liệu trên máy và về màn đăng nhập. Lỗi mạng thì giữ nguyên và báo.
+- Màn Hôm nay và Thẻ khi chưa có thẻ có link "Tải extension".
 - Nhắc ôn: bật tắt và chọn giờ (chỉ app Android).
 - Giọng đọc Anh hoặc Mỹ, chọn giọng cụ thể trong danh sách giọng tiếng Anh của thiết bị (lưu riêng từng thiết bị), tốc độ đọc.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
@@ -233,7 +245,8 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 
 ### Đã chốt và hướng giao diện
 
-- Tối đa 20 thẻ mới mỗi ngày; thẻ đến hạn ôn lại không bị giới hạn.
+- Tối đa 20 thẻ mới mỗi ngày (đổi được, FR-25); thẻ đến hạn ôn lại không bị giới hạn.
+- Dưới phần ôn ở màn Hôm nay là thống kê (FR-24): tỉ lệ nhớ, 7 ngày tới, lịch ôn 12 tuần, từ hay quên. Một màu nhấn, ô đậm hơn là ôn nhiều hơn.
 - Màn Hôm nay hiển thị chuỗi ngày học.
 - Lấy ý tưởng từ Quizlet: thẻ lớn ở giữa, lật khi chạm, thanh tiến độ, các kiểu học bày thành ô chọn, bộ thẻ dạng khối.
 - Màu, tên, logo và biểu tượng làm riêng, không sao chép của Quizlet.

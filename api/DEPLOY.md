@@ -87,3 +87,21 @@ Invoke-RestMethod https://flashcard-api.<tên>.workers.dev/health
 Kết quả đúng là `ok : True`. Đăng nhập Google thật được thử ở kế hoạch 1B, khi extension có ID cố định để xin ID token.
 
 Sau khi thêm origin của extension hoặc web, điền `vars.ALLOWED_ORIGINS` (cách nhau bằng dấu phẩy) và deploy lại.
+
+## Cập nhật bản đang chạy
+
+Chạy migration trước, deploy sau: code mới đọc cột mà migration thêm vào.
+
+```powershell
+npx wrangler d1 migrations apply flashcard --remote
+```
+
+```powershell
+npx wrangler deploy
+```
+
+Sau API thì deploy web, rồi mới phát hành extension (extension mới gọi `GET /decks`).
+
+`ALLOWED_EMAILS` được kiểm ở mọi request: bỏ một email khỏi danh sách là phiên đang mở của người đó mất hiệu lực ngay. Danh sách trống là khoá tất cả.
+
+Giới hạn tần suất dùng binding `RATE_LIMITER` trong `wrangler.jsonc` (300 request mỗi 60 giây, đếm riêng theo từng điểm Cloudflare).

@@ -43,7 +43,8 @@ describe('POST /lookup/ai', () => {
 
   beforeEach(async () => {
     nowMs = Date.UTC(2026, 11, 9, 12); calls = []; model = async () => reply;
-    await env.DB.batch(['dictionary', 'ai_cache', 'ai_usage'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+    await env.DB.batch(['dictionary', 'ai_cache', 'ai_usage', 'users'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+    await env.DB.prepare("INSERT INTO users (id, google_sub, email, created_at) VALUES ('u1', 'u1', 'u1@x.com', 0), ('u2', 'u2', 'u2@x.com', 0)").run();
     await env.DB.prepare("INSERT INTO dictionary VALUES ('bank', 'noun', '', '[\"Bờ.\",\"Ngân hàng.\"]', '[]')").run();
   });
 

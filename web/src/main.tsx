@@ -4,3 +4,8 @@ import App from './App';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js');
+  void navigator.storage?.persist?.(); // reviews done offline must not be evicted before they sync
+}

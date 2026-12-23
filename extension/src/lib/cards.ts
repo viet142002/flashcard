@@ -1,4 +1,4 @@
-import type { SyncItem } from '../types';
+import type { CardRow, SyncItem } from '../types';
 
 export interface SaveInput {
   cardId: string; deckId: string; word: string; lemma: string; ipa: string; example: string;
@@ -30,13 +30,37 @@ export function buildUndo(i: SaveInput, now: number): SyncItem[] {
   return [{ table: 'cards', row: cardRow(i, { updated_at: at, deleted_at: at }) }];
 }
 
+export const cardMeanings = (json: string): string[] => {
+  try { const v = JSON.parse(json); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+};
+
+// The old meanings plus the new ones it does not have yet (FR-07).
+export function mergeMeanings(old: CardRow, added: string[]): string[] {
+  const out = cardMeanings(old.meaning_vi);
+  const have = new Set(out.map((m) => m.toLowerCase()));
+  for (const m of added.map((x) => x.trim()).filter(Boolean)) {
+    if (!have.has(m.toLowerCase())) { out.push(m); have.add(m.toLowerCase()); }
+  }
+  return out;
+}
+
+// Rewrites the existing card; its schedule is left alone. `after` keeps it newer than the version it replaces.
+export function buildCardUpdate(old: CardRow, meanings: string[], now: number, after = old.updated_at): SyncItem[] {
+  return [{ table: 'cards', row: { ...old, meaning_vi: JSON.stringify(meanings), updated_at: Math.max(now, after + 1), deleted_at: null } }];
+}
+
 const MAX_URL = 2048;
+// Query parameters that can carry a login or a signed link; the card only needs to find the page again.
+const SECRET_PARAM = /token|secret|passw|pwd|signature|credential|session|jwt|api[-_]?key|^(key|sig|sid|code|auth|authorization)$/i;
 
 export function cleanUrl(href: string): string {
   try {
     const u = new URL(href);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
     u.hash = '';
+    u.username = '';
+    u.password = '';
+    for (const name of [...new Set(u.searchParams.keys())]) if (SECRET_PARAM.test(name)) u.searchParams.delete(name);
     if (u.toString().length > MAX_URL) u.search = ''; // the API refuses longer values; a query string is the usual culprit
     return u.toString().slice(0, MAX_URL);
   } catch {

@@ -1,3 +1,4 @@
+import { fold, hasAccent } from './answer';
 import { MAX_ROWS, type ImportRow } from './transfer';
 import type { Card, Deck, ReviewState, SyncTable, Mode } from '../types';
 import type { Db } from './db';
@@ -5,6 +6,8 @@ import { schedule, type Rating } from './schedule';
 
 export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' }
 export interface DeckWithCount extends Deck { count: number }
+// What it takes to take one rating back.
+export interface ReviewUndo { prev: ReviewState; logId: string }
 export type DeckDeletion = { moveTo: string } | { deleteCards: true };
 
 export type OnDuplicate = 'skip' | 'merge' | 'new';
@@ -28,6 +31,16 @@ export function validateCard(c: Pick<Card, 'word' | 'lemma' | 'meaning_vi' | 'ip
   if (c.meaning_source.length > 32) return 'Nguồn nghĩa tối đa 32 ký tự.';
   return null;
 }
+
+// The old meanings plus the new ones it does not have yet.
+const mergeMeanings = (old: Card, added: string[]): string[] => {
+  const out = parseMeanings(old.meaning_vi);
+  const have = new Set(out.map((m) => m.toLowerCase()));
+  for (const m of added.map((x) => x.trim()).filter(Boolean)) {
+    if (!have.has(m.toLowerCase())) { out.push(m); have.add(m.toLowerCase()); }
+  }
+  return out;
+};
 
 const checkDeckName = (name: string) => { if (!name.trim() || name.length > 200) throw new Error('Tên bộ phải có từ 1 đến 200 ký tự.'); };
 
@@ -60,7 +73,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
 
   return {
     // One rating: new schedule plus an append-only log, both queued for the server. False when the card is gone.
-    async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<boolean> {
+    async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<ReviewUndo | false> {
       return db.transaction('rw', [...all, db.reviewLogs], async () => {
         const card = await db.cards.get(cardId);
         if (!card || card.deleted_at !== null) return false;
@@ -73,19 +86,35 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         const log = { id: o.uuid(), card_id: cardId, rating, mode, reviewed_at: now, seq: 0 };
         await db.reviewLogs.put(log);
         await enqueue('review_logs', log.id, log);
-        return true;
+        return { prev, logId: log.id };
+      });
+    },
+
+    // The old schedule goes back as a newer version so it wins the sync. The log is dropped here;
+    // one that already reached the server stays in its history (logs are append-only there).
+    async undoReview({ prev, logId }: ReviewUndo): Promise<void> {
+      await db.transaction('rw', [...all, db.reviewLogs], async () => {
+        const current = await db.reviewStates.get(prev.card_id);
+        const restored = { ...prev, updated_at: bump(current?.updated_at ?? prev.updated_at) };
+        await db.reviewStates.put(restored);
+        await enqueue('review_states', prev.card_id, restored);
+        await db.reviewLogs.delete(logId);
+        await db.outbox.delete(['review_logs', logId]);
       });
     },
 
     async listCards(f: CardFilter): Promise<Card[]> {
       const now = o.now();
       const states = new Map((await db.reviewStates.toArray()).map((s) => [s.card_id, s]));
-      const q = f.query?.trim().toLowerCase();
+      // A query typed without accents matches any accents; with accents it must match them.
+      const typed = f.query?.trim() ?? '';
+      const simplify = hasAccent(typed) ? (s: string) => s.normalize('NFC').toLowerCase() : fold;
+      const q = simplify(typed);
       const rows = await db.cards.filter((c) => c.deleted_at === null).toArray();
       return rows.filter((c) => {
         if (f.deckId && c.deck_id !== f.deckId) return false;
         if (f.tag && !parseTags(c.tags).includes(f.tag)) return false;
-        if (q && !(c.word.toLowerCase().includes(q) || parseMeanings(c.meaning_vi).some((m) => m.toLowerCase().includes(q)))) return false;
+        if (q && !(simplify(c.word).includes(q) || parseMeanings(c.meaning_vi).some((m) => simplify(m).includes(q)))) return false;
         if (f.status) {
           const s = states.get(c.id);
           const reps = s?.reps ?? 0;
@@ -140,11 +169,11 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
       });
     },
 
-    async createCard(i: { deckId: string; word: string; meanings: string[]; ipa: string; example: string }): Promise<Card> {
+    async createCard(i: { deckId: string; word: string; meanings: string[]; ipa: string; example: string; lemma?: string }): Promise<Card> {
       const now = o.now();
       const word = i.word.trim();
       const card: Card = {
-        id: o.uuid(), deck_id: i.deckId, word, lemma: word.toLowerCase(), meaning_vi: JSON.stringify(i.meanings.map((m) => m.trim()).filter(Boolean)),
+        id: o.uuid(), deck_id: i.deckId, word, lemma: (i.lemma || word).toLowerCase(), meaning_vi: JSON.stringify(i.meanings.map((m) => m.trim()).filter(Boolean)),
         ipa: i.ipa, example: i.example, source_sentence: '', source_url: '', tags: '', meaning_source: 'manual', updated_at: now, deleted_at: null, seq: 0,
       };
       const error = validateCard(card);
@@ -155,6 +184,24 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         await writeCard(card);
         await addNewState(card.id, now);
         return card;
+      });
+    },
+
+    // The newest card with the same word or base form, in any deck (FR-07).
+    async findDuplicate(word: string, lemma = word): Promise<Card | undefined> {
+      const keys = new Set([word, lemma].map((k) => k.trim().toLowerCase()).filter(Boolean));
+      const same = await db.cards.filter((c) => c.deleted_at === null && (keys.has(c.lemma.toLowerCase()) || keys.has(c.word.toLowerCase()))).toArray();
+      return same.sort((a, b) => b.updated_at - a.updated_at)[0];
+    },
+
+    async addMeanings(id: string, meanings: string[]): Promise<void> {
+      await db.transaction('rw', all, async () => {
+        const old = await db.cards.get(id);
+        if (!old || old.deleted_at !== null) throw new Error('Không tìm thấy thẻ cũ.');
+        const next = { ...old, meaning_vi: JSON.stringify(mergeMeanings(old, meanings)), updated_at: bump(old.updated_at) };
+        const error = validateCard(next);
+        if (error) throw new Error(error);
+        await writeCard(next);
       });
     },
 
@@ -186,11 +233,9 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
             report.created++;
             continue;
           }
-          const meanings = parseMeanings(old.meaning_vi);
-          const have = new Set(meanings.map((m) => m.toLowerCase()));
-          const added = opts.onDuplicate === 'merge' ? r.meanings.filter((m) => !have.has(m.toLowerCase())) : [];
-          if (!added.length) { report.skipped++; continue; }
-          const next = { ...old, meaning_vi: JSON.stringify([...meanings, ...added]), updated_at: bump(old.updated_at) };
+          const merged = opts.onDuplicate === 'merge' ? mergeMeanings(old, r.meanings) : [];
+          if (merged.length <= parseMeanings(old.meaning_vi).length) { report.skipped++; continue; }
+          const next = { ...old, meaning_vi: JSON.stringify(merged), updated_at: bump(old.updated_at) };
           const tooLong = validateCard(next);
           if (tooLong) { report.errors.push({ line: r.line, reason: tooLong }); continue; }
           await writeCard(next);

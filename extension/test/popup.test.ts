@@ -585,3 +585,76 @@ describe('bản dịch câu', () => {
     expect(root.querySelector('script')).toBeNull();
   });
 });
+
+describe('từ đã lưu (FR-07)', () => {
+  const OLD = { id: 'old-1', deck_id: 'd-news', word: 'Banks', lemma: 'bank', meaning_vi: '["Ngân hàng."]', ipa: '/bæŋk/', example: 'e', source_sentence: 's', sentence_vi: 'v',
+    source_url: 'https://a.test/old', tags: 'news', meaning_source: 'dict', updated_at: 5000 };
+
+  test('không trùng thì không cảnh báo', () => {
+    const p = setup(); ready(p);
+    expect(q('[data-role=merge]')).toBeNull();
+    expect(root.textContent).not.toContain('Đã có thẻ');
+  });
+  test('trùng: cảnh báo kèm nghĩa cũ, hai lựa chọn', () => {
+    const p = setup(); ready(p, lookup({ duplicate: OLD }));
+    expect(q('[data-role=duplicate]').textContent).toContain('Banks');
+    expect(q('[data-role=duplicate]').textContent).toContain('Ngân hàng.');
+    expect(q('[data-role=merge]').textContent).toBe('Thêm vào thẻ cũ');
+    expect(q('[data-role=save]').textContent).toBe('Tạo thẻ mới');
+  });
+  test('Thêm vào thẻ cũ: giữ nguyên thẻ, chỉ thêm nghĩa mới, không đụng lịch ôn; Hoàn tác trả lại nghĩa cũ', async () => {
+    const p = setup(); ready(p, lookup({ duplicate: OLD }));
+    click('[data-role=merge]');
+    await tick();
+    expect(saves[0]).toEqual([{ table: 'cards', row: { ...OLD, meaning_vi: '["Ngân hàng.","Bờ sông."]', updated_at: 5001, deleted_at: null } }]);
+    expect(root.textContent).toContain('Đã thêm vào thẻ cũ');
+    click('[data-role=undo]');
+    await tick();
+    expect(saves[1]).toEqual([{ table: 'cards', row: { ...OLD, updated_at: 5002, deleted_at: null } }]);
+  });
+  test('Tạo thẻ mới: lưu như thường', async () => {
+    const p = setup(); ready(p, lookup({ duplicate: OLD }));
+    click('[data-role=save]');
+    await tick();
+    expect(saves[0].map((s) => s.table)).toEqual(['cards', 'review_states']);
+    expect(saves[0][0].row.id).toBe(CARD_ID);
+  });
+  test('Enter chọn Thêm vào thẻ cũ', async () => {
+    const p = setup(); ready(p, lookup({ duplicate: OLD }));
+    q('[data-role=box]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await tick();
+    expect(saves[0]).toHaveLength(1);
+  });
+});
+
+describe('lỗi và giới hạn', () => {
+  test('máy chủ trả 429: nói hết hạn mức, không báo "Lỗi máy chủ"', async () => {
+    const p = setup();
+    p.setSession({ signedIn: true, decks: DECKS, defaultDeckId: null });
+    p.setLookup({ ok: false, error: 'limit' });
+    expect(q('[data-role=status]').textContent).toContain('hết lượt');
+    expect(root.textContent).not.toContain('Lỗi máy chủ');
+    p.setLookup(lookup());
+    saveReply = { ok: false, error: 'limit' };
+    click('[data-role=save]');
+    await tick();
+    expect(q('[data-role=save-status]').textContent).toContain('hết lượt');
+  });
+  test('Hoàn tác lỗi thì báo và cho thử lại', async () => {
+    const p = setup(); ready(p);
+    click('[data-role=save]'); await tick();
+    saveReply = { ok: false, error: 'offline' };
+    click('[data-role=undo]'); await tick();
+    expect(q('[data-role=save-status]').textContent).toContain('Không hoàn tác được');
+    expect(q('[data-role=undo]')).toBeTruthy();
+  });
+  test('ô nhập có giới hạn độ dài; nghĩa dài quá tổng 2000 ký tự thì khoá Lưu và nói lý do', () => {
+    const p = setup(); ready(p);
+    expect((q('[data-role=tag]') as HTMLInputElement).maxLength).toBe(500);
+    click('[data-role=add]');
+    expect((q('[data-role=edit-input]') as HTMLInputElement).maxLength).toBe(500);
+    for (let i = 0; i < 4; i++) { type(qa('[data-role=edit-input]').at(-1)!, 'x'.repeat(500)); click('[data-role=add]'); }
+    expect((q('[data-role=save]') as HTMLButtonElement).disabled).toBe(true);
+    expect(q('[data-role=too-long]').textContent).toContain('2000');
+  });
+});

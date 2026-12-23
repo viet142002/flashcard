@@ -4,5 +4,5 @@
     "noEmit": true, "skipLibCheck": true, "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"], "isolatedModules": true
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "vite.config.ts", "sw.ts"]
 }

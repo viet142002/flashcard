@@ -173,6 +173,63 @@ describe('thêm thẻ tay', () => {
     expect(await screen.findByText('zzz')).toBeInTheDocument();
     expect((await ctx.db.cards.toArray())[0].meaning_vi).toBe('["tự gõ","nghĩa hai"]');
   });
+  test('lưu dạng gốc mà từ điển trả về', async () => {
+    lookup.mockResolvedValue({ ok: true, data: { lemma: 'go', found: true, ipa: '/gəʊ/', entries: [{ pos: 'verb', ipa: '/gəʊ/', meanings: ['Đi.'], examples: ['Go home.'] }] } });
+    await open();
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'went' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Tra từ điển' }));
+    fireEvent.click(await dialog().findByRole('button', { name: '+ Đi.' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Lưu thẻ' }));
+    expect(await screen.findByText('went')).toBeInTheDocument();
+    expect((await ctx.db.cards.toArray())[0]).toMatchObject({ word: 'went', lemma: 'go', ipa: '/gəʊ/', example: 'Go home.' });
+  });
+  test('đổi từ sau khi tra thì bỏ gợi ý, phiên âm, ví dụ và dạng gốc của từ cũ', async () => {
+    await open();
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'bank' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Tra từ điển' }));
+    await dialog().findByRole('button', { name: '+ Ngân hàng.' });
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'river' } });
+    expect(dialog().queryByRole('button', { name: '+ Ngân hàng.' })).toBeNull();
+    expect(dialog().getByLabelText('Phiên âm')).toHaveValue('');
+    fireEvent.change(dialog().getByLabelText('Nghĩa (mỗi dòng một nghĩa)'), { target: { value: 'sông' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Lưu thẻ' }));
+    expect(await screen.findByText('river')).toBeInTheDocument();
+    expect((await ctx.db.cards.toArray())[0]).toMatchObject({ lemma: 'river', ipa: '', example: '' });
+  });
+  test('mở hộp thì con trỏ ở ô Từ; Esc đóng hộp', async () => {
+    await open();
+    expect(dialog().getByLabelText('Từ')).toHaveFocus();
+    fireEvent.keyDown(dialog().getByLabelText('Từ'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  test('từ đã có: hỏi trước, Thêm vào thẻ cũ chỉ thêm nghĩa mới', async () => {
+    await open();
+    await addCard('old', { word: 'Banks', lemma: 'bank', meaning_vi: '["bờ"]', deck_id: 'deck-news' });
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'Bank' } });
+    fireEvent.change(dialog().getByLabelText('Nghĩa (mỗi dòng một nghĩa)'), { target: { value: 'Bờ\nngân hàng' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Lưu thẻ' }));
+    expect(await dialog().findByRole('alert')).toHaveTextContent('Đã có thẻ “Banks”: bờ');
+    expect(await ctx.db.cards.count()).toBe(1);
+    fireEvent.click(dialog().getByRole('button', { name: 'Thêm vào thẻ cũ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await ctx.db.cards.count()).toBe(1);
+    expect((await ctx.db.cards.get('old'))!).toMatchObject({ meaning_vi: '["bờ","ngân hàng"]', deck_id: 'deck-news' });
+  });
+  test('từ đã có: Tạo thẻ mới vẫn tạo; đổi từ thì hết cảnh báo', async () => {
+    await open();
+    await addCard('old', { word: 'bank', lemma: 'bank' });
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'bank' } });
+    fireEvent.change(dialog().getByLabelText('Nghĩa (mỗi dòng một nghĩa)'), { target: { value: 'a' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Lưu thẻ' }));
+    await dialog().findByRole('alert');
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'banking' } });
+    expect(dialog().queryByRole('alert')).toBeNull();
+    fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'bank' } });
+    fireEvent.click(dialog().getByRole('button', { name: 'Lưu thẻ' }));
+    fireEvent.click(await dialog().findByRole('button', { name: 'Tạo thẻ mới' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await ctx.db.cards.count()).toBe(2);
+  });
   test('từ quá dài bị báo lỗi và không đóng hộp', async () => {
     await open();
     fireEvent.change(dialog().getByLabelText('Từ'), { target: { value: 'x'.repeat(70) } });

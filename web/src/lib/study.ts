@@ -1,4 +1,5 @@
 import { distinctMeanings, splitWord } from './answer';
+import type { Card } from '../types';
 import type { Db } from './db';
 
 export const NEW_PER_DAY = 20;
@@ -27,7 +28,8 @@ export interface TodayPlan {
   week: boolean[]; // the last seven days, oldest first: was anything reviewed
 }
 
-export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
+// `match` narrows the queue to one deck or tag; the daily new-card allowance stays shared.
+export async function todayPlan(db: Db, nowMs: number, match: (c: Card) => boolean = () => true): Promise<TodayPlan> {
   const today = dayStart(nowMs);
   const tomorrow = dayStart(nowMs, 1);
   const cards = await db.cards.filter((c) => c.deleted_at === null).toArray();
@@ -35,6 +37,7 @@ export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
   const logs = await db.reviewLogs.toArray();
 
   const due = cards
+    .filter(match)
     .map((c) => ({ c, s: states.get(c.id) }))
     .filter(({ s }) => s && s.reps > 0 && s.due_at < tomorrow)
     .sort((a, b) => a.s!.due_at - b.s!.due_at)
@@ -45,10 +48,11 @@ export async function todayPlan(db: Db, nowMs: number): Promise<TodayPlan> {
   for (const l of logs) first.set(l.card_id, Math.min(l.reviewed_at, first.get(l.card_id) ?? Infinity));
   const introduced = [...first.values()].filter((t) => t >= today && t < tomorrow).length;
 
+  const perDay = ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY;
   const fresh = cards
-    .filter((c) => (states.get(c.id)?.reps ?? 0) === 0)
+    .filter((c) => match(c) && (states.get(c.id)?.reps ?? 0) === 0)
     .sort((a, b) => a.updated_at - b.updated_at)
-    .slice(0, Math.max(0, NEW_PER_DAY - introduced));
+    .slice(0, Math.max(0, perDay - introduced));
 
   const queued = [...due, ...fresh];
   const names = new Map((await db.decks.toArray()).map((d) => [d.id, d.name]));

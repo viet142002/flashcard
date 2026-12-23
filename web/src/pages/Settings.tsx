@@ -4,16 +4,16 @@ import { clearLocal } from '../lib/account';
 import type { Api } from '../lib/api';
 import type { Db } from '../lib/db';
 import type { Session } from '../lib/session';
+import { NEW_PER_DAY } from '../lib/study';
 import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
 
-const DAILY_AI = 50;
 const DICTIONARY = 'https://github.com/skypediacode/english-vietnamese-dictionary';
 
 export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: Db; sync: Sync; session: Session; onSignOut(): void }) {
   const [email] = useState(() => session.email());
-  const [ai, setAi] = useState<number | 'error' | null>(null);
+  const [ai, setAi] = useState<{ remaining: number; limit?: number } | 'error' | null>(null);
   const [syncNote, setSyncNote] = useState('');
   const [voice, setVoice] = useState(() => speechPrefs.get());
   const changeVoice = (next: SpeechPrefs) => { speechPrefs.set(next); setVoice(speechPrefs.get()); };
@@ -24,6 +24,20 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     load();
     return () => globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', load);
   }, []);
+  const storedNew = useLive(async () => ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY, [db]).data;
+  const [newDraft, setNewDraft] = useState<string | null>(null); // null: show what is stored
+  const [newNote, setNewNote] = useState('');
+  async function saveNewPerDay() {
+    const raw = (newDraft ?? String(storedNew ?? '')).trim();
+    const n = Number(raw);
+    if (!raw || !Number.isInteger(n) || n < 0 || n > 100) { setNewNote('Nhập số từ 0 đến 100.'); return; }
+    setNewNote('Đang lưu…');
+    const r = await api.saveSettings({ newPerDay: n });
+    if (!r.ok) { setNewNote(r.error === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Không lưu được, thử lại.'); return; }
+    await db.meta.put({ key: 'newPerDay', value: n });
+    setNewDraft(null);
+    setNewNote('Đã lưu.');
+  }
   const [unsynced, setUnsynced] = useState<number | null>(null);
   const lastSync = useLive(async () => ({ at: (await db.meta.get('lastSyncAt'))?.value as number | undefined }), [db]).data?.at;
 
@@ -31,7 +45,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   useEffect(() => {
     let alive = true;
     setAi(null);
-    void api.summary().then((r) => { if (alive) setAi(r.ok ? r.data.aiRemaining : 'error'); });
+    void api.summary().then((r) => { if (alive) setAi(r.ok ? { remaining: r.data.aiRemaining, limit: r.data.aiLimit } : 'error'); });
     return () => { alive = false; };
   }, [api, attempt]);
 
@@ -39,6 +53,17 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     setSyncNote('Đang đồng bộ…');
     const r = await sync.syncNow();
     setSyncNote(r.ok ? 'Đồng bộ xong.' : r.error === 'offline' ? 'Mất mạng, sẽ đồng bộ sau.' : 'Lỗi đồng bộ, thử lại sau.');
+  }
+  const [deleting, setDeleting] = useState(false);
+  const [typedEmail, setTypedEmail] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  async function deleteAccount() {
+    setDeleting(false);
+    setDeleteError('');
+    if (sync.getStatus().running) await sync.syncNow();
+    const r = await api.deleteAccount();
+    if (!r.ok) { setDeleteError(r.error === 'offline' ? 'Mất mạng, chưa xoá được tài khoản.' : 'Chưa xoá được tài khoản, thử lại.'); return; }
+    await signOut(); // the server copy is gone, so nothing unsynced is worth keeping
   }
   async function signOut() {
     setUnsynced(null);
@@ -63,6 +88,14 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         <button onClick={() => void askSignOut()}>Đăng xuất</button>
       </section>
       <section>
+        <h2>Thẻ mới mỗi ngày</h2>
+        <label>Số thẻ mới mỗi ngày
+          <input type="number" min="0" max="100" value={newDraft ?? storedNew ?? ''} onChange={(e) => { setNewDraft(e.target.value); setNewNote(''); }} />
+        </label>
+        <button onClick={() => void saveNewPerDay()}>Lưu số thẻ mới</button>
+        {newNote && <p role="status">{newNote}</p>}
+      </section>
+      <section>
         <h2>Giọng đọc</h2>
         <label>Giọng
           <select value={voice.lang} onChange={(e) => changeVoice({ ...voice, lang: e.target.value as SpeechPrefs['lang'], voiceURI: '' })}>
@@ -83,7 +116,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
       </section>
       <section>
         <h2>Lượt AI hôm nay</h2>
-        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : `Đã dùng ${DAILY_AI - ai}, còn ${ai}.`}</p>
+        <p>{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : ai.limit === undefined ? `Còn ${ai.remaining} lượt.` : `Đã dùng ${Math.max(0, ai.limit - ai.remaining)}, còn ${ai.remaining}.`}</p>
         {ai === 'error' && <button onClick={() => setAttempt((n) => n + 1)}>Thử lại</button>}
       </section>
       <section>
@@ -101,14 +134,20 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
       </section>
       <section>
         <h2>Xoá tài khoản</h2>
-        <button className="danger" disabled>Xoá tài khoản</button>
-        <p className="muted">Có ở bản phát hành.</p>
+        <p className="muted">Xoá toàn bộ thẻ, bộ và lịch sử ôn trên máy chủ. Không lấy lại được; muốn giữ thẻ thì xuất file trước.</p>
+        <button className="danger" onClick={() => { setTypedEmail(''); setDeleting(true); }}>Xoá tài khoản</button>
+        {deleteError && <p role="alert" className="error">{deleteError}</p>}
       </section>
       </div>
 
       <Confirm open={unsynced !== null} danger title="Đăng xuất khi chưa đồng bộ?" confirmLabel="Vẫn đăng xuất"
         body={`Còn ${unsynced ?? 0} thay đổi chưa gửi lên máy chủ. Đăng xuất sẽ xoá chúng khỏi trình duyệt này.`}
         onConfirm={() => void signOut()} onCancel={() => setUnsynced(null)} />
+      <Confirm open={deleting} danger title="Xoá tài khoản vĩnh viễn?" confirmLabel="Xoá vĩnh viễn" body="Thao tác này không hoàn tác được."
+        confirmDisabled={!email || typedEmail.trim().toLowerCase() !== email.toLowerCase()}
+        onConfirm={() => void deleteAccount()} onCancel={() => setDeleting(false)}>
+        <label>Gõ email của bạn để xác nhận <input type="text" autoComplete="off" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} /></label>
+      </Confirm>
     </>
   );
 }

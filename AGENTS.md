@@ -45,7 +45,7 @@ Vi phạm bất kỳ mục nào là lỗi chặn merge.
 - Extension chỉ gửi từ và câu chứa từ, và chỉ khi tra.
 - Không kích hoạt trong ô nhập liệu, ô mật khẩu, trang người dùng đã tắt.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng text (không `innerHTML`).
-- Giới hạn tần suất request theo người dùng làm ở giai đoạn 5. Từ giai đoạn 1 đã có hạn mức AI theo ngày (mặc định 50) và danh sách email.
+- Giới hạn tần suất 300 request mỗi phút theo người dùng (binding `RATE_LIMITER`), hạn mức AI theo ngày (mặc định 50) và danh sách email kiểm ở mọi request.
 - Chỉ email đã xác minh và có trong danh sách trên Worker mới tạo được tài khoản.
 - CSV/TSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 - `DELETE /me` xoá toàn bộ dữ liệu của người dùng. Thêm bảng mới có dữ liệu người dùng thì cập nhật nó.
@@ -81,7 +81,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 - Popup mở trong 300 ms; nghĩa từ điển dưới 1 giây; AI tối đa 15 giây.
 - AI trả về sau không được đổi lựa chọn người dùng đã bấm.
 - Gõ lại, trắc nghiệm, nghe chỉ đổi lịch thẻ đến hạn (đúng = Được, sai = Quên).
-- Tối đa 20 thẻ mới mỗi ngày; thẻ ôn lại không giới hạn.
+- Tối đa 20 thẻ mới mỗi ngày (mặc định, người dùng đổi được 0–100); thẻ ôn lại không giới hạn.
 - Chuỗi ngày tính theo giờ thiết bị, cần ôn ít nhất một thẻ.
 - Giao diện tiếng Việt, sáng/tối theo hệ thống.
 - Màn có dữ liệu đủ 4 trạng thái: tải, trống, lỗi, bình thường.
@@ -93,7 +93,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này.
+Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này. Ngày 23/12/2026: PWA cho web (FR-21) làm trước app Android; làm sớm cảnh báo trùng (FR-07), ôn theo bộ, hoàn tác, thống kê, chọn số thẻ mới (FR-22 đến FR-25), xoá tài khoản (FR-16) và giới hạn tần suất. Giai đoạn hiện tại vẫn là 2 cho đến khi ghi nhật ký qua cổng.
 
 **Giai đoạn hiện tại: 2**
 
@@ -138,7 +138,7 @@ Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung �
 
 Chốt trước giai đoạn ghi bên cạnh. Chốt xong thì sửa docs và xoá dòng.
 
-(không còn điểm nào đang mở)
+- Trước giai đoạn 3: thế nào là "web và extension đã ổn định" để bắt đầu làm mobile.
 
 ## 9. Nhật ký giai đoạn
 

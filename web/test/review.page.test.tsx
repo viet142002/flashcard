@@ -29,12 +29,12 @@ const rateButtons = () => screen.queryAllByRole('button', { name: /^(Quên|Khó|
 beforeEach(async () => { clock.now = at(10); speak.mockClear(); ctx = makeServices(); await seedDeck(ctx.db); });
 
 describe('mặt hỏi và đáp án', () => {
-  test('mặt hỏi: từ, phiên âm, câu che từ; chưa có nghĩa và nút chấm', async () => {
+  test('mặt hỏi: từ, phiên âm, câu; chưa có nghĩa và nút chấm', async () => {
     await card('bank', 5, { source_sentence: 'We sat on the Bank of the river.' });
     show();
     await word('bank');
     expect(screen.getByText('/bank/')).toBeInTheDocument();
-    expect(screen.getByText('We sat on the ___ of the river.')).toBeInTheDocument();
+    expect(screen.getByTestId('flashcard')).toHaveTextContent('We sat on the Bank of the river.');
     expect(screen.queryByText('nghĩa bank')).toBeNull();
     expect(rateButtons()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Nghe' }));

@@ -1,17 +1,21 @@
 import { createHash } from 'node:crypto';
 
-export function buildManifest(config: { apiBase: string; googleClientId: string }, publicKey: string): object {
+const ICONS = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.png`]));
+
+export function buildManifest(config: { apiBase: string; googleClientId: string }, publicKey: string, version = '0.1.0'): object {
+  if (!/^\d+(\.\d+){0,3}$/.test(version)) throw new Error(`Số bản không hợp lệ: "${version}"`);
   return {
+    icons: ICONS,
     manifest_version: 3,
     name: 'Flashcard từ vựng',
-    version: '0.1.0',
+    version,
     description: 'Bôi đen một từ để xem nghĩa theo câu và lưu thành thẻ ôn.',
     key: publicKey,
     permissions: ['storage', 'identity', 'activeTab'],
     host_permissions: [`${config.apiBase.replace(/\/+$/, '')}/*`],
     background: { service_worker: 'background.js' },
     content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'], run_at: 'document_idle', all_frames: false }],
-    action: { default_popup: 'menu.html', default_title: 'Flashcard từ vựng' },
+    action: { default_popup: 'menu.html', default_title: 'Flashcard từ vựng', default_icon: ICONS },
     options_page: 'options.html',
   };
 }

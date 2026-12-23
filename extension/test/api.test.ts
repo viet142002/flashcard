@@ -22,10 +22,10 @@ describe('createApi', () => {
     expect(calls[1].url).toBe('https://api.test/lookup/ai');
     await api.push([{ table: 'decks', row: {} }]);
     expect(JSON.parse(calls[2].init.body as string)).toEqual({ changes: [{ table: 'decks', row: {} }] });
-    await api.pull(7);
-    expect(calls[3].url).toBe('https://api.test/sync/pull?since=7');
+    await api.decks();
+    expect(calls[3].url).toBe('https://api.test/decks');
     await api.summary();
-    expect(calls[4].url).toBe('https://api.test/me/summary');
+    expect(calls[4].url).toBe(`https://api.test/me/summary?tz=${new Date().getTimezoneOffset()}`);
   });
   test('login không gửi Authorization', async () => {
     calls.length = 0;

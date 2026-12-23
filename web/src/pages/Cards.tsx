@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
+import { EXTENSION_URL } from '../config';
+import { SpeakButton } from '../components/SpeakButton';
 import type { LookupResult } from '../lib/api';
 import { parseMeanings, type CardFilter, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -11,16 +13,20 @@ import type { Reply } from '../types';
 export interface CardsProps {
   store: Store;
   lookup(word: string): Promise<Reply<LookupResult>>;
+  speak?(text: string): void;
   undoMs?: number;
 }
 
 const NO_FILTER: CardFilter = {};
 const PAGE_SIZE = 20;
 
-export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
-  const state = useLocation().state as { undoIds?: string[]; deckId?: string } | null;
-  // Coming from a deck on the Today screen, the list opens already filtered.
-  const [filter, setFilter] = useState<CardFilter>(state?.deckId ? { deckId: state.deckId } : NO_FILTER);
+type Sort = 'recent' | 'word' | 'due' | 'lapses';
+
+export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
+  const [sort, setSort] = useState<Sort>('recent');
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones only; wide screens always show them
+  const state = useLocation().state as { undoIds?: string[] } | null;
+  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [moveTo, setMoveTo] = useState('');
@@ -49,10 +55,19 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const [page, setPage] = useState(0);
   const set = (patch: Partial<CardFilter>) => { setFilter((f) => ({ ...f, ...patch })); setPage(0); };
   const total = data?.cards.length ?? 0;
+  // The store already returns the most recently changed first.
+  const cards = [...(data?.cards ?? [])];
+  const stateOf = (id: string) => data?.states.get(id);
+  if (sort === 'word') cards.sort((a, b) => a.word.localeCompare(b.word));
+  if (sort === 'due') cards.sort((a, b) => (stateOf(a.id)?.due_at ?? Infinity) - (stateOf(b.id)?.due_at ?? Infinity));
+  if (sort === 'lapses') cards.sort((a, b) => (stateOf(b.id)?.lapses ?? 0) - (stateOf(a.id)?.lapses ?? 0));
+  const allSelected = total > 0 && cards.every((c) => selected.has(c.id));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, pages - 1); // deleting can leave the page past the end
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const hasFilter = Object.values(filter).some(Boolean);
+  // Deck and tag are the two filters a review can be limited to; with any other filter the list would not match it.
+  const scope = filter.query || filter.status ? '' : new URLSearchParams([...(filter.deckId ? [['deck', filter.deckId]] : []), ...(filter.tag ? [['tag', filter.tag]] : [])]).toString();
 
   async function remove() {
     const ids = [...selected];
@@ -76,7 +91,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   }
 
   const deckName = (id: string) => data?.decks.find((d) => d.id === id)?.name ?? '';
-  const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p></div>;
+  const emptyAll = <div className="card"><p>Chưa có thẻ nào.</p><p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc bấm “Thêm thẻ”.</p><p><a href={EXTENSION_URL}>Tải extension</a></p></div>;
 
   return (
     <div className="cards-page">
@@ -84,10 +99,12 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         <h1>Thẻ</h1>
         <Link to="/decks">Bộ thẻ và tag</Link>
         <Link to="/import">Nhập và xuất</Link>
+        {scope && <Link to={`/review?${scope}`}>Ôn phần đang lọc</Link>}
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
       </div>
 
-      <div className="filters">
+      <button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>Bộ lọc</button>
+      <div className={filtersOpen ? 'filters open' : 'filters'}>
         <label className="search">Tìm từ hoặc nghĩa
           <input type="search" value={filter.query ?? ''} onChange={(e) => set({ query: e.target.value })} />
         </label>
@@ -111,7 +128,22 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
             <option value="due">Đến hạn</option>
           </select>
         </label>
+        <label>Sắp xếp
+          <select value={sort} onChange={(e) => { setSort(e.target.value as Sort); setPage(0); }}>
+            <option value="recent">Mới sửa</option>
+            <option value="word">A–Z</option>
+            <option value="due">Đến hạn sớm</option>
+            <option value="lapses">Quên nhiều</option>
+          </select>
+        </label>
       </div>
+
+      {total > 0 && (
+        <label className="check select-all">
+          <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(cards.map((c) => c.id)))} />
+          Chọn tất cả {total} thẻ
+        </label>
+      )}
 
       {selected.size > 0 && (
         <div className="card row" style={{ marginBottom: '1rem' }}>
@@ -136,7 +168,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         ) : (
           <>
           <ul key={current} style={{ listStyle: 'none', margin: 0 }} className="card card-list">
-            {data?.cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
+            {data && cards.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((c) => {
               const s = data.states.get(c.id);
               return (
                 <li key={c.id} className="list-row">
@@ -149,6 +181,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
                     <span>{deckName(c.deck_id)}</span>
                     <span>{dueLabel(s, Date.now())}</span>
                   </div>
+                  {speak && <SpeakButton label={`Nghe ${c.word}`} onSpeak={() => speak(c.word)} />}
                 </li>
               );
             })}
@@ -185,25 +218,53 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
   const [word, setWord] = useState('');
   const [meanings, setMeanings] = useState('');
   const [ipa, setIpa] = useState('');
-  const [example, setExample] = useState('');
+  // What the dictionary said, and for which word: none of it may follow the user to a different word.
+  const [found, setFound] = useState<{ word: string; lemma: string; ipa: string; example: string } | null>(null);
+  const typed = useRef('');
   const [deckId, setDeckId] = useState(defaultDeckId);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [duplicate, setDuplicate] = useState<{ id: string; word: string; meaning_vi: string } | null>(null);
 
   const lines = meanings.split('\n').map((m) => m.trim()).filter(Boolean);
 
+  function changeWord(next: string) {
+    setWord(next);
+    setDuplicate(null);
+    setError('');
+    typed.current = next.trim();
+    if (found && found.word !== next.trim()) {
+      setSuggestions([]); setNote('');
+      if (ipa === found.ipa) setIpa('');
+      setFound(null);
+    }
+  }
   async function search() {
+    const asked = word.trim();
+    typed.current = asked;
     setNote(''); setSuggestions([]);
-    const r = await lookup(word.trim());
+    const r = await lookup(asked);
+    if (typed.current !== asked) return; // the word changed while we waited
     if (!r.ok || !r.data.found) { setNote('Không tra được từ điển, bạn vẫn có thể tự gõ nghĩa.'); return; }
     setSuggestions([...new Set(r.data.entries.flatMap((e) => e.meanings))]);
     if (r.data.ipa) setIpa(r.data.ipa);
-    setExample(r.data.entries.flatMap((e) => e.examples)[0] ?? '');
+    setFound({ word: asked, lemma: r.data.lemma, ipa: r.data.ipa, example: r.data.entries.flatMap((e) => e.examples)[0] ?? '' });
   }
-  async function save() {
+  // `anyway`: the user saw the duplicate warning and still wants a second card.
+  async function save(anyway = false) {
     try {
-      await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example });
+      const old = anyway ? undefined : await store.findDuplicate(word, found?.lemma);
+      if (old) { setDuplicate(old); return; }
+      await store.createCard({ deckId: deckId || defaultDeckId, word, meanings: lines, ipa, example: found?.example ?? '', lemma: found?.lemma });
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
+    }
+  }
+  async function merge() {
+    try {
+      await store.addMeanings(duplicate!.id, lines);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không lưu được thẻ.');
@@ -212,9 +273,9 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true">
+      <div className="modal" role="dialog" aria-label="Thêm thẻ" aria-modal="true" onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose(); }}>
         <h2 style={{ margin: 0 }}>Thêm thẻ</h2>
-        <label>Từ <input type="text" value={word} onChange={(e) => setWord(e.target.value)} /></label>
+        <label>Từ <input type="text" autoFocus value={word} onChange={(e) => changeWord(e.target.value)} /></label>
         <button disabled={!word.trim()} onClick={() => void search()}>Tra từ điển</button>
         {note && <p className="muted">{note}</p>}
         {suggestions.length > 0 && (
@@ -229,10 +290,18 @@ function AddDialog({ store, lookup, decks, defaultDeckId, onClose }: {
             {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
+        {duplicate && <p role="alert">Đã có thẻ “{duplicate.word}”: {parseMeanings(duplicate.meaning_vi).join('; ')}</p>}
         {error && <p role="alert" className="error">{error}</p>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onClose}>Huỷ</button>
-          <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
+          {duplicate ? (
+            <>
+              <button disabled={lines.length === 0} onClick={() => void save(true)}>Tạo thẻ mới</button>
+              <button className="primary" disabled={lines.length === 0} onClick={() => void merge()}>Thêm vào thẻ cũ</button>
+            </>
+          ) : (
+            <button className="primary" disabled={!word.trim() || lines.length === 0 || !(deckId || defaultDeckId)} onClick={() => void save()}>Lưu thẻ</button>
+          )}
         </div>
       </div>
     </div>

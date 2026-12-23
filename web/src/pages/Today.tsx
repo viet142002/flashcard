@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Sentence } from '../components/Sentence';
 import { State } from '../components/State';
+import { EXTENSION_URL } from '../config';
+import { Stats } from '../components/Stats';
+import { loadStats } from '../lib/stats';
 import type { Mode } from '../types';
 import type { Db } from '../lib/db';
 import { canSpeak } from '../lib/speech';
@@ -33,6 +36,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
   const [tick, setTick] = useState(0);
   useEffect(() => { const id = setInterval(() => setTick((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
   const { data, error, loading, retry } = useLive(() => todayPlan(db, now()), [db, tick]);
+  const stats = useLive(() => loadStats(db, now()), [db, tick]).data;
 
   return (
     <>
@@ -42,6 +46,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
           <div className="card">
             <p>Chưa có thẻ nào.</p>
             <p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc <Link to="/cards">thêm thẻ bằng tay</Link>.</p>
+            <p><a href={EXTENSION_URL}>Tải extension</a></p>
           </div>
         }>
         {data && (
@@ -68,9 +73,10 @@ export function Today({ db, now }: { db: Db; now(): number }) {
             </div>
             {data.byDeck.length > 0 && (
               <ul className="deck-chips">
-                {data.byDeck.map((d) => <li key={d.deckId}><Link to="/cards" state={{ deckId: d.deckId }}>{d.name}: {d.count}</Link></li>)}
+                {data.byDeck.map((d) => <li key={d.deckId}><Link to={`/review?deck=${d.deckId}`}>{d.name}: {d.count}</Link></li>)}
               </ul>
             )}
+            {stats && <Stats data={stats} />}
           </>
         )}
       </State>

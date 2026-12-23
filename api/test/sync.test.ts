@@ -88,7 +88,7 @@ describe('push và pull', () => {
     const next = await pull(first.body.seq);
     expect(next.body.items.map((i) => i.row.id)).toEqual([id(102)]);
     expect(next.body.seq).toBeGreaterThan(first.body.seq);
-    expect((await pull(next.body.seq)).body).toEqual({ seq: next.body.seq, items: [], more: false });
+    expect((await pull(next.body.seq)).body).toEqual({ seq: next.body.seq, items: [], more: false, newPerDay: 20, userId: 'u-a' });
   });
 
   test('phân trang qua nhiều lô không bỏ, không lặp, không cắt giữa lô', async () => {
@@ -156,6 +156,9 @@ describe('kiểm tra đầu vào và đăng nhập', () => {
     expect((await push([card(1, { meaning_vi: 'bờ' })])).status).toBe(400);
     expect((await push('nope')).status).toBe(400);
     expect(await count('cards')).toBe(0);
+  });
+  test('tên bảng trùng thuộc tính của Object → 400, không phải 500', async () => {
+    for (const table of ['constructor', 'toString', '__proto__']) expect((await push([{ table, row: {} }])).status).toBe(400);
   });
   test('thiếu token → 401; token của người dùng đã bị xoá → 401', async () => {
     expect((await app.request('/sync/pull', {}, env)).status).toBe(401);

@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { aiHandler } from './ai';
-import { loginHandler, requireUser } from './auth';
+import { loginHandler, requireAccount, requireUser } from './auth';
+import { deleteAccountHandler } from './account';
+import { decksHandler } from './decks';
+import { settingsHandler } from './settings';
 import { lookupHandler } from './lookup';
 import { summaryHandler } from './summary';
 import { pullHandler, pushHandler } from './sync';
@@ -14,14 +17,17 @@ export function createApp(deps: Deps) {
   app.use('*', (c, next) => cors({
     origin: (origin) => ((c.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).includes(origin) ? origin : null),
     allowHeaders: ['Authorization', 'Content-Type'],
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
   })(c, next));
   app.get('/health', (c) => c.json({ ok: true }));
   app.post('/auth/google', loginHandler(deps));
-  app.post('/lookup', requireUser(deps), lookupHandler());
-  app.post('/lookup/ai', requireUser(deps), aiHandler(deps));
-  app.post('/sync/push', requireUser(deps), pushHandler());
-  app.get('/sync/pull', requireUser(deps), pullHandler());
-  app.get('/me/summary', requireUser(deps), summaryHandler(deps));
+  app.post('/lookup', requireUser(deps), requireAccount(), lookupHandler());
+  app.post('/lookup/ai', requireUser(deps), requireAccount(), aiHandler(deps));
+  app.get('/decks', requireUser(deps), requireAccount(), decksHandler());
+  app.post('/me/settings', requireUser(deps), requireAccount(), settingsHandler());
+  app.post('/sync/push', requireUser(deps), requireAccount(), pushHandler());
+  app.get('/sync/pull', requireUser(deps), requireAccount(), pullHandler());
+  app.get('/me/summary', requireUser(deps), requireAccount(), summaryHandler(deps));
+  app.delete('/me', requireUser(deps), deleteAccountHandler());
   return app;
 }

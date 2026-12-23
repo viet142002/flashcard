@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Sentence } from '../components/Sentence';
 import { SpeakButton } from '../components/SpeakButton';
 import { Choice } from '../components/study/Choice';
 import { Result } from '../components/study/Result';
 import { Typing } from '../components/study/Typing';
-import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
+import { distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { canSpeak } from '../lib/speech';
-import { parseMeanings, type Store } from '../lib/store';
+import { parseMeanings, parseTags, type ReviewUndo, type Store } from '../lib/store';
 import { todayPlan } from '../lib/study';
 import type { Card, Mode, ReviewState } from '../types';
 
@@ -17,6 +17,11 @@ const RATINGS: [Rating, string][] = [[1, 'Quên'], [2, 'Khó'], [3, 'Được'],
 
 export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store: Store; speak(text: string): void; now(): number; mode?: Mode }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const deck = params.get('deck');
+  const tag = params.get('tag');
+  const [scope, setScope] = useState('');
+  const [last, setLast] = useState<{ index: number; undo: ReviewUndo } | null>(null); // the one rating that can be taken back
   const [queue, setQueue] = useState<string[] | null>(null);
   const [index, setIndex] = useState(0);
   const [card, setCard] = useState<Card | null>(null);
@@ -40,11 +45,15 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     let alive = true;
     setError('');
     (async () => {
-      const plan = await todayPlan(db, now());
-      if (mode === 'flip') return { ids: plan.queue, all: false };
+      const match = (c: Card) => (!deck || c.deck_id === deck) && (!tag || parseTags(c.tags).includes(tag));
+      const plan = await todayPlan(db, now(), match);
+      const deckName = deck ? (await db.decks.get(deck))?.name : undefined;
+      if (alive) setScope([deckName && `Bộ: ${deckName}`, tag && `Tag: ${tag}`].filter(Boolean).join(', '));
+      // Flip with nothing due just ends, unless the learner asked for a part of the cards.
+      if (mode === 'flip' && (plan.queue.length || (!deck && !tag))) return { ids: plan.queue, all: false };
       const cards = await db.cards.filter((c) => c.deleted_at === null).toArray();
       if (alive) setPool(cards);
-      const usable = cards.filter((c) => mode === 'listen' || primaryMeaning(c)).map((c) => c.id);
+      const usable = cards.filter((c) => match(c) && (mode === 'flip' || mode === 'listen' || primaryMeaning(c))).map((c) => c.id);
       const due = plan.queue.filter((x) => usable.includes(x));
       return due.length ? { ids: due, all: false } : { ids: shuffle(usable), all: true };
     })().then(
@@ -53,7 +62,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     );
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, attempt]);
+  }, [db, attempt, deck, tag]);
 
   const id = queue?.[index];
   useEffect(() => {
@@ -103,7 +112,8 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     if (busy.current || ratedAt.current === index || !current || !flipped || practice) return;
     busy.current = true;
     try {
-      if (await store.recordReview(current.id, rating)) setResults((r) => [...r, { id: current.id, card: current, rating }]);
+      const undo = await store.recordReview(current.id, rating);
+      if (undo) { setResults((r) => [...r, { id: current.id, card: current, rating }]); setLast({ index, undo }); }
       ratedAt.current = index;
       advance();
       setError('');
@@ -114,11 +124,33 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     }
   }
 
+  async function undoLast() {
+    if (busy.current || !last) return;
+    busy.current = true;
+    try {
+      await store.undoReview(last.undo);
+      setResults((r) => r.slice(0, -1));
+      ratedAt.current = -1;
+      setCard(null);
+      setFlipped(true); // the answer was already seen; only the rating is being redone
+      setIndex(last.index);
+      setLast(null);
+      setError('');
+    } catch {
+      setError('Không hoàn tác được, thử lại.');
+    } finally {
+      busy.current = false;
+    }
+  }
+  const undoButton = last && <button className="undo" aria-keyshortcuts="z" onClick={() => void undoLast()}>Hoàn tác lần chấm</button>;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !current) return;
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
       const target = e.target as Partial<Element> | null;
       if (target?.closest?.('input, textarea, select')) return;
+      if (e.key.toLowerCase() === 'z') { void undoLast(); return; }
+      if (!current) return;
       if (e.key === ' ' && mode === 'flip') {
         if (target?.closest?.('button, a')) return; // Space on a button presses that button
         e.preventDefault();
@@ -154,7 +186,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
     return (
       <div className="card result">
         <h1>Kết quả phiên ôn</h1>
-        <p>Đã ôn {results.length} thẻ, đúng {percent}%</p>
+        <p>{results.length ? `Đã ôn ${results.length} thẻ, đúng ${percent}%` : `Đã xem ${queue.length} thẻ`}</p>
         {forgotten.length > 0 && (
           <>
             <p className="muted">Từ đã quên:</p>
@@ -174,11 +206,12 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         )}
         <div className="row" style={{ justifyContent: 'center' }}>
           {forgotten.length > 0 && (
-            <button onClick={() => { ratedAt.current = -1; setPractice('redo'); setFlipped(false); setVerdict(null); setCard(null); setQueue(forgotten.map((f) => f.id)); setIndex(0); }}>
+            <button onClick={() => { setLast(null); ratedAt.current = -1; setPractice('redo'); setFlipped(false); setVerdict(null); setCard(null); setQueue(forgotten.map((f) => f.id)); setIndex(0); }}>
               Ôn lại từ đã quên
             </button>
           )}
           {home}
+          {undoButton}
         </div>
       </div>
     );
@@ -191,6 +224,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         <progress className="grow" value={index} max={queue.length} />
         <span>{index + 1} / {queue.length}</span>
       </div>
+      {scope && <p className="muted">{scope}</p>}
       {practice === 'redo' && <p className="muted">Luyện lại, không đổi lịch ôn.</p>}
       {practice === 'all' && <p className="muted">Luyện tập, không đổi lịch ôn</p>}
       {error && <p role="alert" className="error">{error}</p>}
@@ -213,7 +247,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
               <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
             </div>
             {current.ipa && <p className="muted">{current.ipa}</p>}
-            {current.source_sentence && <p className="en">{flipped ? current.source_sentence : blank(current.source_sentence, current.word)}</p>}
+            {current.source_sentence && <p className="en"><Sentence text={current.source_sentence} word={current.word} /></p>}
             {flipped && (
               <div className="answer">
                 {current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
@@ -227,6 +261,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
               </div>
             )}
           </div>
+          {undoButton}
           <div className="ratings">
             {!flipped ? <button className="primary" onClick={() => setFlipped(true)}>Hiện đáp án</button>
               : practice ? <button className="primary" onClick={advance}>Tiếp</button>

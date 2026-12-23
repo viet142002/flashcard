@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import type { Api } from '../src/lib/api';
 import { Db } from '../src/lib/db';
@@ -38,7 +38,7 @@ export function makeServices(opts: { token?: string | null; status?: SyncStatus 
   const status = { current: opts.status ?? { running: false, last: null } };
   const api = {
     login: vi.fn(), lookup: vi.fn(async () => ({ ok: true, data: { lemma: '', found: false, ipa: '', entries: [] } })),
-    push: vi.fn(), pull: vi.fn(), summary: vi.fn(async () => ({ ok: true, data: { due: 0, aiRemaining: 50, recent: [] } })),
+    push: vi.fn(), pull: vi.fn(), deleteAccount: vi.fn(async () => ({ ok: true, data: {} })), saveSettings: vi.fn(async () => ({ ok: true, data: {} })), summary: vi.fn(async () => ({ ok: true, data: { due: 0, aiRemaining: 50, aiLimit: 50, recent: [] } })),
   } as unknown as Api;
   const sync = {
     syncNow: vi.fn(async () => ({ ok: true, pushed: 0, pulled: 0 })), start: vi.fn(() => () => {}), pendingCount: vi.fn(async () => 0),
@@ -50,7 +50,7 @@ export function makeServices(opts: { token?: string | null; status?: SyncStatus 
 
 // A data router (not <MemoryRouter>) so pages can use useBlocker, as in the real app.
 export function renderAt(ui: ReactElement, services: Services, path = '/', state?: unknown) {
-  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [{ pathname: path, state }] });
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [{ ...parsePath(path), state }] });
   return render(<ServicesContext.Provider value={services}><RouterProvider router={router} /></ServicesContext.Provider>);
 }
 

@@ -4,7 +4,6 @@ import { AppRoutes } from '../src/App';
 import { splitWord } from '../src/lib/answer';
 import { dueLabel } from '../src/lib/schedule';
 import { todayPlan } from '../src/lib/study';
-import { Cards } from '../src/pages/Cards';
 import { Review } from '../src/pages/Review';
 import { Settings } from '../src/pages/Settings';
 import { Today } from '../src/pages/Today';
@@ -43,19 +42,12 @@ describe('Hôm nay', () => {
     expect(plan.week).toEqual([false, false, false, false, false, true, false]);
     renderAt(<Today db={ctx.db} now={() => NOW} />, ctx.services);
     expect(await screen.findByTestId('hero')).toHaveTextContent('We sat on the river ___.');
-    expect(screen.getByRole('link', { name: 'Chung: 1' })).toHaveAttribute('href', '/cards');
+    expect(screen.getByRole('link', { name: 'Chung: 1' })).toHaveAttribute('href', '/review?deck=deck-chung');
   });
   test('không có câu chứa từ thì không có câu mở đầu', async () => {
     await card('a', 'bank', 'Nothing here.');
     expect((await todayPlan(ctx.db, NOW)).hero).toBeNull();
   });
-});
-
-test('mở Thẻ từ một bộ thì lọc sẵn bộ đó', async () => {
-  await seedDeck(ctx.db, 'd2', 'IELTS', 0);
-  await card('a', 'bank');
-  renderAt(<Cards store={ctx.store} lookup={ctx.api.lookup} />, ctx.services, '/cards', { deckId: 'd2' });
-  expect(await screen.findByText('Không có thẻ khớp.')).toBeInTheDocument();
 });
 
 test('kết quả phiên ôn hiện nghĩa và câu của từ đã quên', async () => {

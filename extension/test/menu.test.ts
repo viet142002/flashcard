@@ -11,7 +11,7 @@ const q = (sel: string) => root.querySelector(sel) as HTMLElement;
 const click = (sel: string) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
 describe('menu thanh công cụ (E3)', () => {
-  const handlers = () => ({ onToggleHost: vi.fn(), onSignIn: vi.fn(), onOpenWeb: vi.fn(), onOpenOptions: vi.fn() });
+  const handlers = () => ({ onToggleHost: vi.fn(), onSignIn: vi.fn(), onOpenWeb: vi.fn(), onOpenOptions: vi.fn(), onUpdate: vi.fn() });
   const state = (over = {}) => ({
     signedIn: true, email: 'a@x.com', host: 'news.test', hostEnabled: true, webUrl: 'https://web.test',
     summary: { due: 12, aiRemaining: 43, recent: [{ id: '1', word: 'bank', meaning_vi: '["bờ sông","ngân hàng"]', updated_at: 1 }] }, ...over });
@@ -50,6 +50,16 @@ describe('menu thanh công cụ (E3)', () => {
     click('[data-role=open-web]'); click('[data-role=open-options]');
     expect(h.onOpenWeb).toHaveBeenCalledOnce();
     expect(h.onOpenOptions).toHaveBeenCalledOnce();
+  });
+  test('có bản mới thì hiện nút tải', () => {
+    const hd = handlers();
+    renderMenu(root, state({ update: '0.2.0' }), hd);
+    const button = root.querySelector('[data-role=update]') as HTMLButtonElement;
+    expect(button.textContent).toContain('0.2.0');
+    button.click();
+    expect(hd.onUpdate).toHaveBeenCalled();
+    renderMenu(root, state(), hd);
+    expect(root.querySelector('[data-role=update]')).toBeNull();
   });
   test('thiếu summary (mất mạng) vẫn vẽ phần còn lại; chữ độc là chữ', () => {
     renderMenu(root, state({ summary: undefined, loading: true }), handlers());

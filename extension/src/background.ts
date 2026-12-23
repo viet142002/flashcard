@@ -1,8 +1,8 @@
 import { config } from './config';
 import { createApi, type Api } from './lib/api';
-import { buildGoogleAuthUrl, parseIdToken } from './lib/auth';
+import { buildGoogleAuthUrl, idTokenNonce, parseIdToken } from './lib/auth';
 import type { Msg } from './messages';
-import type { Deck, Reply, SyncItem } from './types';
+import type { Deck, Reply } from './types';
 
 export interface BackgroundDeps {
   storage: { get(k: string): Promise<unknown>; set(o: Record<string, unknown>): Promise<void>; remove(k: string): Promise<void> };
@@ -12,8 +12,6 @@ export interface BackgroundDeps {
   clientId: string;
   newNonce(): string;
 }
-
-const MAX_PULL_PAGES = 20;
 
 export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply<unknown>> {
   const fail = (error: 'auth' | 'offline' | 'limit' | 'server'): Reply<never> => ({ ok: false, error });
@@ -28,37 +26,23 @@ export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply
 
   async function signIn(): Promise<Reply<unknown>> {
     let idToken: string | null;
+    const nonce = d.newNonce();
     try {
-      idToken = parseIdToken(await d.launchAuth(buildGoogleAuthUrl({ clientId: d.clientId, redirectUri: d.redirectUri, nonce: d.newNonce() })));
+      idToken = parseIdToken(await d.launchAuth(buildGoogleAuthUrl({ clientId: d.clientId, redirectUri: d.redirectUri, nonce })));
     } catch {
       return fail('auth');
     }
-    if (!idToken) return fail('auth');
+    if (!idToken || idTokenNonce(idToken) !== nonce) return fail('auth');
     const r = await d.api.login(idToken);
     if (!r.ok) return r;
     await d.storage.set({ token: r.data.token, email: r.data.user.email });
-    await d.storage.remove('decks'); await d.storage.remove('deckSeq'); // cache belongs to the previous account
     return { ok: true, data: { email: r.data.user.email } };
   }
 
   async function decks(): Promise<Reply<Deck[]>> {
-    let since = ((await d.storage.get('deckSeq')) as number | undefined) ?? 0;
-    const known = new Map<string, Deck>(((await d.storage.get('decks')) as Deck[] | undefined ?? []).map((x) => [x.id, x]));
-    for (let page = 0; page < MAX_PULL_PAGES; page++) {
-      const r = await guard(d.api.pull(since));
-      if (!r.ok) return r;
-      for (const item of r.data.items as SyncItem[]) {
-        if (item.table !== 'decks') continue;
-        const row = item.row as { id: string; name: string; is_default: number; deleted_at: number | null };
-        if (row.deleted_at) known.delete(row.id);
-        else known.set(row.id, { id: row.id, name: row.name, is_default: row.is_default });
-      }
-      since = r.data.seq;
-      if (!r.data.more) break;
-    }
-    const list = [...known.values()].sort((a, b) => b.is_default - a.is_default || a.name.localeCompare(b.name));
-    await d.storage.set({ decks: list, deckSeq: since });
-    return { ok: true, data: list };
+    const r = await guard(d.api.decks());
+    if (!r.ok) return r;
+    return { ok: true, data: r.data.decks.sort((a, b) => b.is_default - a.is_default || a.name.localeCompare(b.name)) };
   }
 
   return async (msg) => {
@@ -69,7 +53,7 @@ export function createBackground(d: BackgroundDeps): (msg: Msg) => Promise<Reply
       }
       case 'signIn': return signIn();
       case 'signOut':
-        await signedOut(); await d.storage.remove('decks'); await d.storage.remove('deckSeq');
+        await signedOut();
         return { ok: true, data: null };
       case 'lookup': return guard(d.api.lookup(msg.word, msg.sentence));
       case 'lookupAi': return guard(d.api.lookupAi(msg.word, msg.sentence));
