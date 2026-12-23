@@ -252,7 +252,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         </>
       ) : (
         <>
-          <div className="card flashcard" data-testid="flashcard" onClick={() => setFlipped(true)}>
+          <div className={flipped ? 'card flashcard flipped' : 'card flashcard'} data-testid="flashcard" onClick={() => setFlipped(true)}>
             <div className="word-line">
               <h2 className="en">{current.word}</h2>
               <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />

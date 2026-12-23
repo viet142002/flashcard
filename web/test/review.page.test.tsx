@@ -45,6 +45,7 @@ describe('mặt hỏi và đáp án', () => {
     await card('bank', 5);
     show();
     await word('bank');
+    expect(screen.getByTestId('flashcard')).not.toHaveClass('flipped');
     if (how === 'nút') flip(); else if (how === 'Space') key(' '); else fireEvent.click(screen.getByTestId('flashcard'));
     expect(screen.getByText('nghĩa bank')).toBeInTheDocument();
     expect(screen.getByText('Example bank.')).toBeInTheDocument();
