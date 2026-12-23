@@ -5,12 +5,13 @@ import { SpeakButton } from '../components/SpeakButton';
 import { Choice } from '../components/study/Choice';
 import { Result } from '../components/study/Result';
 import { Typing } from '../components/study/Typing';
-import { distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
+import { blank, distinctMeanings, primaryMeaning, shuffle } from '../lib/answer';
 import type { Db } from '../lib/db';
 import { intervalLabel, schedule, type Rating } from '../lib/schedule';
 import { canSpeak } from '../lib/speech';
 import { parseMeanings, parseTags, type ReviewUndo, type Store } from '../lib/store';
 import { todayPlan } from '../lib/study';
+import { useLive } from '../lib/useLive';
 import type { Card, Mode, ReviewState } from '../types';
 
 const RATINGS: [Rating, string][] = [[1, 'Quên'], [2, 'Khó'], [3, 'Được'], [4, 'Dễ']];
@@ -82,6 +83,15 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   }, [id, index, store, cardAttempt]);
 
   const current = card && card.id === id ? card : null;
+  // Both are this device's own choices (FR-30, FR-31).
+  const prefs = useLive(async () => ({
+    reverse: (await db.meta.get('reverse'))?.value === true,
+    retention: (await db.meta.get('retention'))?.value as number | undefined,
+  }), [db]).data;
+  // Vietnamese on the front; a card with no meaning has nothing to ask with.
+  const asking = mode === 'flip' && !!prefs?.reverse && !!current && primaryMeaning(current) !== '';
+  const hidden = asking && !flipped; // the English word must not show or be heard yet
+  const switchDirection = () => { setFlipped(false); void db.meta.put({ key: 'reverse', value: !prefs?.reverse }); };
   const advance = () => { setFlipped(false); setVerdict(null); setCard(null); setIndex((i) => i + 1); };
 
   // The three other modes: right is Được, wrong is Quên, saved as soon as the answer is given.
@@ -157,6 +167,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
         e.preventDefault();
         setFlipped(true);
       } else if (e.key.toLowerCase() === 'r') {
+        if (hidden) return;
         if (mode !== 'type' || verdict !== null) speak(current.word); // saying it would give the answer away
       } else if (mode === 'flip' && ['1', '2', '3', '4'].includes(e.key)) void rate(Number(e.key) as Rating);
     };
@@ -168,7 +179,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
   const nextIn = (rating: Rating) => {
     const at = now();
     const base: ReviewState = memory ?? { card_id: current?.id ?? '', state: 0, due_at: at, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: 0, seq: 0 };
-    return intervalLabel(schedule(base, rating, at).due_at - at);
+    return intervalLabel(schedule(base, rating, at, prefs?.retention).due_at - at);
   };
 
   const home = <Link className="button" to="/">Về Hôm nay</Link>;
@@ -235,6 +246,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       <p className="study-tags muted">
         {current && <span className="chip">{memory?.reps ? 'Ôn lại' : 'Thẻ mới'}</span>}
         {scope ? <span>{scope}</span> : current && <span>{deckName}</span>}
+        {mode === 'flip' && <button type="button" className="direction" aria-pressed={!!prefs?.reverse} onClick={switchDirection}>Việt → Anh</button>}
       </p>
       {practice === 'redo' && <p className="muted">Luyện lại, không đổi lịch ôn.</p>}
       {practice === 'all' && <p className="muted">Luyện tập, không đổi lịch ôn</p>}
@@ -253,17 +265,21 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
       ) : (
         <>
           <div className={flipped ? 'card flashcard flipped' : 'card flashcard'} data-testid="flashcard" onClick={() => setFlipped(true)}>
-            <div className="word-line">
-              <h2 className="en">{current.word}</h2>
-              <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
-            </div>
-            {current.ipa && <p className="muted">{current.ipa}</p>}
-            {!flipped && <button type="button" className="text-button" onClick={(e) => { e.stopPropagation(); speak(current.word, 0.6); }}>Nghe chậm</button>}
+            {hidden ? <h2>{parseMeanings(current.meaning_vi).join('; ')}</h2> : (
+              <>
+                <div className="word-line">
+                  <h2 className="en">{current.word}</h2>
+                  <SpeakButton label="Nghe" onSpeak={() => speak(current.word)} />
+                </div>
+                {current.ipa && <p className="muted">{current.ipa}</p>}
+                {!flipped && <button type="button" className="text-button" onClick={(e) => { e.stopPropagation(); speak(current.word, 0.6); }}>Nghe chậm</button>}
+              </>
+            )}
             {flipped && parseMeanings(current.meaning_vi).map((m, i) => <p key={i} className="meaning">{m}</p>)}
             {current.source_sentence && (
               <div className={flipped ? 'study-block' : undefined}>
                 {flipped && <p className="muted">Câu bạn đã đọc</p>}
-                <p className="en"><Sentence text={current.source_sentence} word={current.word} /></p>
+                <p className="en">{hidden ? blank(blank(current.source_sentence, current.word), current.lemma) : <Sentence text={current.source_sentence} word={current.word} />}</p>
                 {flipped && current.sentence_vi && <p className="muted">{current.sentence_vi}</p>}
               </div>
             )}
@@ -276,7 +292,7 @@ export function Review({ db, store, speak, now, mode = 'flip' }: { db: Db; store
                 </div>
               </div>
             )}
-            {!flipped && <p className="muted tap-hint">Chạm thẻ để xem nghĩa</p>}
+            {!flipped && <p className="muted tap-hint">{asking ? 'Chạm thẻ để xem từ' : 'Chạm thẻ để xem nghĩa'}</p>}
           </div>
           {undoButton}
           <div className="ratings">

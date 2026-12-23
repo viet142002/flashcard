@@ -9,6 +9,7 @@ import type { Db } from '../lib/db';
 import { disableReminder } from '../lib/reminder';
 import type { Session } from '../lib/session';
 import { NEW_PER_DAY } from '../lib/study';
+import { DEFAULT_RETENTION, RETENTIONS } from '../lib/schedule';
 import { englishVoices, speak, speechPrefs, type SpeechPrefs } from '../lib/speech';
 import type { Sync } from '../lib/sync';
 import { useLive } from '../lib/useLive';
@@ -29,6 +30,7 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
     return () => globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', load);
   }, []);
   const storedNew = useLive(async () => ((await db.meta.get('newPerDay'))?.value as number | undefined) ?? NEW_PER_DAY, [db]).data;
+  const retention = useLive(async () => ((await db.meta.get('retention'))?.value as number | undefined) ?? DEFAULT_RETENTION, [db]).data;
   const [newDraft, setNewDraft] = useState<string | null>(null); // null: show what is stored
   const [newNote, setNewNote] = useState('');
   async function saveNewPerDay(value: string) {
@@ -119,6 +121,11 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
           </span>
         </div>
         {newNote && <p role="status">{newNote}</p>}
+        <label className="row-item"><span className="grow">Mức nhớ mục tiêu<span className="muted card-meta">Cao hơn thì nhớ chắc hơn nhưng ôn nhiều hơn</span></span>
+          <select aria-label="Mức nhớ mục tiêu" value={retention ?? DEFAULT_RETENTION} onChange={(e) => void db.meta.put({ key: 'retention', value: Number(e.target.value) })}>
+            {RETENTIONS.map((r) => <option key={r} value={r}>{Math.round(r * 100)}%</option>)}
+          </select>
+        </label>
         <div className="row-item">
           <span className="grow">Lượt AI hôm nay</span>
           <span className="muted">{ai === null ? 'Đang tải…' : ai === 'error' ? 'Không tải được.' : ai.limit === undefined ? `Còn ${ai.remaining} lượt.` : `Đã dùng ${Math.max(0, ai.limit - ai.remaining)}, còn ${ai.remaining}.`}</span>

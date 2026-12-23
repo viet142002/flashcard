@@ -11,10 +11,15 @@ export function intervalLabel(ms: number): string {
   return days < 365 ? `${Math.round(days / 30)} tháng` : `${Math.round(days / 365)} năm`;
 }
 
-// No in-day learning steps: they need a step counter the schema does not store, and without it a card repeats step one forever.
-const engine = fsrs(generatorParameters({ enable_short_term: false, enable_fuzz: false }));
+// FR-31: the share of cards the learner wants to still know when they come back. Higher means shorter intervals.
+export const RETENTIONS = [0.85, 0.9, 0.95] as const;
+export const DEFAULT_RETENTION = 0.9;
 
-export function schedule(prev: ReviewState, rating: Rating, nowMs: number): ReviewState {
+// No in-day learning steps: they need a step counter the schema does not store, and without it a card repeats step one forever.
+const engines = new Map<number, ReturnType<typeof fsrs>>(RETENTIONS.map((r) => [r, fsrs(generatorParameters({ request_retention: r, enable_short_term: false, enable_fuzz: false }))]));
+
+export function schedule(prev: ReviewState, rating: Rating, nowMs: number, retention: number = DEFAULT_RETENTION): ReviewState {
+  const engine = engines.get(retention) ?? engines.get(DEFAULT_RETENTION)!;
   const at = Math.max(nowMs, prev.last_review_at ?? 0); // the library throws if the clock went backwards
   // The library throws on an impossible memory state; such a row (e.g. pushed without difficulty) starts over instead of sticking forever.
   const seen = prev.reps > 0 && prev.stability > 0 && prev.last_review_at !== null

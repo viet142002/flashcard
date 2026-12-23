@@ -19,6 +19,7 @@ export function ReminderSettings({ api, db }: { api: Api; db: Db }) {
   // What the person just picked, shown at once while the permission prompt and the server catch up.
   const [pending, setPending] = useState<{ on: boolean; minute: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const locked = busy || pending !== null;
   const on = pending?.on ?? !!stored;
   const minute = pending?.minute ?? stored?.minute ?? chosen;
 
@@ -53,10 +54,10 @@ export function ReminderSettings({ api, db }: { api: Api; db: Db }) {
         ) : (
           <>
             <label className="row-item"><span className="grow">Nhắc hằng ngày</span>
-              <input type="checkbox" role="switch" className="switch" checked={on} disabled={busy} onChange={() => void apply({ on: !on, minute })} />
+              <input type="checkbox" role="switch" className="switch" checked={on} disabled={locked} onChange={() => void apply({ on: !on, minute })} />
             </label>
             <label className="row-item"><span className="grow">Giờ nhắc</span>
-              <select value={minute} disabled={busy} onChange={(e) => { const at = Number(e.target.value); setChosen(at); if (on) void apply({ on: true, minute: at }); }}>
+              <select value={minute} disabled={locked} onChange={(e) => { const at = Number(e.target.value); setChosen(at); if (on) void apply({ on: true, minute: at }); }}>
                 {MINUTES.map((m) => <option key={m} value={m}>{clock(m)}</option>)}
               </select>
             </label>

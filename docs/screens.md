@@ -175,6 +175,8 @@ Mặt hỏi của lật thẻ hiện cả câu gốc, tô từ đang học (ki�
 
 Bố cục phiên ôn: thẻ chiếm hết chiều cao còn lại, phần trả lời nằm sát đáy. Trên đầu thẻ là nhãn "Thẻ mới" hoặc "Ôn lại" kèm tên bộ. Mặt hỏi có "Nghe chậm" và "Chạm thẻ để xem nghĩa"; mặt đáp án tách khối "Câu bạn đã đọc" và "Ví dụ". Gõ từ và Nghe: "Kiểm tra" là nút chính, "Không biết" là nút chữ không nền. Trắc nghiệm hiện câu gốc trên thẻ, đáp án không đánh số (phím 1–4 vẫn dùng được).
 
+Lật thẻ có nút "Việt → Anh" cạnh tên bộ (FR-30): bật thì mặt hỏi là nghĩa và câu gốc đã che từ, dòng nhắc "Chạm thẻ để xem từ"; không hiện phiên âm, nút nghe và phím R không đọc cho tới khi lật.
+
 Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 
 | Kiểu | Mặt hỏi | Trả lời | Phản hồi |
@@ -246,6 +248,7 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 ### A9. Cài đặt và tài khoản
 
 - Chia nhóm: tài khoản và đồng bộ; Học tập (thẻ mới, lượt AI); Giọng đọc; Dữ liệu (nhập xuất, quyền riêng tư, nguồn từ điển); đăng xuất và xoá tài khoản.
+- Mức nhớ mục tiêu: 85%, 90% (mặc định), 95%; riêng từng thiết bị.
 - Số thẻ mới mỗi ngày (0–100, mặc định 20): nút − và + lưu ngay, số gõ tay lưu khi Enter hoặc rời ô; cần mạng.
 - Xoá tài khoản: hộp xác nhận yêu cầu gõ lại email; xong thì xoá dữ liệu trên máy và về màn đăng nhập. Lỗi mạng thì giữ nguyên và báo.
 - Màn Hôm nay và Thẻ khi chưa có thẻ có link "Tải extension".
