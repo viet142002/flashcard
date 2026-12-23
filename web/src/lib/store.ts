@@ -74,13 +74,14 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
   return {
     // One rating: new schedule plus an append-only log, both queued for the server. False when the card is gone.
     async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<ReviewUndo | false> {
+      const retention = (await db.meta.get('retention'))?.value as number | undefined;
       return db.transaction('rw', [...all, db.reviewLogs], async () => {
         const card = await db.cards.get(cardId);
         if (!card || card.deleted_at !== null) return false;
         const now = o.now();
         const prev = (await db.reviewStates.get(cardId)) ??
           { card_id: cardId, state: 0, due_at: now, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: 0, seq: 0 };
-        const next = { ...schedule(prev, rating, now), updated_at: bump(prev.updated_at) };
+        const next = { ...schedule(prev, rating, now, retention), updated_at: bump(prev.updated_at) };
         await db.reviewStates.put(next);
         await enqueue('review_states', cardId, next);
         const log = { id: o.uuid(), card_id: cardId, rating, mode, reviewed_at: now, seq: 0 };

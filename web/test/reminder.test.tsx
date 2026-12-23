@@ -37,10 +37,12 @@ describe('nhắc ôn trên web (FR-14)', () => {
     await waitFor(() => expect(s.saveReminder).toHaveBeenCalledWith({ endpoint: ENDPOINT, minute: 1200, tz }));
     expect(b.subscribe.mock.calls[0]![0].userVisibleOnly).toBe(true);
     expect([...b.subscribe.mock.calls[0]![0].applicationServerKey]).toEqual([4, 1, 2]);
-    await waitFor(async () => expect((await toggle()).checked).toBe(true));
+    await waitFor(async () => expect((await toggle()).disabled).toBe(false));
+    expect((await toggle()).checked).toBe(true);
     fireEvent.change(screen.getByLabelText('Giờ nhắc'), { target: { value: '435' } });
     await waitFor(() => expect(s.saveReminder).toHaveBeenLastCalledWith({ endpoint: ENDPOINT, minute: 435, tz }));
     expect(screen.getByRole('option', { name: '07:15' })).toBeInTheDocument();
+    await waitFor(async () => expect((await toggle()).disabled).toBe(false));
     fireEvent.click(await toggle());
     await waitFor(() => expect(s.deleteReminder).toHaveBeenCalledWith(ENDPOINT));
     expect(b.unsubscribe).toHaveBeenCalled();

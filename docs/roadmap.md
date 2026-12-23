@@ -20,7 +20,6 @@ Tài liệu này không thay đổi yêu cầu. Mục nào được duyệt thì
 
 - **Mobile (app Android, giai đoạn 3):** chỉ bắt đầu khi web và extension đã ổn định (quyết định ngày 23/12/2026). Lúc đó mới chọn cách nhắc ôn: Web Push hay Flutter.
 - Extension: phím tắt, menu chuột phải, iframe.
-- Lật thẻ chiều Việt sang Anh.
 - AI tạo thêm ví dụ, mẹo nhớ, họ từ (dùng chung hạn mức neuron).
 
 ## Ràng buộc
