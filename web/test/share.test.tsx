@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppRoutes } from '../src/App';
@@ -16,28 +16,43 @@ beforeEach(async () => {
 const decks = () => renderAt(<Decks store={ctx.store} api={ctx.api} sync={ctx.sync} />, ctx.services);
 
 describe('chia sẻ bộ (FR-27)', () => {
-  test('đồng bộ trước rồi tạo link và hiện link', async () => {
+  const menu = async () => fireEvent.click(await screen.findByRole('button', { name: 'Thao tác với bộ Chung' }));
+  const sheet = () => within(screen.getByRole('dialog'));
+
+  test('đồng bộ trước rồi tạo link và hiện link ngay trong bảng thao tác', async () => {
     vi.mocked(ctx.api.listShares).mockResolvedValueOnce({ ok: true, data: { shares: [] } }).mockResolvedValue({ ok: true, data: { shares: [share] } });
     decks();
-    fireEvent.click(await screen.findByRole('button', { name: 'Chia sẻ Chung' }));
-    expect(await screen.findByLabelText('Link chia sẻ Chung')).toHaveValue(`${location.origin}/#/share/s1`);
+    await menu();
+    fireEvent.click(sheet().getByRole('button', { name: 'Chia sẻ' }));
+    expect(await sheet().findByLabelText('Link chia sẻ Chung')).toHaveValue(`${location.origin}/#/share/s1`);
     expect(ctx.sync.syncNow).toHaveBeenCalled();
     expect(ctx.api.createShare).toHaveBeenCalledWith('deck-chung');
+    expect(screen.getByText('Đang chia sẻ')).toBeInTheDocument();
   });
   test('mất mạng thì không chia sẻ, báo lý do', async () => {
     vi.mocked(ctx.sync.syncNow).mockResolvedValue({ ok: false, error: 'offline' });
     decks();
-    fireEvent.click(await screen.findByRole('button', { name: 'Chia sẻ Chung' }));
-    expect(await screen.findByText('Cần mạng để chia sẻ bộ.')).toBeInTheDocument();
+    await menu();
+    fireEvent.click(sheet().getByRole('button', { name: 'Chia sẻ' }));
+    expect(await sheet().findByText('Cần mạng để chia sẻ bộ.')).toBeInTheDocument();
     expect(ctx.api.createShare).not.toHaveBeenCalled();
   });
   test('thu hồi phải xác nhận', async () => {
     vi.mocked(ctx.api.listShares).mockResolvedValue({ ok: true, data: { shares: [share] } });
     decks();
-    fireEvent.click(await screen.findByRole('button', { name: 'Thu hồi link Chung' }));
+    await screen.findByText('Đang chia sẻ');
+    await menu();
+    fireEvent.click(sheet().getByRole('button', { name: 'Thu hồi link' }));
     expect(ctx.api.deleteShare).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Thu hồi' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Thu hồi' }));
     await waitFor(() => expect(ctx.api.deleteShare).toHaveBeenCalledWith('s1'));
+  });
+  test('link của bộ đã xoá vẫn hiện để thu hồi được', async () => {
+    vi.mocked(ctx.api.listShares).mockResolvedValue({ ok: true, data: { shares: [{ id: 's9', deck_id: 'da-xoa', name: 'Cũ', count: 3 }] } });
+    decks();
+    fireEvent.click(await screen.findByRole('button', { name: 'Thu hồi link Cũ' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Thu hồi' }));
+    await waitFor(() => expect(ctx.api.deleteShare).toHaveBeenCalledWith('s9'));
   });
   test('người nhận xem trước rồi thêm vào bộ cùng tên', async () => {
     vi.mocked(ctx.api.getShare).mockResolvedValue({ ok: true, data: { name: 'IT', cards: [{ word: 'cache', meanings: ['bộ đệm'], ipa: '', example: 'a cache' }] } });

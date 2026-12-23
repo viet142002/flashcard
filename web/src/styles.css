@@ -332,3 +332,36 @@ a.button.primary { color: var(--accent-fg); background: var(--accent); }
 .heatmap i[data-level="4"] { background: var(--accent); }
 .leeches { list-style: none; margin: 0; padding: 0; }
 .leeches li { display: flex; justify-content: space-between; gap: .75rem; overflow-wrap: anywhere; }
+
+/* Decks and tags (A7): one card per item, one main action on it, the rest behind the menu button. */
+.decks-page .page-head h1 { flex: 1; }
+.decks-page .back { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: -.75rem; text-decoration: none; color: var(--fg); font-size: 1.25rem; }
+.decks-page h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.deck-grid { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .6rem; }
+.deck-card { display: flex; align-items: center; gap: .5rem; padding: .75rem .5rem .75rem 1rem; }
+.deck-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.deck-main p { margin: 0; font-size: .9rem; }
+.deck-name { display: flex; align-items: center; min-height: 32px; font-weight: 600; color: var(--fg); text-decoration: none; }
+a.deck-name:hover { text-decoration: underline; }
+.deck-card a.button, .deck-card button { min-height: 44px; }
+.deck-card a.button { display: inline-flex; align-items: center; }
+button.more { width: 44px; padding: 0; display: inline-grid; place-items: center; border-color: transparent; background: none; color: var(--muted); }
+.chip { display: inline-block; margin-top: .25rem; font-size: .8rem; padding: 0 .5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); }
+.tabs { display: none; }
+.modal-body h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.modal-body p { margin: 0; }
+.row.end { justify-content: flex-end; }
+.actions-list { display: grid; }
+.actions-list > * { display: flex; align-items: center; min-height: 48px; padding: 0 .25rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--fg); text-align: left; text-decoration: none; }
+.actions-list > button.danger { color: var(--danger); border-color: var(--line); }
+@media (max-width: 899px) {
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; margin-bottom: .75rem; border-radius: 10px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+  .tabs a { display: grid; place-items: center; min-height: 40px; border-radius: 8px; text-decoration: none; color: var(--muted); }
+  .tabs a[aria-current=true] { background: var(--surface); color: var(--fg); font-weight: 600; }
+  .decks-page[data-tab=decks] .tags-section, .decks-page[data-tab=tags] .decks-section, .tags-section h2 { display: none; }
+}
+/* On a phone the action list rises from the bottom, under the thumb. */
+@media (max-width: 599px) {
+  dialog.modal.sheet { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; }
+  dialog.modal.sheet .modal-body { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+}

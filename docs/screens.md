@@ -214,10 +214,12 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 ### A7. Bộ thẻ và tag
 
 - Tạo, đổi tên, xoá; hiện số thẻ mỗi bộ.
+- Đầu trang: nút về danh sách thẻ, tiêu đề, nút "Bộ mới" (hộp thoại). Dưới 900 px chia hai tab "Bộ thẻ" và "Tag" (`?tab=tags`); rộng hơn hiện cả hai.
+- Mỗi bộ và tag là một thẻ: tên (bấm để xem thẻ đã lọc), số thẻ, số đến hạn, nhãn "Đang chia sẻ". Bộ có thẻ đến hạn có một nút "Ôn". Đổi tên, chia sẻ, xoá nằm sau nút ⋮, mở bảng thao tác (điện thoại: trượt từ dưới). Link của bộ đã xoá hiện thành một thẻ riêng có nút "Thu hồi".
 - Xoá bộ phải chọn: chuyển thẻ sang bộ khác hoặc xoá cả thẻ.
 - Bộ "Chung" đổi tên được nhưng không xoá được.
 
-- Mỗi bộ có thẻ thì có nút "Chia sẻ" (FR-27, cần mạng). Dưới danh sách bộ là khối "Đang chia sẻ": link, nút chép, nút thu hồi (có hỏi lại).
+- Chia sẻ (FR-27, cần mạng) nằm trong bảng thao tác của bộ có thẻ. Bộ đang chia sẻ thì bảng hiện link, "Chép link", "Cập nhật nội dung link", "Thu hồi link" (có hỏi lại).
 - Mở link chia sẻ: tên bộ, số từ, xem trước 10 từ, nút "Thêm vào kho của tôi"; link đã thu hồi hoặc mất mạng thì báo và cho thử lại. Chưa đăng nhập thì đăng nhập xong quay lại đúng link.
 
 ### A8. Nhập và xuất

@@ -11,6 +11,9 @@ const addCard = (id: string, deckId: string, tags = '') => ctx.db.cards.put({
   meaning_source: 'dict', updated_at: 1, deleted_at: null, seq: 1 } as Card);
 const show = () => renderAt(<Decks store={ctx.store} />, ctx.services);
 const dialog = () => within(screen.getByRole('dialog'));
+// Secondary actions live behind the row's menu button.
+const menu = async (name: string) => fireEvent.click(await screen.findByRole('button', { name: `Thao tác với ${name}` }));
+const pick = (name: string) => fireEvent.click(dialog().getByRole('button', { name }));
 
 beforeEach(async () => {
   clock.now = 1_000_000;
@@ -19,44 +22,56 @@ beforeEach(async () => {
 });
 
 describe('bộ thẻ', () => {
-  test('danh sách bộ kèm số thẻ; bộ "Chung" không có nút xoá nhưng đổi tên được', async () => {
+  test('mỗi bộ một dòng: tên mở danh sách thẻ, số thẻ, không còn nút xoá trên dòng', async () => {
     await seedDeck(ctx.db, 'd2', 'Báo', 0);
     await addCard('a', 'deck-chung'); await addCard('b', 'd2'); await addCard('c', 'd2');
     show();
-    const chung = (await screen.findByText('Chung')).closest('li')!;
-    expect(within(chung).getByText('1 thẻ')).toBeInTheDocument();
-    expect(within(chung).queryByRole('button', { name: /^Xoá/ })).toBeNull();
-    expect(within(chung).getByRole('button', { name: 'Đổi tên Chung' })).toBeInTheDocument();
-    expect(within(screen.getByText('Báo').closest('li')!).getByText('2 thẻ')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Xoá Báo' })).toBeInTheDocument();
+    const bao = (await screen.findByText('Báo')).closest('li')!;
+    expect(within(bao).getByText(/2 thẻ/)).toBeInTheDocument();
+    expect(within(bao).getByRole('link', { name: 'Báo' })).toHaveAttribute('href', '/cards?deck=d2');
+    expect(within(bao).getAllByRole('button')).toHaveLength(1);
+    await menu('bộ Chung');
+    expect(dialog().queryByRole('button', { name: 'Xoá bộ' })).toBeNull();
   });
-  test('tạo bộ: tên rỗng bị chặn; tạo xong bộ xuất hiện', async () => {
+  test('có thẻ đến hạn thì có nút Ôn đúng bộ đó; không có thì ghi rõ', async () => {
+    await seedDeck(ctx.db, 'd2', 'Báo', 0);
+    await addCard('b', 'd2'); await addCard('sau', 'deck-chung');
+    await ctx.db.reviewStates.put({ card_id: 'sau', state: 2, due_at: Date.now() + 9 * 86_400_000, last_review_at: 1, stability: 3, difficulty: 5, reps: 2, lapses: 0, updated_at: 1, seq: 1 });
+    renderAt(<Decks store={ctx.store} db={ctx.db} />, ctx.services);
+    const bao = (await screen.findByText('Báo')).closest('li')!;
+    expect(await within(bao).findByRole('link', { name: 'Ôn bộ Báo' })).toHaveAttribute('href', '/review?deck=d2');
+    expect(within(bao).getByText(/1 đến hạn/)).toBeInTheDocument();
+    expect(within(screen.getByText('Chung').closest('li')!).getByText(/không có thẻ đến hạn/)).toBeInTheDocument();
+  });
+  test('tạo bộ trong hộp thoại: tên rỗng bị chặn; tạo xong thì đóng và bộ xuất hiện', async () => {
     show();
-    await screen.findByText('Chung');
-    expect(screen.getByRole('button', { name: 'Tạo bộ' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Tên bộ mới'), { target: { value: '   ' } });
-    expect(screen.getByRole('button', { name: 'Tạo bộ' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Tên bộ mới'), { target: { value: 'Đọc báo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo bộ' }));
-    expect(await screen.findByText('Đọc báo')).toBeInTheDocument();
-    expect(screen.getByLabelText('Tên bộ mới')).toHaveValue('');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bộ mới' }));
+    expect(dialog().getByRole('button', { name: 'Tạo bộ' })).toBeDisabled();
+    fireEvent.change(dialog().getByLabelText('Tên bộ mới'), { target: { value: '   ' } });
+    expect(dialog().getByRole('button', { name: 'Tạo bộ' })).toBeDisabled();
+    fireEvent.change(dialog().getByLabelText('Tên bộ mới'), { target: { value: 'Đọc báo' } });
+    pick('Tạo bộ');
+    expect(await screen.findByRole('link', { name: 'Đọc báo' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
-  test('đổi tên tại chỗ; tên quá dài báo lỗi và giữ tên cũ', async () => {
+  test('đổi tên; tên quá dài báo lỗi và giữ tên cũ', async () => {
     await seedDeck(ctx.db, 'd2', 'Báo', 0);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Đổi tên Báo' }));
-    fireEvent.change(screen.getByLabelText('Tên mới của bộ Báo'), { target: { value: 'x'.repeat(201) } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu tên' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/200/);
-    fireEvent.change(screen.getByLabelText('Tên mới của bộ Báo'), { target: { value: 'Đọc báo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu tên' }));
-    expect(await screen.findByText('Đọc báo')).toBeInTheDocument();
+    await menu('bộ Báo');
+    pick('Đổi tên');
+    fireEvent.change(dialog().getByLabelText('Tên mới'), { target: { value: 'x'.repeat(201) } });
+    pick('Lưu tên');
+    expect(await dialog().findByRole('alert')).toHaveTextContent(/200/);
+    fireEvent.change(dialog().getByLabelText('Tên mới'), { target: { value: 'Đọc báo' } });
+    pick('Lưu tên');
+    expect(await screen.findByRole('link', { name: 'Đọc báo' })).toBeInTheDocument();
     expect((await ctx.db.decks.get('d2'))!.name).toBe('Đọc báo');
   });
   test('xoá bộ rỗng chỉ cần xác nhận', async () => {
     await seedDeck(ctx.db, 'd2', 'Rỗng', 0);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Xoá Rỗng' }));
+    await menu('bộ Rỗng');
+    pick('Xoá bộ');
     fireEvent.click(dialog().getByRole('button', { name: 'Xoá bộ' }));
     await waitFor(async () => expect((await ctx.db.decks.get('d2'))!.deleted_at).not.toBeNull());
     await waitFor(() => expect(screen.queryByText('Rỗng')).toBeNull());
@@ -66,7 +81,8 @@ describe('bộ thẻ', () => {
     await seedDeck(ctx.db, 'd3', 'Đích', 0);
     await addCard('a', 'd2');
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Xoá Tạm' }));
+    await menu('bộ Tạm');
+    pick('Xoá bộ');
     const confirmBtn = () => dialog().getByRole('button', { name: 'Xoá bộ' });
     expect(confirmBtn()).toBeDisabled();
     fireEvent.click(dialog().getByLabelText('Chuyển thẻ sang bộ khác'));
@@ -84,7 +100,8 @@ describe('bộ thẻ', () => {
     await seedDeck(ctx.db, 'd2', 'Tạm', 0);
     await addCard('a', 'd2');
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Xoá Tạm' }));
+    await menu('bộ Tạm');
+    pick('Xoá bộ');
     fireEvent.click(dialog().getByLabelText(/Xoá cả 1 thẻ/));
     fireEvent.click(dialog().getByRole('button', { name: 'Xoá bộ' }));
     await waitFor(async () => expect((await ctx.db.cards.get('a'))!.deleted_at).not.toBeNull());
@@ -92,6 +109,13 @@ describe('bộ thẻ', () => {
 });
 
 describe('tag', () => {
+  test('tab trên điện thoại theo địa chỉ; bấm ⋮ có Xem thẻ đã lọc', async () => {
+    await addCard('a', 'deck-chung', 'news');
+    renderAt(<Decks store={ctx.store} />, ctx.services, '/decks?tab=tags');
+    expect(await screen.findByRole('link', { name: 'Tag (1)' })).toHaveAttribute('aria-current', 'true');
+    await menu('tag news');
+    expect(dialog().getByRole('link', { name: 'Xem thẻ' })).toHaveAttribute('href', '/cards?tag=news');
+  });
   test('chưa có tag nào: báo Chưa có tag', async () => {
     await addCard('a', 'deck-chung');
     show();
@@ -102,13 +126,15 @@ describe('tag', () => {
     show();
     const news = (await screen.findByText('news')).closest('li')!;
     expect(within(news).getByText('2 thẻ')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Đổi tên tag news' }));
+    await menu('tag news');
+    pick('Đổi tên');
     fireEvent.change(dialog().getByLabelText('Tên tag mới'), { target: { value: 'it' } });
     fireEvent.click(dialog().getByRole('button', { name: 'Đổi tên' }));
     await waitFor(async () => expect((await ctx.db.cards.get('a'))!.tags).toBe('it'));
     expect((await ctx.db.cards.get('b'))!.tags).toBe('it');
     await waitFor(() => expect(screen.queryByText('news')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá tag it' }));
+    await menu('tag it');
+    pick('Xoá tag');
     fireEvent.click(dialog().getByRole('button', { name: 'Xoá tag' }));
     await waitFor(async () => expect((await ctx.db.cards.get('c'))!.tags).toBe(''));
     expect(await screen.findByText('Chưa có tag')).toBeInTheDocument();
@@ -116,7 +142,8 @@ describe('tag', () => {
   test('tên tag có dấu phẩy bị từ chối với thông báo', async () => {
     await addCard('a', 'deck-chung', 'news');
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Đổi tên tag news' }));
+    await menu('tag news');
+    pick('Đổi tên');
     fireEvent.change(dialog().getByLabelText('Tên tag mới'), { target: { value: 'a,b' } });
     fireEvent.click(dialog().getByRole('button', { name: 'Đổi tên' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent(/dấu phẩy/i);

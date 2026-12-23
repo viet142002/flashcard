@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { dueLabel } from '../lib/schedule';
 import { Confirm } from '../components/Confirm';
 import { State } from '../components/State';
@@ -27,7 +27,9 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
   const [sort, setSort] = useState<Sort>('recent');
   const [filtersOpen, setFiltersOpen] = useState(false); // phones only; wide screens always show them
   const state = useLocation().state as { undoIds?: string[] } | null;
-  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
+  // A deck or tag opened from the Decks screen arrives already filtered.
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState<CardFilter>(() => ({ deckId: params.get('deck') ?? undefined, tag: params.get('tag') ?? undefined }));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [moveTo, setMoveTo] = useState('');

@@ -24,7 +24,7 @@ import { ServicesContext, useServices, type Services } from './services';
 
 const CardsRoute = () => { const { store, api: a } = useServices(); return <Cards store={store} lookup={(w) => a.lookup(w)} speak={(t) => speak(t)} />; };
 const DetailRoute = () => { const { store } = useServices(); return <CardDetail store={store} speak={(t) => speak(t)} openUrl={(u) => { window.open(u, '_blank', 'noopener,noreferrer'); }} />; };
-const DecksRoute = () => { const { store, api: a, sync: sy } = useServices(); return <Decks store={store} api={a} sync={sy} />; };
+const DecksRoute = () => { const { db: d, store, api: a, sync: sy } = useServices(); return <Decks db={d} store={store} api={a} sync={sy} />; };
 const ShareRoute = () => { const { store, api: a } = useServices(); return <SharePage store={store} api={a} />; };
 // Someone opening a link while signed out comes back to it after signing in.
 const SignedOut = () => { const at = useLocation(); return <Navigate to="/login" replace state={{ from: at.pathname }} />; };

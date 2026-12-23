@@ -17,6 +17,11 @@ const show = () => renderAt(<Cards store={ctx.store} lookup={ctx.api.lookup} />,
 const rows = () => screen.getAllByRole('listitem').length;
 
 describe('phân trang danh sách thẻ', () => {
+  test('mở từ một bộ (?deck=) thì lọc sẵn bộ đó', async () => {
+    await seedDeck(ctx.db, 'd2', 'IELTS', 0);
+    renderAt(<Cards store={ctx.store} lookup={ctx.api.lookup} />, ctx.services, '/cards?deck=d2');
+    expect(await screen.findByText('Không có thẻ khớp.')).toBeInTheDocument();
+  });
   test('mỗi trang 20 thẻ, đi tới và lui', async () => {
     show();
     expect(await screen.findByText('Trang 1 / 3, 45 thẻ')).toBeInTheDocument();
