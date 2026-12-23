@@ -49,7 +49,7 @@ test('đọc thẻ bị lỗi: báo lỗi và Thử lại, không treo ở Đang
 test('bấm lại ngay khi vừa lưu xong, trước khi màn hình kịp đổi thẻ: không chấm lần hai', async () => {
   await card('one', 3); await card('two', 4);
   let release!: () => void;
-  const record = vi.spyOn(ctx.store, 'recordReview').mockImplementation(() => new Promise((r) => { release = () => r(true); }));
+  const record = vi.spyOn(ctx.store, 'recordReview').mockImplementation(() => new Promise((r) => { release = () => r({ logId: 'l', prev: { card_id: 'one', state: 0, due_at: 0, last_review_at: null, stability: 0, difficulty: 0, reps: 0, lapses: 0, updated_at: 0, seq: 0 } }); }));
   show();
   await word('one');
   fireEvent.click(screen.getByRole('button', { name: 'Hiện đáp án' }));
@@ -62,9 +62,10 @@ test('bấm lại ngay khi vừa lưu xong, trước khi màn hình kịp đổi
   await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
 });
 
-test('che đúng nguyên từ, không che chữ nằm trong từ khác', async () => {
+test('tô đúng nguyên từ, không tô chữ nằm trong từ khác', async () => {
   await card('in', 3, 'Spain is in Europe, in the south.');
   show();
   await word('in');
-  expect(screen.getByText('Spain is ___ Europe, ___ the south.')).toBeInTheDocument();
+  const marks = [...screen.getByTestId('flashcard').querySelectorAll('mark')];
+  expect(marks.map((m) => m.textContent)).toEqual(['in', 'in']);
 });

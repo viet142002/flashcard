@@ -6,6 +6,8 @@ import { schedule, type Rating } from './schedule';
 
 export interface CardFilter { deckId?: string; tag?: string; query?: string; status?: 'new' | 'learning' | 'due' }
 export interface DeckWithCount extends Deck { count: number }
+// What it takes to take one rating back.
+export interface ReviewUndo { prev: ReviewState; logId: string }
 export type DeckDeletion = { moveTo: string } | { deleteCards: true };
 
 export type OnDuplicate = 'skip' | 'merge' | 'new';
@@ -71,7 +73,7 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
 
   return {
     // One rating: new schedule plus an append-only log, both queued for the server. False when the card is gone.
-    async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<boolean> {
+    async recordReview(cardId: string, rating: Rating, mode: Mode = 'flip'): Promise<ReviewUndo | false> {
       return db.transaction('rw', [...all, db.reviewLogs], async () => {
         const card = await db.cards.get(cardId);
         if (!card || card.deleted_at !== null) return false;
@@ -84,7 +86,20 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
         const log = { id: o.uuid(), card_id: cardId, rating, mode, reviewed_at: now, seq: 0 };
         await db.reviewLogs.put(log);
         await enqueue('review_logs', log.id, log);
-        return true;
+        return { prev, logId: log.id };
+      });
+    },
+
+    // The old schedule goes back as a newer version so it wins the sync. The log is dropped here;
+    // one that already reached the server stays in its history (logs are append-only there).
+    async undoReview({ prev, logId }: ReviewUndo): Promise<void> {
+      await db.transaction('rw', [...all, db.reviewLogs], async () => {
+        const current = await db.reviewStates.get(prev.card_id);
+        const restored = { ...prev, updated_at: bump(current?.updated_at ?? prev.updated_at) };
+        await db.reviewStates.put(restored);
+        await enqueue('review_states', prev.card_id, restored);
+        await db.reviewLogs.delete(logId);
+        await db.outbox.delete(['review_logs', logId]);
       });
     },
 

@@ -132,7 +132,7 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 ```
 
 - Đầu thẻ chính là câu gốc (hoặc ví dụ) của thẻ đầu tiên trong hàng đợi có chứa từ, từ bị che. Không có câu thì bỏ phần này.
-- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì mở danh sách thẻ đã lọc theo bộ.
+- Cạnh chuỗi ngày có 7 ô cho 7 ngày gần nhất. Mỗi bộ là một nút, bấm thì ôn riêng bộ đó (FR-22). Ở danh sách thẻ, khi đang lọc theo bộ hoặc tag có nút "Ôn phần đang lọc".
 - Trống: chưa có thẻ thì hướng dẫn cài extension hoặc thêm thẻ tay.
 - Xong hết: báo giờ có thẻ đến hạn tiếp theo.
 - Offline: nhãn "Mất mạng, sẽ đồng bộ sau"; trên điện thoại hiện ở đầu màn hình.
@@ -148,13 +148,15 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 │                            │
 │           bank             │
 │         /bæŋk/  🔊         │
-│   …on the ___ of the river │
+│  …on the [bank] of the river │
 │                            │
 │       [ Hiện đáp án ]      │
 ├────────────────────────────┤
 │ Quên   Khó   Được    Dễ    │
 └────────────────────────────┘
 ```
+
+Mặt hỏi của lật thẻ hiện cả câu gốc, tô từ đang học (kiểu Gõ từ vẫn che từ). Sau khi chấm có nút "Hoàn tác lần chấm" (phím Z), chỉ lấy lại được lần gần nhất (FR-23). Ôn theo bộ hoặc tag thì ghi tên phần đang ôn. Dưới 900 px, trong phiên ôn thanh điều hướng ẩn đi và nút chấm nằm sát đáy màn hình.
 
 Bốn nút chấm chỉ hiện sau khi lật thẻ. Mỗi nút có nền màu riêng, ghi sau bao lâu thẻ quay lại và phím tắt (ẩn phím trên màn cảm ứng).
 

@@ -138,7 +138,7 @@ Bắt buộc có test cho: phân quyền theo `user_id`, đồng bộ và xung �
 
 Chốt trước giai đoạn ghi bên cạnh. Chốt xong thì sửa docs và xoá dòng.
 
-(không còn điểm nào đang mở)
+- Trước giai đoạn 3: thế nào là "web và extension đã ổn định" để bắt đầu làm mobile.
 
 ## 9. Nhật ký giai đoạn
 

@@ -61,6 +61,15 @@ a.button.primary { background: var(--accent); color: var(--accent-fg); border-co
 
 .review { display: grid; gap: 1rem; max-width: 640px; margin: 0 auto; }
 .review progress { accent-color: var(--accent); }
+.review .undo { justify-self: center; align-self: center; font-size: .85rem; color: var(--muted); }
+/* Reviewing on a phone: the tab bar gets out of the way and the buttons sit under the thumb. */
+@media (max-width: 899px) {
+  .shell:has(.review) { padding-bottom: 0; }
+  .shell:has(.review) nav::before, .shell:has(.review) nav > a { display: none; }
+  .shell:has(.review) main { display: flex; flex-direction: column; min-height: 100dvh; }
+  .review { flex: 1; display: flex; flex-direction: column; width: 100%; }
+  .review .ratings { margin-top: auto; padding-bottom: env(safe-area-inset-bottom); }
+}
 .flashcard { min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .5rem; cursor: pointer; padding: 2rem 1rem; }
 .flashcard h2 { font-size: 2.2rem; margin: 0; overflow-wrap: anywhere; }
 .flashcard p { margin: 0; }

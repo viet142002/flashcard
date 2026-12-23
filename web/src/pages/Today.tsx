@@ -68,7 +68,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
             </div>
             {data.byDeck.length > 0 && (
               <ul className="deck-chips">
-                {data.byDeck.map((d) => <li key={d.deckId}><Link to="/cards" state={{ deckId: d.deckId }}>{d.name}: {d.count}</Link></li>)}
+                {data.byDeck.map((d) => <li key={d.deckId}><Link to={`/review?deck=${d.deckId}`}>{d.name}: {d.count}</Link></li>)}
               </ul>
             )}
           </>

@@ -19,7 +19,7 @@ beforeEach(async () => { clock.now = at(10); ctx = makeServices(); await seedDec
 describe('recordReview', () => {
   test('ghi trạng thái mới và một log, cả hai vào outbox', async () => {
     await card('a');
-    expect(await ctx.store.recordReview('a', 3)).toBe(true);
+    expect(await ctx.store.recordReview('a', 3)).toBeTruthy();
     const state = (await ctx.db.reviewStates.get('a'))!;
     expect(state.reps).toBe(1);
     expect(state.due_at).toBeGreaterThan(clock.now);
@@ -38,7 +38,7 @@ describe('recordReview', () => {
   test('thẻ chưa có review_state thì tạo mới', async () => {
     await card('a');
     await ctx.db.reviewStates.delete('a');
-    expect(await ctx.store.recordReview('a', 4)).toBe(true);
+    expect(await ctx.store.recordReview('a', 4)).toBeTruthy();
     expect((await ctx.db.reviewStates.get('a'))!.reps).toBe(1);
   });
 });

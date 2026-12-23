@@ -18,9 +18,8 @@ const NO_FILTER: CardFilter = {};
 const PAGE_SIZE = 20;
 
 export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
-  const state = useLocation().state as { undoIds?: string[]; deckId?: string } | null;
-  // Coming from a deck on the Today screen, the list opens already filtered.
-  const [filter, setFilter] = useState<CardFilter>(state?.deckId ? { deckId: state.deckId } : NO_FILTER);
+  const state = useLocation().state as { undoIds?: string[] } | null;
+  const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [moveTo, setMoveTo] = useState('');
@@ -53,6 +52,8 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
   const current = Math.min(page, pages - 1); // deleting can leave the page past the end
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const hasFilter = Object.values(filter).some(Boolean);
+  // Deck and tag are the two filters a review can be limited to.
+  const scope = new URLSearchParams([...(filter.deckId ? [['deck', filter.deckId]] : []), ...(filter.tag ? [['tag', filter.tag]] : [])]).toString();
 
   async function remove() {
     const ids = [...selected];
@@ -84,6 +85,7 @@ export function Cards({ store, lookup, undoMs = 5000 }: CardsProps) {
         <h1>Thẻ</h1>
         <Link to="/decks">Bộ thẻ và tag</Link>
         <Link to="/import">Nhập và xuất</Link>
+        {scope && <Link to={`/review?${scope}`}>Ôn phần đang lọc</Link>}
         <button className="primary" onClick={() => setAdding(true)}>Thêm thẻ</button>
       </div>
 
