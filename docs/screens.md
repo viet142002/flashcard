@@ -22,6 +22,7 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 | A8 | Nhập và xuất | Web, app | FR-15 |
 | A9 | Cài đặt và tài khoản | Web, app | FR-14, FR-16 |
 | A10 | Gõ chữ | Web | FR-20 |
+| A11 | Quản trị | Web | FR-28 |
 
 ### Quy ước chung
 
@@ -246,6 +247,13 @@ Mọi thẻ đều tìm, sửa và xuất ra được.
 - Số lượt AI đã dùng hôm nay, thời điểm đồng bộ cuối.
 - Các mục nằm chung một khung, cách nhau bằng đường kẻ. Lượt AI tải lỗi thì có nút Thử lại.
 - Ghi nguồn từ điển, đăng xuất, xoá tài khoản (phải gõ lại email để xác nhận).
+
+### A11. Quản trị
+
+- Chỉ admin thấy dòng "Quản trị" trong Cài đặt; người khác mở thẳng địa chỉ thì thấy "Bạn không có quyền quản trị.". Cần mạng.
+- Khối "AI hôm nay": lượt cả nhóm đã dùng và còn khoảng bao nhiêu; mỗi thành viên có dòng "Hôm nay dùng X, còn Y".
+- Ô email và nút "Mời". Mỗi thành viên một dòng: email, ghi chú (Admin, Chưa đăng nhập, Đã khoá), ô lượt AI mỗi ngày (lưu khi Enter hoặc rời ô), nút "Khoá" hoặc "Mở khoá". Màn hẹp thì email chiếm riêng một dòng.
+- Khoá thì hỏi lại. Admin không có nút khoá.
 
 ### A10. Gõ chữ
 

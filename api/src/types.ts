@@ -3,6 +3,7 @@ export interface Env {
   AI: Ai;
   SESSION_SECRET: string;
   ALLOWED_EMAILS: string;
+  ADMIN_EMAILS?: string;
   GOOGLE_CLIENT_IDS: string;
   ALLOWED_ORIGINS: string;
   RATE_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };

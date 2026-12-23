@@ -9,6 +9,7 @@ import { session } from './lib/session';
 import { speak } from './lib/speech';
 import { createStore } from './lib/store';
 import { createSync } from './lib/sync';
+import { Admin } from './pages/Admin';
 import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
@@ -31,6 +32,7 @@ const SignedOut = () => { const at = useLocation(); return <Navigate to="/login"
 const SignedIn = () => { const from = (useLocation().state as { from?: string } | null)?.from; return <Navigate to={from ?? '/'} replace />; };
 const ImportRoute = () => { const { store } = useServices(); return <ImportPage store={store} />; };
 const SettingsRoute = () => { const { api: a, db: d, sync: sy, session: se } = useServices(); return <Settings api={a} db={d} sync={sy} session={se} onSignOut={() => {}} />; };
+const AdminRoute = () => { const { api: a } = useServices(); return <Admin api={a} />; };
 const say = (text: string, rate?: number) => speak(text, { rate });
 const ReviewRoute = () => { const { db: d, store } = useServices(); return <Review db={d} store={store} speak={say} now={Date.now} />; };
 const ModeRoute = () => {
@@ -60,6 +62,7 @@ export function AppRoutes() {
         <Route path="/decks" element={<DecksRoute />} />
         <Route path="/share/:id" element={<ShareRoute />} />
         <Route path="/settings" element={<SettingsRoute />} />
+        <Route path="/admin" element={<AdminRoute />} />
         <Route path="*" element={<><h1>Không tìm thấy</h1><Link to="/">Hôm nay</Link></>} />
       </Route>
     </Routes>

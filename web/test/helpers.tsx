@@ -39,6 +39,7 @@ export function makeServices(opts: { token?: string | null; status?: SyncStatus 
   const api = {
     login: vi.fn(), lookup: vi.fn(async () => ({ ok: true, data: { lemma: '', found: false, ipa: '', entries: [] } })),
     push: vi.fn(), pull: vi.fn(), createShare: vi.fn(async () => ({ ok: true, data: { id: 's1', count: 1 } })), listShares: vi.fn(async () => ({ ok: true, data: { shares: [] } })), getShare: vi.fn(), deleteShare: vi.fn(async () => ({ ok: true, data: {} })), deleteAccount: vi.fn(async () => ({ ok: true, data: {} })), saveSettings: vi.fn(async () => ({ ok: true, data: {} })), summary: vi.fn(async () => ({ ok: true, data: { due: 0, aiRemaining: 50, aiLimit: 50, recent: [] } })),
+    listMembers: vi.fn(async () => ({ ok: false, error: 'auth' })), saveMember: vi.fn(async () => ({ ok: true, data: {} })),
   } as unknown as Api;
   const sync = {
     syncNow: vi.fn(async () => ({ ok: true, pushed: 0, pulled: 0 })), start: vi.fn(() => () => {}), pendingCount: vi.fn(async () => 0),

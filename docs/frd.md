@@ -86,6 +86,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-25 | Chọn số thẻ mới mỗi ngày | 0 đến 100, mặc định 20, lưu theo tài khoản; đổi ở Cài đặt khi có mạng; máy khác nhận khi đồng bộ; số ở menu extension đổi theo | P1 |
 | FR-26 | Bộ từ thông dụng | Khoảng 750 từ kèm nghĩa, phiên âm, ví dụ, tag "thông dụng", đi kèm web; thêm vào bộ "Từ thông dụng" bằng một nút ở màn Nhập và xuất; từ đã có thì bỏ qua; dùng được khi mất mạng. Từ người dùng tự lưu được học trước từ của bộ này | P1 |
 | FR-27 | Chia sẻ bộ thẻ | Tạo link cho một bộ (tối đa 1.000 thẻ, 20 link mỗi người); người được mời mở link, xem trước, chép vào bộ cùng tên. Chỉ gồm từ, nghĩa, phiên âm, ví dụ; không gồm câu gốc, link trang, tag, lịch ôn. Bản chép độc lập. Chia sẻ lại giữ link và cập nhật nội dung; chủ thu hồi được; xoá tài khoản thì link mất | P1 |
+| FR-28 | Quản trị thành viên | Hai quyền: admin (email trong secret `ADMIN_EMAILS`) và người dùng thường. Admin mời email, khoá, mở khoá và đặt lượt AI mỗi ngày (0–500) trên web; xem lượt AI đã dùng và còn lại trong ngày (UTC) của từng người và ước tính của cả nhóm (khoảng 2.900 lượt, từ 10.000 neuron). Khoá chặn ngay, kể cả email trong `ALLOWED_EMAILS`, dữ liệu được giữ; không khoá được admin | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -158,6 +159,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
 | `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
 | `DELETE /me` | Xoá tài khoản và dữ liệu |
+| `GET /admin/members`, `POST /admin/members` | Chỉ admin (người khác nhận 403): liệt kê thành viên; thêm hoặc sửa theo `email` (`aiLimit`, `blocked`) |
 
 ## Kỹ thuật
 
@@ -227,12 +229,12 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 
 - Mọi truy vấn lọc theo `user_id` lấy từ phiên đăng nhập.
 - Câu gốc là dữ liệu không tin cậy: giới hạn độ dài, tách khỏi chỉ dẫn trong prompt, chỉ hiển thị dạng văn bản.
-- Giới hạn tần suất theo người dùng; đăng ký giới hạn theo danh sách email.
+- Giới hạn tần suất theo người dùng; đăng ký giới hạn theo người được mời: `ADMIN_EMAILS`, rồi bảng `members` (dòng bị khoá thì chặn), rồi `ALLOWED_EMAILS`.
 - Giới hạn 300 request mỗi phút theo người dùng (đăng nhập: theo IP), đếm riêng ở từng điểm Cloudflare; vượt thì trả 429.
-- Email bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
+- Email bị khoá hoặc bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
 - Extension chỉ nhận ID token có `nonce` đúng với lần đăng nhập đó.
 - Web nhớ `user.id` của dữ liệu trên máy; đăng nhập lại mà id khác (tài khoản đã xoá rồi tạo lại) thì bỏ dữ liệu cũ.
-- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI, link chia sẻ. `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
+- `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI, link chia sẻ, dòng `members` của người đó (dòng bị khoá thì giữ để không tự mở khoá được). `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
 - Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.
 
