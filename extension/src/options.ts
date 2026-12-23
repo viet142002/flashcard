@@ -51,6 +51,10 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
     deck.disabled = state.decks.length === 0;
     deck.addEventListener('change', () => commit({ defaultDeckId: deck.value }));
 
+    const highlight = h('input', { type: 'checkbox', role: 'switch', class: 'switch', 'data-role': 'highlight' });
+    highlight.checked = cur.highlight;
+    highlight.addEventListener('change', () => commit({ highlight: highlight.checked }));
+
     const voice = h('select', { 'data-role': 'voice' }, h('option', { value: '' }, 'Mặc định (giọng Mỹ)'),
       ...state.voices.map((v) => h('option', { value: v.voiceURI }, `${v.name} (${v.lang})`)));
     voice.value = state.voices.some((v) => v.voiceURI === cur.voiceURI) ? cur.voiceURI : '';
@@ -70,6 +74,7 @@ export function renderOptions(root: HTMLElement, state: OptionsState, hd: Option
     root.replaceChildren(h('div', { class: 'options' },
       h('h1', {}, 'Cài đặt'),
       group('Popup tra từ', h('div', { class: 'row' }, h('span', {}, 'Kiểu hiện popup'), mode), row('Thời gian chờ', delay, delayValue), row('Bộ thẻ mặc định', deck)),
+      group('Khi đọc trang', row('Tô từ đã lưu', highlight), h('p', { class: 'muted source' }, 'Không tô từ của bộ từ thông dụng và từ bạn đã nhớ chắc.')),
       group('Giọng đọc', row('Giọng', voice), row('Tốc độ đọc', rate, h('output', {}, String(cur.rate))),
         h('div', { class: 'row end' }, button('test-voice', 'Nghe thử', () => hd.onTestVoice(cur)))),
       group('Trang đã tắt', hosts, h('div', { class: 'row' }, hostInput, button('add-host', 'Thêm', addHost))),

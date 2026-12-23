@@ -139,6 +139,12 @@ describe('cài đặt (E4)', () => {
     set('[data-role=deck]', 'd2');
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ defaultDeckId: 'd2' }));
   });
+  test('công tắc Tô từ đã lưu gọi onChange', () => {
+    const { onChange } = draw();
+    expect((q('[data-role=highlight]') as HTMLInputElement).checked).toBe(true);
+    (q('[data-role=highlight]') as HTMLInputElement).click();
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, highlight: false });
+  });
   test('thêm và xoá trang đã tắt; thêm trùng không tạo dòng thứ hai; dán cả URL vẫn lấy host', () => {
     const { onChange } = draw({ disabledHosts: ['a.test'] });
     set('[data-role=host-input]', 'https://News.Test/path?x=1', 'input');

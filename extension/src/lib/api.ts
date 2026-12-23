@@ -1,4 +1,4 @@
-import type { AiResult, Deck, LookupResult, Reply, Summary, SyncItem } from '../types';
+import type { AiResult, Deck, LookupResult, Reply, SavedWord, Summary, SyncItem } from '../types';
 
 export interface Api {
   login(idToken: string): Promise<Reply<{ token: string; user: { id: string; email: string } }>>;
@@ -6,6 +6,7 @@ export interface Api {
   lookupAi(word: string, sentence: string): Promise<Reply<AiResult & { remaining: number }>>;
   push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
   decks(): Promise<Reply<{ decks: Deck[] }>>;
+  words(): Promise<Reply<{ words: SavedWord[] }>>;
   summary(): Promise<Reply<Summary>>;
 }
 
@@ -40,6 +41,7 @@ export function createApi(o: { baseUrl: string; getToken(): Promise<string | nul
     lookupAi: (word, sentence) => call('/lookup/ai', { method: 'POST', body: { word, sentence } }),
     push: (changes) => call('/sync/push', { method: 'POST', body: { changes } }),
     decks: () => call('/decks', { method: 'GET' }),
+    words: () => call('/words', { method: 'GET' }),
     summary: () => call(`/me/summary?tz=${new Date().getTimezoneOffset()}`, { method: 'GET' }),
   };
 }

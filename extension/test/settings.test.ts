@@ -2,10 +2,14 @@ import { expect, test } from 'vitest';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/lib/settings';
 
 test('mặc định khi dữ liệu lạ', () => {
-  expect(DEFAULT_SETTINGS).toEqual({ mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [], voiceURI: '', rate: 1 });
+  expect(DEFAULT_SETTINGS).toEqual({ mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [], voiceURI: '', rate: 1, highlight: true });
   expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
   expect(normalizeSettings('x')).toEqual(DEFAULT_SETTINGS);
   expect(normalizeSettings({ mode: 'x' }).mode).toBe('click');
+});
+test('tô từ đã lưu: bật mặc định, chỉ tắt khi người dùng tắt', () => {
+  expect(normalizeSettings({}).highlight).toBe(true);
+  expect(normalizeSettings({ highlight: false }).highlight).toBe(false);
 });
 test('kẹp delayMs trong 200–2000', () => {
   expect(normalizeSettings({ delayMs: 50 }).delayMs).toBe(200);

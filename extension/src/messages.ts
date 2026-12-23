@@ -7,5 +7,6 @@ export type Msg =
   | { type: 'lookup'; word: string; sentence: string }
   | { type: 'lookupAi'; word: string; sentence: string }
   | { type: 'decks' }
+  | { type: 'words' }
   | { type: 'save'; changes: SyncItem[] }
   | { type: 'summary' };

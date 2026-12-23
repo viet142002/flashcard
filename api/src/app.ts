@@ -10,6 +10,7 @@ import { createShareHandler, deleteShareHandler, getShareHandler, listSharesHand
 import { lookupHandler } from './lookup';
 import { deleteReminderHandler, reminderKeyHandler, saveReminderHandler } from './reminders';
 import { summaryHandler } from './summary';
+import { wordsHandler } from './words';
 import { pullHandler, pushHandler } from './sync';
 import type { Deps, Env } from './types';
 
@@ -27,6 +28,7 @@ export function createApp(deps: Deps) {
   app.post('/lookup', requireUser(deps), requireAccount(), lookupHandler());
   app.post('/lookup/ai', requireUser(deps), requireAccount(), aiHandler(deps));
   app.get('/decks', requireUser(deps), requireAccount(), decksHandler());
+  app.get('/words', requireUser(deps), requireAccount(), wordsHandler());
   app.post('/me/settings', requireUser(deps), requireAccount(), settingsHandler());
   app.post('/shares', requireUser(deps), requireAccount(), createShareHandler(deps));
   app.get('/shares', requireUser(deps), requireAccount(), listSharesHandler());

@@ -1,6 +1,8 @@
 import type { Settings } from '../types';
 
-export const DEFAULT_SETTINGS: Settings = { mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [], voiceURI: '', rate: 1 };
+export const WORDS_TTL = 6 * 3_600_000; // FR-29: the server list is read whole, so not on every page
+
+export const DEFAULT_SETTINGS: Settings = { mode: 'click', delayMs: 500, defaultDeckId: null, disabledHosts: [], voiceURI: '', rate: 1, highlight: true };
 
 export function normalizeSettings(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -12,6 +14,7 @@ export function normalizeSettings(raw: unknown): Settings {
     defaultDeckId: typeof r.defaultDeckId === 'string' ? r.defaultDeckId : null,
     voiceURI: typeof r.voiceURI === 'string' ? r.voiceURI : '',
     rate: typeof r.rate === 'number' && Number.isFinite(r.rate) ? Math.min(1.5, Math.max(0.5, r.rate)) : 1,
+    highlight: r.highlight !== false,
     disabledHosts: [...new Set(hosts.filter((h): h is string => typeof h === 'string').map((h) => h.trim().toLowerCase()).filter(Boolean))],
   };
 }

@@ -1,4 +1,4 @@
-import { h } from '../dom';
+import { h, icon } from '../dom';
 import { buildCardUpdate, buildSave, buildUndo, cardMeanings, mergeMeanings, type SaveInput } from '../lib/cards';
 import type { AiResult, ApiError, Deck, LookupResult, PickedText, Reply, SyncItem } from '../types';
 
@@ -48,22 +48,6 @@ export interface Popup {
   setLookup(r: Reply<LookupResult>): void;
   setAi(r: Reply<AiResult & { remaining: number }>): void;
   setSession(s: { signedIn: boolean; decks: Deck[]; defaultDeckId: string | null }): void;
-}
-
-const ICONS = {
-  speaker: 'M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
-  close: 'M6 6l12 12M18 6 6 18',
-  pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
-  down: 'M6 9l6 6 6-6',
-};
-function icon(name: keyof typeof ICONS): SVGElement {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
-  return svg;
 }
 
 interface Item { text: string; from: 'dict' | 'ai' | 'manual'; checked: boolean; editing: boolean; flatIndex?: number }

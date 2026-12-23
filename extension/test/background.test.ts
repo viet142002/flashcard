@@ -10,6 +10,8 @@ let loginReply: Reply<{ token: string; user: { id: string; email: string } }>;
 let lookupReply: Reply<unknown>;
 let pushReply: Reply<unknown>;
 let authUrl = '';
+let clock = 0;
+let wordsReply: Reply<{ words: unknown[] }>;
 const idToken = (nonce: string) => `h.${Buffer.from(JSON.stringify({ nonce })).toString('base64url')}.s`;
 const redirected = (nonce = 'nonce1') => `https://abc.chromiumapp.org/#id_token=${idToken(nonce)}`;
 let authResult: () => Promise<string>;
@@ -20,15 +22,17 @@ const api = {
   lookupAi: async () => lookupReply,
   summary: async () => lookupReply,
   push: async (c: SyncItem[]) => { calls.push(`push:${c.length}`); return pushReply; },
+  words: async () => { calls.push('words'); return wordsReply; },
   decks: async () => { calls.push('decks'); return decksReply; },
 } as unknown as Api;
 const make = () => createBackground({
   storage: { get: async (k) => store[k], set: async (o) => { Object.assign(store, o); }, remove: async (k) => { delete store[k]; } },
   api, launchAuth: async (url) => { authUrl = url; return authResult(); },
-  redirectUri: 'https://abc.chromiumapp.org/', clientId: 'cid', newNonce: () => 'nonce1',
+  redirectUri: 'https://abc.chromiumapp.org/', clientId: 'cid', newNonce: () => 'nonce1', now: () => clock,
 });
 
 beforeEach(() => {
+  clock = 1000; wordsReply = { ok: true, data: { words: [{ id: 'a', word: 'bank', lemma: 'bank', meaning: 'n' }] } };
   store = {}; calls = []; decksReply = { ok: true, data: { decks: [] } };
   loginReply = { ok: true, data: { token: 'T', user: { id: 'u1', email: 'a@x.com' } } };
   lookupReply = { ok: true, data: { x: 1 } };
@@ -84,6 +88,50 @@ describe('bộ thẻ', () => {
   test('lỗi mạng trả nguyên lỗi', async () => {
     decksReply = { ok: false, error: 'offline' };
     expect(await make()({ type: 'decks' })).toEqual({ ok: false, error: 'offline' });
+  });
+});
+
+describe('danh sách từ để tô (FR-29)', () => {
+  const HOUR = 3_600_000;
+  const words = () => (store.words as { list: { id: string }[] }).list.map((x) => x.id);
+  const row = (id: string, over = {}) => ({ table: 'cards' as const, row: { id, word: `${id}s`, lemma: id, meaning_vi: '["một","hai"]', meaning_source: 'dict', deleted_at: null, ...over } });
+
+  test('tải một lần, trong 6 giờ không tải lại; gọi đồng thời chỉ một request; chưa đăng nhập thì thôi', async () => {
+    const bg = make();
+    await bg({ type: 'words' });
+    expect(calls).toEqual([]);
+    store.token = 'T';
+    await Promise.all([bg({ type: 'words' }), bg({ type: 'words' })]);
+    clock += 5 * HOUR; await bg({ type: 'words' });
+    expect(calls).toEqual(['words']);
+    clock += 2 * HOUR; await bg({ type: 'words' });
+    expect(calls).toEqual(['words', 'words']);
+    expect(words()).toEqual(['a']);
+  });
+  test('tải lỗi thì giữ danh sách cũ', async () => {
+    store = { token: 'T', words: { at: -7 * HOUR, list: [{ id: 'old' }] } };
+    wordsReply = { ok: false, error: 'offline' };
+    await make()({ type: 'words' });
+    expect(words()).toEqual(['old']);
+  });
+  test('thẻ vừa lưu có ngay; hoàn tác thì mất; bộ có sẵn và lưu lỗi không vào', async () => {
+    store = { token: 'T', words: { at: 0, list: [{ id: 'a' }] } };
+    const bg = make();
+    await bg({ type: 'save', changes: [row('b')] });
+    expect((store.words as { list: unknown[] }).list[0]).toEqual({ id: 'b', word: 'bs', lemma: 'b', meaning: 'một' });
+    await bg({ type: 'save', changes: [row('b', { deleted_at: 5 })] });
+    await bg({ type: 'save', changes: [row('c', { meaning_source: 'bo-san' })] });
+    pushReply = { ok: false, error: 'offline' };
+    await bg({ type: 'save', changes: [row('d')] });
+    expect(words()).toEqual(['a']);
+  });
+  test('đăng xuất hoặc đăng nhập lại thì bỏ danh sách cũ', async () => {
+    store = { token: 'T', words: { at: 0, list: [] } };
+    await make()({ type: 'signOut' });
+    expect(store.words).toBeUndefined();
+    store.words = { at: 0, list: [] };
+    await make()({ type: 'signIn' });
+    expect(store.words).toBeUndefined();
   });
 });
 
