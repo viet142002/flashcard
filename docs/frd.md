@@ -148,9 +148,9 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /auth/google` | Đổi ID token của Google lấy phiên đăng nhập |
 | `POST /lookup` | Nhận từ và câu (câu không bắt buộc); trả ngay từ gốc, nghĩa từ điển, kết quả `ai_cache` nếu có và `duplicate` (thẻ mới nhất của người dùng cùng từ gốc hoặc cùng từ, chưa xoá, đủ cột để push lại; không có thì `null`) |
 | `GET /decks` | Các bộ chưa xoá của người dùng (`id`, `name`, `is_default`) |
-| `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này |
+| `POST /me/settings` | Đổi `newPerDay` (số nguyên 0–100); `GET /sync/pull` trả lại giá trị này cùng `userId` |
 | `POST /lookup/ai` | Nhận từ và câu; AI chọn nghĩa, tính vào hạn mức ngày của người dùng |
-| `GET /me/summary?tz=` | Số thẻ đến hạn hôm nay (cách đếm như màn Hôm nay: thẻ ôn hạn trước nửa đêm theo `tz`, cộng thẻ mới còn lại trong 20), lượt AI còn lại và hạn mức ngày (`aiLimit`), 5 thẻ lưu gần nhất. `tz` là `getTimezoneOffset()` của máy, thiếu thì tính theo UTC |
+| `GET /me/summary?tz=` | Số thẻ đến hạn hôm nay (cách đếm như màn Hôm nay: thẻ ôn hạn trước nửa đêm theo `tz`, cộng thẻ mới còn lại trong hạn mức ngày của người dùng), lượt AI còn lại và hạn mức ngày (`aiLimit`), 5 thẻ lưu gần nhất. `tz` là `getTimezoneOffset()` của máy, thiếu thì tính theo UTC |
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
 | `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
 | `DELETE /me` | Xoá tài khoản và dữ liệu |
@@ -227,6 +227,7 @@ Client ghi vào SQLite trước, xếp thay đổi vào hàng đợi, rồi đ�
 - Giới hạn 300 request mỗi phút theo người dùng (đăng nhập: theo IP), đếm riêng ở từng điểm Cloudflare; vượt thì trả 429.
 - Email bị bỏ khỏi danh sách thì phiên cũ mất hiệu lực ngay; riêng `DELETE /me` vẫn gọi được để xoá dữ liệu.
 - Extension chỉ nhận ID token có `nonce` đúng với lần đăng nhập đó.
+- Web nhớ `user.id` của dữ liệu trên máy; đăng nhập lại mà id khác (tài khoản đã xoá rồi tạo lại) thì bỏ dữ liệu cũ.
 - `DELETE /me` xoá người dùng, bộ, thẻ, lịch và lịch sử ôn, số lượt AI. `ai_cache` dùng chung, khoá là hàm băm, không gắn với ai nên được giữ.
 - Link trang bỏ tên đăng nhập, mật khẩu và các tham số giống token, khoá, mã phiên trước khi lưu.
 - File CSV xuất ra phải vô hiệu hoá ô bắt đầu bằng `=`, `+`, `-`, `@`.

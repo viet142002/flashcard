@@ -28,6 +28,9 @@ describe('buildManifest', () => {
     expect(manifest.version).toBe('0.1.0');
     expect((buildManifest(cfg, 'k', '0.4.2') as any).version).toBe('0.4.2');
   });
+  test('số bản Chrome không nạp được thì dừng lúc build', () => {
+    for (const bad of ['0.2.0-beta', 'abc', '1.2.3.4.5', '']) expect(() => buildManifest(cfg, 'k', bad), bad).toThrow();
+  });
   test('bỏ dấu gạch cuối của apiBase', () => {
     expect((buildManifest({ ...cfg, apiBase: cfg.apiBase + '/' }, 'k') as any).host_permissions).toContain(cfg.apiBase + '/*');
   });

@@ -47,6 +47,8 @@ async function main() {
   try { const u = new URL(tab?.url ?? ''); if (u.protocol === 'http:' || u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch { /* not a web page */ }
 
   let update = '';
+  const shown: { last?: { state: MenuState; handlers: MenuHandlers } } = {};
+  const paint = (state: MenuState, handlers: MenuHandlers) => { shown.last = { state, handlers }; renderMenu(root, { ...state, update }, handlers); };
   async function draw() {
     // Read storage directly: asking the service worker would wait for it to start before anything shows.
     const [synced, local] = await Promise.all([chrome.storage.sync.get('settings'), chrome.storage.local.get(['token', 'email'])]);
@@ -54,7 +56,7 @@ async function main() {
     const signedIn = !!local.token;
     const state: MenuState = {
       signedIn, email: local.email as string | undefined, loading: signedIn,
-      host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl, update,
+      host, hostEnabled: !settings.disabledHosts.includes(host), webUrl: config.webUrl,
     };
     const handlers: MenuHandlers = {
       onToggleHost: async () => {
@@ -67,17 +69,17 @@ async function main() {
       onOpenOptions: () => void chrome.runtime.openOptionsPage(),
       onUpdate: () => void chrome.tabs.create({ url: DOWNLOAD_URL }),
     };
-    renderMenu(root, state, handlers); // everything local shows at once; the summary needs the network
+    paint(state, handlers); // everything local shows at once; the summary needs the network
     if (!signedIn) return;
     const summary = await send({ type: 'summary' });
-    renderMenu(root, { ...state, loading: false, signedIn: summary.ok || summary.error !== 'auth', summary: summary.ok ? summary.data : undefined }, handlers);
+    paint({ ...state, loading: false, signedIn: summary.ok || summary.error !== 'auth', summary: summary.ok ? summary.data : undefined }, handlers);
   }
   await draw();
   update = await availableUpdate({
     current: chrome.runtime.getManifest().version, fetch, now: Date.now(),
     storage: { get: async (k) => (await chrome.storage.local.get(k))[k], set: (o) => chrome.storage.local.set(o) },
   });
-  if (update) await draw();
+  if (update && shown.last) paint(shown.last.state, shown.last.handlers); // no second summary request
 }
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.id) void main();

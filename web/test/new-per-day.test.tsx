@@ -32,6 +32,14 @@ describe('thẻ mới mỗi ngày (FR-25)', () => {
     await sync.syncNow();
     expect((await ctx.db.meta.get('newPerDay'))?.value).toBe(4);
   });
+  test('để trống ô rồi bấm Lưu thì không lưu thành 0', async () => {
+    show();
+    await waitFor(() => expect(field()).toHaveValue(20));
+    fireEvent.change(field(), { target: { value: '' } });
+    save();
+    expect(await screen.findByText('Nhập số từ 0 đến 100.')).toBeInTheDocument();
+    expect(ctx.api.saveSettings).not.toHaveBeenCalled();
+  });
   test('Cài đặt: lưu lên máy chủ rồi mới đổi trên máy; lỗi thì báo và giữ số cũ', async () => {
     show();
     await waitFor(() => expect(field()).toHaveValue(20));

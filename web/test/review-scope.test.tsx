@@ -74,6 +74,12 @@ describe('ôn theo bộ hoặc tag (FR-22)', () => {
     expect(screen.getByRole('link', { name: 'Ôn phần đang lọc' })).toHaveAttribute('href', '/review?deck=d2');
     fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'it' } });
     expect(screen.getByRole('link', { name: 'Ôn phần đang lọc' })).toHaveAttribute('href', '/review?deck=d2&tag=it');
+    // The review cannot follow the search box or the status filter, so it is not offered then.
+    fireEvent.change(screen.getByLabelText('Tìm từ hoặc nghĩa'), { target: { value: 'one' } });
+    expect(screen.queryByRole('link', { name: 'Ôn phần đang lọc' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Tìm từ hoặc nghĩa'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'due' } });
+    expect(screen.queryByRole('link', { name: 'Ôn phần đang lọc' })).toBeNull();
   });
 });
 

@@ -15,15 +15,16 @@ export async function availableUpdate(o: {
 }): Promise<string> {
   let seen = (await o.storage.get('release')) as { at: number; version: string } | undefined;
   if (!seen || o.now - seen.at >= DAY) {
+    let version = seen?.version ?? ''; // a failed check keeps what was known and still counts for today
     try {
       const res = await o.fetch(LATEST);
-      if (!res.ok) return '';
-      const { tag_name } = (await res.json()) as { tag_name?: unknown };
-      seen = { at: o.now, version: typeof tag_name === 'string' && /^v\d+(\.\d+)*$/.test(tag_name) ? tag_name.slice(1) : '' };
-      await o.storage.set({ release: seen });
-    } catch {
-      return '';
-    }
+      if (res.ok) {
+        const { tag_name } = (await res.json()) as { tag_name?: unknown };
+        version = typeof tag_name === 'string' && /^v\d+(\.\d+)*$/.test(tag_name) ? tag_name.slice(1) : '';
+      }
+    } catch { /* offline: ask again tomorrow */ }
+    seen = { at: o.now, version };
+    await o.storage.set({ release: seen });
   }
   return seen.version && newer(seen.version, o.current) ? seen.version : '';
 }

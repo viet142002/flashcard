@@ -28,8 +28,9 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
   const [newDraft, setNewDraft] = useState<string | null>(null); // null: show what is stored
   const [newNote, setNewNote] = useState('');
   async function saveNewPerDay() {
-    const n = Number(newDraft ?? storedNew);
-    if (!Number.isInteger(n) || n < 0 || n > 100) { setNewNote('Nhập số từ 0 đến 100.'); return; }
+    const raw = (newDraft ?? String(storedNew ?? '')).trim();
+    const n = Number(raw);
+    if (!raw || !Number.isInteger(n) || n < 0 || n > 100) { setNewNote('Nhập số từ 0 đến 100.'); return; }
     setNewNote('Đang lưu…');
     const r = await api.saveSettings({ newPerDay: n });
     if (!r.ok) { setNewNote(r.error === 'offline' ? 'Mất mạng, chưa lưu được.' : 'Không lưu được, thử lại.'); return; }

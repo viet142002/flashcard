@@ -19,6 +19,14 @@ describe('bản extension mới', () => {
     await availableUpdate({ current: '0.1.0', storage, fetch, now: 1000 + 25 * 3_600_000 });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+  test('hỏi lỗi cũng tính là đã hỏi trong ngày, vẫn giữ bản đã biết', async () => {
+    const storage = memory();
+    await availableUpdate({ current: '0.1.0', storage, fetch: github('v0.2.0'), now: 0 });
+    const down = vi.fn(async () => { throw new TypeError('offline'); });
+    expect(await availableUpdate({ current: '0.1.0', storage, fetch: down, now: 25 * 3_600_000 })).toBe('0.2.0');
+    expect(await availableUpdate({ current: '0.1.0', storage, fetch: down, now: 26 * 3_600_000 })).toBe('0.2.0');
+    expect(down).toHaveBeenCalledTimes(1);
+  });
   test('mất mạng hoặc GitHub lỗi thì im lặng', async () => {
     const down = vi.fn(async () => { throw new TypeError('offline'); });
     expect(await availableUpdate({ current: '0.1.0', storage: memory(), fetch: down, now: 0 })).toBe('');

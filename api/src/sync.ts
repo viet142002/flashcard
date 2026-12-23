@@ -141,5 +141,5 @@ export const pullHandler = (): MiddlewareHandler<AppEnv> => async (c) => {
   const cutoff = more ? Math.min(...cutoffs) : Infinity;
   const items = tables.flatMap((table, i) => found[i].results.filter((r) => r.seq < cutoff).map((row) => ({ table, row })))
     .sort((a, b) => a.row.seq - b.row.seq);
-  return c.json({ seq: items.length ? items[items.length - 1].row.seq : since, items, more, newPerDay: user.new_per_day });
+  return c.json({ seq: items.length ? items[items.length - 1].row.seq : since, items, more, newPerDay: user.new_per_day, userId });
 };

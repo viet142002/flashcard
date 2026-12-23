@@ -24,9 +24,13 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // Pages: network first so a new release shows at once; the saved shell only when there is no network.
-  if (request.mode === 'navigate') e.respondWith(fetch(request).catch(() => caches.match('/', { ignoreVary: true })));
-  else if (FILES.includes(url.pathname)) e.respondWith(caches.match(url.pathname, { ignoreVary: true }).then((r) => r || fetch(request)));
+  // Pages: network first so a new release shows at once; the saved shell when there is no network or it hangs.
+  if (request.mode === 'navigate') {
+    const page = fetch(request);
+    const saved = () => caches.match('/', { ignoreVary: true });
+    const slow = new Promise((done) => setTimeout(done, 3000)).then(saved).then((r) => r || page);
+    e.respondWith(Promise.race([page, slow]).catch(saved));
+  } else if (FILES.includes(url.pathname)) e.respondWith(caches.match(url.pathname, { ignoreVary: true }).then((r) => r || fetch(request)));
 });
 `;
 

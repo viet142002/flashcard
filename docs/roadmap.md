@@ -1,6 +1,6 @@
 # Lịch thực hiện đề xuất
 
-Lập ngày 23/12/2026. Trạng thái: **đề xuất, chưa duyệt**. Các mốc tính cho một người làm ngoài giờ và chỉ là ước lượng.
+Lập ngày 23/12/2026. Trạng thái: **đợt 1 đến 5 đã làm trên nhánh `uat`; đợt 0 (đưa lên bản thật, chốt giai đoạn 2) chưa làm**. Các mốc tính cho một người làm ngoài giờ và chỉ là ước lượng.
 
 Tài liệu này không thay đổi yêu cầu. Mục nào được duyệt thì mới thêm mã FR vào [frd.md](frd.md) và màn hình vào [screens.md](screens.md), rồi mới code. Mã FR-21 trở đi dưới đây là mã dự kiến.
 

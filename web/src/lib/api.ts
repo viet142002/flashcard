@@ -8,7 +8,7 @@ export interface Api {
   login(idToken: string): Promise<Reply<{ token: string; user: { id: string; email: string } }>>;
   lookup(word: string, sentence?: string): Promise<Reply<LookupResult>>;
   push(changes: SyncItem[]): Promise<Reply<{ seq: number; applied: number; ignored: number }>>;
-  pull(since: number): Promise<Reply<{ seq: number; items: SyncItem[]; more: boolean; newPerDay?: number }>>;
+  pull(since: number): Promise<Reply<{ seq: number; items: SyncItem[]; more: boolean; newPerDay?: number; userId?: string }>>;
   saveSettings(s: { newPerDay: number }): Promise<Reply<unknown>>;
   deleteAccount(): Promise<Reply<unknown>>;
   summary(): Promise<Reply<Summary>>;

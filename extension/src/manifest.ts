@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 const ICONS = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.png`]));
 
 export function buildManifest(config: { apiBase: string; googleClientId: string }, publicKey: string, version = '0.1.0'): object {
+  if (!/^\d+(\.\d+){0,3}$/.test(version)) throw new Error(`Số bản không hợp lệ: "${version}"`);
   return {
     icons: ICONS,
     manifest_version: 3,

@@ -66,8 +66,8 @@ export function Cards({ store, lookup, speak, undoMs = 5000 }: CardsProps) {
   const current = Math.min(page, pages - 1); // deleting can leave the page past the end
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const hasFilter = Object.values(filter).some(Boolean);
-  // Deck and tag are the two filters a review can be limited to.
-  const scope = new URLSearchParams([...(filter.deckId ? [['deck', filter.deckId]] : []), ...(filter.tag ? [['tag', filter.tag]] : [])]).toString();
+  // Deck and tag are the two filters a review can be limited to; with any other filter the list would not match it.
+  const scope = filter.query || filter.status ? '' : new URLSearchParams([...(filter.deckId ? [['deck', filter.deckId]] : []), ...(filter.tag ? [['tag', filter.tag]] : [])]).toString();
 
   async function remove() {
     const ids = [...selected];

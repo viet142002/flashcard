@@ -6,7 +6,7 @@ import type { Session } from '../lib/session';
 export interface LoginProps {
   api: Api;
   session: Session;
-  adopt(email: string, discard?: boolean): Promise<number>;
+  adopt(email: string, discard?: boolean, userId?: string): Promise<number>;
   onSignedIn(): void;
   renderGoogleButton(el: HTMLElement, onCredential: (idToken: string) => void): void;
 }
@@ -22,13 +22,13 @@ export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: L
   const buttonBox = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
-  const [blocked, setBlocked] = useState<{ pending: number; token: string; email: string } | null>(null);
+  const [blocked, setBlocked] = useState<{ pending: number; token: string; email: string; userId: string } | null>(null);
 
   const finish = (token: string, email: string) => { session.set(token, email); onSignedIn(); };
   async function discardAndSignIn() {
-    const { token, email } = blocked!;
+    const { token, email, userId } = blocked!;
     setBlocked(null);
-    await adopt(email, true);
+    await adopt(email, true, userId);
     finish(token, email);
   }
 
@@ -38,9 +38,9 @@ export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: L
       setState({ busy: true, error: null });
       const reply = await api.login(idToken);
       if (reply.ok) {
-        const { email } = reply.data.user;
-        const pending = await adopt(email); // before the token is stored: storing it starts the sync
-        if (pending) { setState({ busy: false, error: null }); setBlocked({ pending, token: reply.data.token, email }); return; }
+        const { email, id: userId } = reply.data.user;
+        const pending = await adopt(email, false, userId); // before the token is stored: storing it starts the sync
+        if (pending) { setState({ busy: false, error: null }); setBlocked({ pending, token: reply.data.token, email, userId }); return; }
         finish(reply.data.token, email);
         return;
       }

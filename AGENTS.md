@@ -93,7 +93,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này. Ngày 23/12/2026: PWA cho web (FR-21) làm trước app Android.
+Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này. Ngày 23/12/2026: PWA cho web (FR-21) làm trước app Android; làm sớm cảnh báo trùng (FR-07), ôn theo bộ, hoàn tác, thống kê, chọn số thẻ mới (FR-22 đến FR-25), xoá tài khoản (FR-16) và giới hạn tần suất. Giai đoạn hiện tại vẫn là 2 cho đến khi ghi nhật ký qua cổng.
 
 **Giai đoạn hiện tại: 2**
 

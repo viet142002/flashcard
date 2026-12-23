@@ -75,6 +75,7 @@ export function createSync(o: { db: Db; api: Api; now(): number; onAuthLost(): v
       pulled += await applyItems(db, reply.data.items);
       since = reply.data.seq;
       await db.meta.put({ key: 'seq', value: since });
+      if (reply.data.userId) await db.meta.put({ key: 'userId', value: reply.data.userId });
       if (reply.data.newPerDay !== undefined) await db.meta.put({ key: 'newPerDay', value: reply.data.newPerDay });
       if (!reply.data.more) return { pulled };
     }

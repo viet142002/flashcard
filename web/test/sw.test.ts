@@ -49,6 +49,14 @@ describe('service worker', () => {
     network = async () => { throw new TypeError('offline'); };
     expect(await get('https://app.test/?x=1', 'navigate')).toBe('cached /');
   });
+  test('mạng treo quá 3 giây thì mở bản đã lưu', async () => {
+    vi.useFakeTimers();
+    network = () => new Promise(() => {});
+    const reply = get('https://app.test/', 'navigate');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await reply).toBe('cached /');
+    vi.useRealTimers();
+  });
   test('file của app lấy từ cache', async () => {
     expect(await get('https://app.test/assets/a.js')).toBe('cached /assets/a.js');
   });

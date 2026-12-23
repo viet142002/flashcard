@@ -88,7 +88,7 @@ describe('push và pull', () => {
     const next = await pull(first.body.seq);
     expect(next.body.items.map((i) => i.row.id)).toEqual([id(102)]);
     expect(next.body.seq).toBeGreaterThan(first.body.seq);
-    expect((await pull(next.body.seq)).body).toEqual({ seq: next.body.seq, items: [], more: false, newPerDay: 20 });
+    expect((await pull(next.body.seq)).body).toEqual({ seq: next.body.seq, items: [], more: false, newPerDay: 20, userId: 'u-a' });
   });
 
   test('phân trang qua nhiều lô không bỏ, không lặp, không cắt giữa lô', async () => {
