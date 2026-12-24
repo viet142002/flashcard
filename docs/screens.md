@@ -26,6 +26,8 @@ Bản nháp gồm 18 màn hình: 5 trên extension, 9 dùng chung cho web và ap
 | A11 | Quản trị | Web | FR-28 |
 | A12 | Giới thiệu | Web | FR-33 |
 | A13 | Hướng dẫn | Web | FR-34 |
+| A14 | Danh sách bài báo | Web | FR-35 |
+| A15 | Đọc bài | Web | FR-35, FR-36 |
 
 ### Quy ước chung
 
@@ -286,6 +288,14 @@ Chi tiết thẻ có nút "Đánh dấu đã thuộc" hoặc "Học lại", lưu
 - Mục lục dính bên trái, đánh dấu mục đang đọc; màn hẹp thì thành một hàng cuộn ngang dính ở đầu.
 - Địa chỉ `chrome://extensions` và `edge://extensions` có nút Chép, vì trình duyệt không cho mở từ link.
 - Lối vào hai trang: màn Đăng nhập, nhóm "Trợ giúp" trong Cài đặt; Hướng dẫn còn có ở màn Hôm nay khi chưa có thẻ.
+
+### A14. Danh sách bài báo
+
+`#/read`, mục "Đọc" trên điều hướng. Lọc theo chủ đề (nhớ trên thiết bị). Mỗi bài: tiêu đề, nguồn, ngày, số phút đọc hoặc "tóm tắt". Nút "Tải thêm". Đủ bốn trạng thái.
+
+### A15. Đọc bài
+
+`#/read/:id`. Toàn văn, không có ảnh (ghi rõ ở cuối bài); cuối bài ghi nguồn, link gốc, giấy phép. Bài chỉ có tóm tắt thì có nút "Đọc tại nguồn". Bôi đen mở hộp tra: nổi ở góc dưới phải, màn hẹp là tấm nằm trên thanh điều hướng; đóng bằng nút hoặc Esc. Bài đã xoá báo "Bài đã bị xoá".
 
 ### A10. Gõ chữ
 

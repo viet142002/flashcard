@@ -92,7 +92,9 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-31 | Mức nhớ mục tiêu | Chọn 85%, 90% (mặc định) hoặc 95% trong Cài đặt, riêng từng thiết bị; mức cao thì khoảng cách ôn ngắn hơn, áp dụng từ lần chấm tiếp theo | P1 |
 | FR-32 | Đánh dấu đã thuộc | Từ hộp nghĩa trên trang (có Hoàn tác) hoặc chi tiết thẻ ("Học lại" để bỏ). Gắn tag `đã thuộc`; thẻ có tag này không được tô, không vào lịch ôn, thẻ mới, số đến hạn hay nhắc ôn; lịch cũ được giữ nguyên | P1 |
 | FR-33 | Trang Giới thiệu | Trang tĩnh tại `/about/`, xem không cần đăng nhập: mở đầu diễn lại cảnh tra và lưu từ, thẻ, lịch ôn, bốn cách ôn, game Gõ chữ chơi thử được (từ mẫu, không lưu kỷ lục), dữ liệu gửi đi, nút tải extension. Không nằm trong bản lưu offline của PWA | P1 |
-| FR-34 | Trang Hướng dẫn | `#/guide`, xem không cần đăng nhập, có trong bản lưu offline. Bảy mục, mỗi mục có link riêng `#/guide/<mục>`: cài extension, lưu từ, ôn, quản lý thẻ, chỉnh nhịp học, điện thoại, trục trặc. Đổi tính năng thì sửa nội dung cùng lúc | P1 |
+| FR-34 | Trang Hướng dẫn | `#/guide`, xem không cần đăng nhập, có trong bản lưu offline. Tám mục, mỗi mục có link riêng `#/guide/<mục>`: cài extension, lưu từ, đọc bài, ôn, quản lý thẻ, chỉnh nhịp học, điện thoại, trục trặc. Đổi tính năng thì sửa nội dung cùng lúc | P1 |
+| FR-35 | Đọc bài báo theo chủ đề | GitHub Actions lấy bài 3 lần mỗi ngày (khoảng 06:17, 12:17, 18:17 giờ Việt Nam) từ 14 feed, tối đa 10 bài mỗi feed mỗi lần; chín chủ đề: Chính trị, Tài chính, Công nghệ và khoa học, Môi trường, Sức khoẻ, Giáo dục, Văn hoá, Game, Thể thao. Web liệt kê theo chủ đề, ghi nguồn, tác giả, link gốc, giấy phép; ESPN chỉ có tóm tắt. Bài cũ hơn `ARTICLE_DAYS` (mặc định 14) bị xoá. Chỉ đọc khi có mạng | P1 |
+| FR-36 | Tra từ khi đọc bài | Bôi đen tối đa 64 ký tự: nghĩa từ điển, bấm "Hỏi AI" mới gọi AI, lưu thẻ kèm câu, bản dịch câu và link bài. Câu tới 600 ký tự: bấm "Dịch câu", tính một lượt AI. Từ đã lưu được gạch chân, đọc to được từng đoạn. Extension không chạy trong phần chữ của bài | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.
@@ -147,6 +149,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
 | `ai_cache` | key (từ + hash câu), result\_json, created\_at |
 | `ai_usage` | user\_id, day, count |
+| `articles` | id, url (duy nhất), source, topic, title, author, summary, content\_html, words, published\_at, fetched\_at |
 | `shared_decks` | id, user\_id, deck\_id, name, count, cards\_json, created\_at |
 
 `id` là UUID tạo ở client để lưu được khi offline. Xoá là xoá mềm qua `deleted_at` để đồng bộ. `seq` là số tăng dần do server gán mỗi lần ghi, dùng làm mốc đồng bộ.
@@ -167,6 +170,9 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `POST /sync/push` | Gửi thay đổi theo lô nhỏ |
 | `GET /sync/pull?since=` | Lấy thay đổi có `seq` lớn hơn mốc đồng bộ trước |
 | `DELETE /me` | Xoá tài khoản và dữ liệu |
+| `POST /ingest/articles` | Chỉ cho script lấy bài, khoá `INGEST_KEY` (thiếu khoá trên Worker thì 404). Tối đa 10 bài; bỏ link sai tên miền của nguồn; xoá bài quá hạn |
+| `GET /articles?topic=&before=&beforeId=`, `GET /articles/:id` | Danh sách (30 bài, không kèm nội dung) và một bài; 404 khi đã xoá |
+| `POST /translate` | `{sentence}` 1–600 ký tự; AI dịch, tính một lượt, lưu vào `ai_cache` |
 | `GET /me/reminder/key`, `POST /me/reminder`, `DELETE /me/reminder` | Khoá công khai VAPID; lưu `{endpoint, minute, tz}` của thiết bị (tối đa 10, chỉ dịch vụ đẩy của trình duyệt); huỷ theo `endpoint`. Cron mỗi 15 phút gửi |
 | `GET /admin/members`, `POST /admin/members` | Chỉ admin (người khác nhận 403): liệt kê thành viên; thêm hoặc sửa theo `email` (`aiLimit`, `blocked`) |
 
@@ -265,6 +271,7 @@ Làm theo thứ tự để sau giai đoạn 2 đã tự dùng được; thời l
 - Ngày 15/12/2026: Gõ lại từ và trắc nghiệm trên web (thuộc giai đoạn 4) được làm sớm, cùng kiểu Nghe.
 - Ngày 17/12/2026: Nhập và xuất trên web (FR-15, giai đoạn 4) được làm sớm.
 - Ngày 23/12/2026: làm PWA cho web (FR-21) trước app Android.
+- Ngày 24/12/2026: đọc bài báo (FR-35, FR-36) được làm sớm. Lấy bài bằng GitHub Actions thay vì cron của Workers. Dùng The Conversation dù việc lấy tự động có thể bị coi là đăng lại có hệ thống, và PC Gamer dù không thấy giấy phép cho đăng lại: app nội bộ, không thu phí, chủ dự án nhận rủi ro.
 - Ngày 23/12/2026: chỉ bắt đầu làm mobile (giai đoạn 3: FR-13, FR-14) khi web và extension đã chạy ổn định; chủ dự án quyết thời điểm.
 
 - Tối đa dưới 10 người đăng ký, dùng nội bộ trước. Với 50 lượt mỗi người, tổng chưa tới 500 lượt AI/ngày, thấp hơn mức đo được khoảng 2.900.
