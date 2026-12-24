@@ -47,6 +47,12 @@ node scripts/vapid.mjs
 
 Chạy lại thì mọi thiết bị đã bật nhắc phải bật lại.
 
+Lấy bài báo (FR-35) cần khoá `INGEST_KEY`, cùng một giá trị ở hai nơi: secret của Workers và secret `INGEST_KEY` của GitHub (Settings → Secrets and variables → Actions). Tạo giá trị bằng lệnh `node -e` ở trên.
+
+```powershell
+npx wrangler secret put INGEST_KEY
+```
+
 ## 4. Nạp từ điển
 
 Sinh các file SQL (chạy được ngoại tuyến, ra 3 file khoảng 12 MB):

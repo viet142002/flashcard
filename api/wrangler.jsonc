@@ -16,6 +16,7 @@
 		"binding": "AI"
 	},
 	"vars": {
+		"ARTICLE_DAYS": "14",
 		"GOOGLE_CLIENT_IDS": "1047549713389-g7bdo9nr0ur9m1h3sjba1l0t5bfuf0q2.apps.googleusercontent.com",
 		"ALLOWED_ORIGINS": "http://localhost:5173,https://flashcard-web.nqviet.workers.dev"
 	}

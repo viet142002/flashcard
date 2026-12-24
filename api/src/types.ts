@@ -4,6 +4,8 @@ export interface Env {
   SESSION_SECRET: string;
   ALLOWED_EMAILS: string;
   ADMIN_EMAILS?: string;
+  INGEST_KEY?: string;
+  ARTICLE_DAYS?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   GOOGLE_CLIENT_IDS: string;
