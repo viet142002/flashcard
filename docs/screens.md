@@ -295,7 +295,7 @@ Chi tiết thẻ có nút "Đánh dấu đã thuộc" hoặc "Học lại", lưu
 
 ### A15. Đọc bài
 
-`#/read/:id`. Toàn văn, không có ảnh (ghi rõ ở cuối bài); cuối bài ghi nguồn, link gốc, giấy phép. Bài chỉ có tóm tắt thì có nút "Đọc tại nguồn". Bôi đen mở hộp tra: nổi ở góc dưới phải, màn hẹp là tấm nằm trên thanh điều hướng; đóng bằng nút hoặc Esc. Bài đã xoá báo "Bài đã bị xoá".
+`#/read/:id`. Toàn văn, không có ảnh (ghi rõ ở cuối bài); chú thích ảnh chữ nhỏ có tiền tố "Chú thích ảnh"; nút loa ở cuối đoạn; cuối bài ghi nguồn, link gốc, giấy phép. Bài chỉ có tóm tắt thì có nút "Đọc tại nguồn". Bôi đen mở hộp tra: từ 1100 px đứng cạnh bài, hẹp hơn là tấm ở đáy màn, từ được chọn cuộn lên trên tấm; đóng bằng nút hoặc Esc. Bài đã xoá báo "Bài đã bị xoá".
 
 ### A10. Gõ chữ
 

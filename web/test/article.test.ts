@@ -5,7 +5,7 @@ import { pixelUrl, toNodes, type Node } from '../src/lib/article';
 const flat = (nodes: Node[]): string => nodes.map((n) => (typeof n === 'string' ? n : `<${n.tag}${n.href ? ` ${n.href}` : ''}>${flat(n.children)}</${n.tag}>`)).join('');
 
 test('bỏ script, style, iframe, ảnh cùng chữ bên trong', () => {
-  expect(flat(toNodes('<p>a<script>x()</script><style>p{}</style><iframe>y</iframe><img src="z" onerror="x()">b</p><figure><img src="z"><figcaption>cap</figcaption></figure>'))).toBe('<p>ab</p><p>cap</p>'); // captions are the author\'s words
+  expect(flat(toNodes('<p>a<script>x()</script><style>p{}</style><iframe>y</iframe><img src="z" onerror="x()">b</p><figure><img src="z"><figcaption>cap</figcaption></figure>'))).toBe('<p>ab</p><figcaption>cap</figcaption>'); // captions are the author\'s words
 });
 
 test('thẻ lạ giữ chữ con; h1 và h4 thành h2 và h3; thuộc tính bị bỏ', () => {

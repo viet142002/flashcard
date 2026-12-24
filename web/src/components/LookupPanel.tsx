@@ -104,7 +104,6 @@ function Word({ api, store, url, speak, onClose, word, sentence }: Props & { wor
     <>
       <div className="row"><span className="muted grow">{found?.ipa}</span><SpeakButton label="Nghe từ" onSpeak={() => speak(word)} /></div>
       {note && <p className="muted" role="status">{note}</p>}
-      {!ai && !saved && <button disabled={asking} onClick={() => void askAi()}>{asking ? 'Đang hỏi AI…' : 'Hỏi AI'}</button>}
       {choices.length > 0 && (
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {choices.map((m) => (
@@ -112,18 +111,21 @@ function Word({ api, store, url, speak, onClose, word, sentence }: Props & { wor
           ))}
         </div>
       )}
+      {!ai && !saved && <button disabled={asking} onClick={() => void askAi()}>{asking ? 'Đang hỏi AI…' : 'Hỏi AI'}</button>}
       <label>Nghĩa <textarea rows={2} value={value} onChange={(e) => setEdited(e.target.value)} /></label>
       {ai?.sentence_vi && <p className="muted">{ai.sentence_vi}</p>}
       {duplicate && <p role="alert">Đã có thẻ cho từ này: {parseMeanings(duplicate.meaning_vi).join('; ')}</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {saved ? (
-        <div className="row"><p role="status" className="grow">Đã lưu.</p><button onClick={onClose}>Xong</button></div>
-      ) : duplicate ? (
-        <div className="row">
-          <button disabled={!lines.length} onClick={() => void create()}>Tạo thẻ mới</button>
-          <button className="primary" disabled={!lines.length} onClick={() => void run(() => store.addMeanings(duplicate.id, lines))}>Thêm vào thẻ cũ</button>
-        </div>
-      ) : <button className="primary" disabled={!lines.length} onClick={() => void save()}>Lưu thẻ</button>}
+      <div className="actions">
+        {saved ? (
+          <div className="row"><p role="status" className="grow">Đã lưu.</p><button onClick={onClose}>Xong</button></div>
+        ) : duplicate ? (
+          <div className="row">
+            <button disabled={!lines.length} onClick={() => void create()}>Tạo thẻ mới</button>
+            <button className="primary" disabled={!lines.length} onClick={() => void run(() => store.addMeanings(duplicate.id, lines))}>Thêm vào thẻ cũ</button>
+          </div>
+        ) : <button className="primary" disabled={!lines.length} onClick={() => void save()}>Lưu thẻ</button>}
+      </div>
     </>
   );
 }

@@ -88,3 +88,27 @@ test('bài đã bị xoá', async () => {
   expect(await screen.findByText(/Bài đã bị xoá/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Về danh sách' })).toHaveAttribute('href', '/read');
 });
+
+test('chú thích ảnh tách khỏi bài, không có nút loa; nút loa nằm cuối đoạn', async () => {
+  setup('/read/a1', { article: { ok: true, data: full({ content_html: '<figure><figcaption>A crater.</figcaption></figure><p>Body.</p>' }) } });
+  await screen.findByRole('heading', { name: 'Big news' });
+  expect(document.querySelector('.article-body .caption')).toHaveTextContent('A crater.');
+  const buttons = screen.getAllByRole('button', { name: 'Đọc to đoạn này' });
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0]!.closest('p')).toHaveTextContent('Body.');
+});
+
+test('mở bài thì cuộn lên đầu; quay lại danh sách giữ bài đã tải và vị trí', async () => {
+  const many = Array.from({ length: 30 }, (_, i) => row({ id: `a${i}`, title: `T${i}`, published_at: 1000 - i }));
+  const s = setup('/read', { list: { ok: true, data: { articles: many } } });
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  vi.spyOn(window, 'scrollY', 'get').mockReturnValue(700);
+  fireEvent.click(await screen.findByRole('link', { name: /T3 / }));
+  await screen.findByRole('heading', { name: 'Big news' });
+  expect(scroll).toHaveBeenLastCalledWith(0, 0);
+  fireEvent.click(screen.getByRole('link', { name: 'Về danh sách' }));
+  expect(screen.getByRole('link', { name: /T3 / })).toBeInTheDocument(); // at once, no loading
+  expect(s.listArticles).toHaveBeenCalledTimes(1);
+  expect(scroll).toHaveBeenLastCalledWith(0, 700);
+  vi.restoreAllMocks();
+});

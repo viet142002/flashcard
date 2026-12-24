@@ -16,12 +16,12 @@ export const SOURCES: Record<string, { name: string; license?: { name: string; u
 export const readingMinutes = (words: number) => Math.ceil(words / 200);
 export const day = (ms: number) => new Date(ms).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export type Tag = 'p' | 'h2' | 'h3' | 'ul' | 'ol' | 'li' | 'blockquote' | 'a' | 'em' | 'strong' | 'br';
+export type Tag = 'p' | 'h2' | 'h3' | 'ul' | 'ol' | 'li' | 'blockquote' | 'figcaption' | 'a' | 'em' | 'strong' | 'br';
 export type Node = string | { tag: Tag; href?: string; children: Node[] };
 
 const KEEP: Record<string, Tag> = {
   p: 'p', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3', h5: 'h3', h6: 'h3', ul: 'ul', ol: 'ol', li: 'li',
-  blockquote: 'blockquote', figcaption: 'p', a: 'a', em: 'em', i: 'em', strong: 'strong', b: 'strong', br: 'br',
+  blockquote: 'blockquote', figcaption: 'figcaption', a: 'a', em: 'em', i: 'em', strong: 'strong', b: 'strong', br: 'br',
 };
 // Dropped with everything inside; any other unknown tag keeps its text.
 const DROP = new Set(['script', 'style', 'iframe', 'img', 'noscript', 'template', 'svg', 'video', 'audio', 'object', 'embed', 'form', 'button', 'input', 'select', 'textarea']);

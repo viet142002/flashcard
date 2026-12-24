@@ -3,7 +3,7 @@ import { sentenceAround } from '../../../extension/src/content/context';
 import { isLookupable } from '../../../extension/src/lib/sentence';
 
 const MAX_SENTENCE = 600; // what POST /translate accepts
-const BLOCK = 'p, li, h2, h3, blockquote';
+const BLOCK = 'p, li, h2, h3, blockquote, figcaption';
 
 export type Pick = { kind: 'word'; text: string; sentence: string } | { kind: 'sentence'; text: string } | { kind: 'tooLong' };
 

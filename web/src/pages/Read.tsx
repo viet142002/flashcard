@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { State } from '../components/State';
 import type { Api, ArticleRow } from '../lib/api';
@@ -8,26 +8,40 @@ const PAGE = 30;
 const KEY = 'readTopic'; // per device
 const saved = () => { const t = localStorage.getItem(KEY) ?? ''; return TOPICS.some(([id]) => id === t) ? t : ''; };
 
+const FRESH_MS = 10 * 60_000; // new articles come three times a day
+// What was on screen when an article was opened, so coming back lands on the same place.
+const kept = new WeakMap<Api, { topic: string; rows: ArticleRow[]; more: boolean; at: number; y: number }>();
+
 export function ReadPage({ api }: { api: Api }) {
   const [topic, setTopic] = useState(saved);
-  const [rows, setRows] = useState<ArticleRow[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'offline' | 'error'>('loading');
-  const [more, setMore] = useState(false);
+  const [back] = useState(() => { const k = kept.get(api); return k && k.topic === saved() && Date.now() - k.at < FRESH_MS ? k : null; });
+  const restored = useRef(back);
+  const fetchedAt = useRef(back?.at ?? 0);
+  const [rows, setRows] = useState<ArticleRow[]>(back?.rows ?? []);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'offline' | 'error'>(back ? 'ready' : 'loading');
+  const [more, setMore] = useState(back?.more ?? false);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
+  useLayoutEffect(() => { if (back) window.scrollTo(0, back.y); }, [back]);
+
   useEffect(() => {
+    if (restored.current?.topic === topic && !attempt) return;
+    restored.current = null;
     let current = true; // a slow answer for the topic just left must not replace this one
     setStatus('loading');
     void api.listArticles(topic || undefined).then((r) => {
       if (!current) return;
       if (!r.ok) { setStatus(r.error === 'offline' ? 'offline' : 'error'); return; }
+      fetchedAt.current = Date.now();
       setRows(r.data.articles);
       setMore(r.data.articles.length === PAGE);
       setStatus('ready');
     });
     return () => { current = false; };
   }, [api, topic, attempt]);
+
+  const keep = () => kept.set(api, { topic, rows, more, at: fetchedAt.current, y: window.scrollY });
 
   function pick(next: string) {
     localStorage.setItem(KEY, next);
@@ -60,7 +74,7 @@ export function ReadPage({ api }: { api: Api }) {
         <ul className="articles">
           {rows.map((a) => (
             <li key={a.id}>
-              <Link to={`/read/${a.id}`} className="card article-link">
+              <Link to={`/read/${a.id}`} className="card article-link" onClick={keep}>
                 <strong lang="en">{a.title}</strong>{' '}
                 <span className="muted">{[SOURCES[a.source]?.name ?? a.source, day(a.published_at), a.words ? `${readingMinutes(a.words)} phút đọc` : 'tóm tắt'].join(' · ')}</span>
               </Link>

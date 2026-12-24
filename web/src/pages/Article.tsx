@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArticleBody } from '../components/ArticleBody';
 import { LookupPanel } from '../components/LookupPanel';
@@ -17,6 +17,8 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
   const [article, setArticle] = useState<ArticleFull | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'gone' | 'offline' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]); // the list's scroll position must not carry over
 
   useEffect(() => {
     let current = true;
@@ -55,6 +57,12 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
     return () => { clearTimeout(timer); document.removeEventListener('selectionchange', changed); document.removeEventListener('keydown', key); };
   }, []);
   useEffect(() => setPick(null), [id]);
+  // The panel covers the bottom of a narrow screen and narrows the text on a wide one: bring the picked words back into view.
+  useEffect(() => {
+    const sel = document.getSelection();
+    const box = pick && sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect?.() : null;
+    if (box && (box.bottom > window.innerHeight * 0.4 || box.top < 0)) window.scrollBy(0, box.top - window.innerHeight * 0.15);
+  }, [pick]);
 
   const nodes = useMemo(() => toNodes(article?.content_html ?? ''), [article]);
   const pixel = useMemo(() => (article?.source === 'conversation' ? pixelUrl(article.content_html) : null), [article]);
@@ -73,7 +81,8 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
         <article className="article">
           {back}
           <h1 lang="en">{article.title}</h1>
-          <p className="muted">{[source.name, article.author, day(article.published_at)].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{[source.name, day(article.published_at)].join(' · ')}</p>
+          {article.author && <p className="muted byline">{article.author}</p>}
           <div ref={root}>
             <ArticleBody nodes={article.content_html ? nodes : [{ tag: 'p', children: [article.summary] }]} words={words ?? []} speak={speak} />
           </div>

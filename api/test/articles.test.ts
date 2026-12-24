@@ -96,6 +96,11 @@ describe('GET /articles', () => {
     expect(new Set(seen).size).toBe(43);
     expect(seen).toHaveLength(43);
   });
+  test('bài chỉ có tóm tắt không nằm trong "Tất cả", chỉ trong chủ đề của nó', async () => {
+    await ingest([item({ url: 'https://www.espn.com/s', source: 'espn', topic: 'sports', content_html: '', words: 0, published_at: NOW })]);
+    expect((await list()).map((a) => a.url)).not.toContain('https://www.espn.com/s');
+    expect((await list('/articles?topic=sports')).map((a) => a.url)).toEqual(['https://www.espn.com/s']);
+  });
   test('một bài đầy đủ; id lạ → 404', async () => {
     const id = (await list())[0]!.id;
     expect(await (await get(`/articles/${id}`)).json()).toMatchObject({ id, content_html: '<p>Hello</p>', author: 'Ann' });

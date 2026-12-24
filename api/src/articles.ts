@@ -54,7 +54,8 @@ export const listArticlesHandler = (): MiddlewareHandler<AppEnv> => async (c) =>
   const before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
   // Feeds reuse timestamps, so the cursor is (time, id): the rest of a tied group is not skipped.
   const beforeId = c.req.query('beforeId') ?? '';
-  const where = `${topic ? 'topic = ?3 AND ' : ''}(published_at, id) < (?1, ?2)`;
+  // "All" is for reading practice: summary-only items (ESPN) would crowd it out, so they show under their own topic.
+  const where = `${topic ? 'topic = ?3' : 'words > 0'} AND (published_at, id) < (?1, ?2)`;
   const { results } = await c.env.DB.prepare(`SELECT ${LIST} FROM articles WHERE ${where} ORDER BY published_at DESC, id DESC LIMIT ${PAGE}`)
     .bind(before, beforeId, ...(topic ? [topic] : [])).all();
   return c.json({ articles: results });

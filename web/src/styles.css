@@ -564,11 +564,22 @@ button.topic[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 1
 .article-body { font-size: 1.125rem; line-height: 1.7; overflow-wrap: anywhere; }
 .article-body mark { background: color-mix(in srgb, var(--accent) 16%, transparent); color: inherit; text-decoration: underline 2px var(--accent); }
 .article-body blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--fill); color: var(--muted); }
-.para { display: flex; gap: .5rem; align-items: flex-start; }
-.para > p { flex: 1; min-width: 0; }
-.para > button.speak { margin-top: 1rem; width: 2rem; height: 2rem; user-select: none; }
+.article-body p { margin: 0 0 1.1rem; }
+.article-body p > button.speak { display: inline-grid; vertical-align: middle; width: 2rem; height: 2rem; user-select: none; }
+.article-body p.caption { font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.article-body p.caption::before { content: 'Chú thích ảnh: '; }
+.byline { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .article footer { margin-top: 2rem; }
 .lookup { position: fixed; z-index: 11; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: 70dvh; overflow-y: auto; box-shadow: 0 8px 24px rgb(20 24 60 / .25); display: flex; flex-direction: column; gap: .6rem; }
 .lookup h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.lookup .actions { position: sticky; bottom: -1rem; margin-bottom: -1rem; padding: .5rem 0 1rem; background: var(--surface); }
+.lookup .actions > button { width: 100%; }
 @media (min-width: 1500px) { .lookup { top: 1.5rem; bottom: auto; } }
-@media (max-width: 899px) { .lookup { left: .5rem; right: .5rem; width: auto; bottom: var(--nav-space); max-height: 55dvh; } }
+/* Beside the text where there is room, as a sheet under it where there is not. */
+@media (min-width: 1100px) and (max-width: 1679px) { .shell:has(.lookup) main { max-width: none; padding-right: 24rem; } }
+@media (max-width: 1099px) { .lookup { left: calc(220px + .5rem); right: .5rem; width: auto; max-height: 50dvh; } .shell:has(.lookup) main { padding-bottom: 55dvh; } }
+@media (max-width: 899px) {
+  .lookup { left: .5rem; bottom: var(--nav-space); }
+  .topics { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1.5rem; padding: 2px 1.5rem; scrollbar-width: none; }
+  .topics > button { flex: none; white-space: nowrap; }
+}
