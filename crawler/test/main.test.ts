@@ -42,3 +42,14 @@ test('feed không có bài nào cũng tính là lỗi; API từ chối thì báo
   const refused = fake({ [pcgamer]: rss('https://www.pcgamer.com/') }, 401);
   await expect(run({ apiBase: 'https://api', key: 'k', fetch: refused.fetch })).rejects.toThrow('401');
 });
+
+test('không đọc được bài nào thì log cho biết nhận được gì', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const page = `<rss><channel><item><title>t</title><link>https://elsewhere.example/x</link></item></channel></rss>`;
+  await run({ apiBase: 'https://api', key: 'k', fetch: fake({ [espn]: page }).fetch });
+  const line = log.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith(espn))!;
+  expect(line).toContain('HTTP 200');
+  expect(line).toContain(`${page.length} ký tự`);
+  expect(line).toContain('https://elsewhere.example/x');
+  log.mockRestore();
+});

@@ -13,8 +13,13 @@ async function readFeeds(doFetch: typeof fetch): Promise<{ articles: Incoming[];
     try {
       const res = await doFetch(feed.url, { headers: { 'User-Agent': 'flashcard-crawler' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const found = parseFeed(await res.text(), feed);
-      if (!found.length) throw new Error('không đọc được bài nào');
+      const body = await res.text();
+      const found = parseFeed(body, feed);
+      // A site may answer a data centre differently from a home connection: say what came, so the log is enough to tell.
+      if (!found.length) {
+        const from = Math.max(0, body.search(/<(item|entry)\b/));
+        throw new Error(`không đọc được bài nào (HTTP ${res.status}, ${res.headers.get('content-type')}, ${body.length} ký tự): ${body.slice(from, from + 600).replace(/\s+/g, ' ')}`);
+      }
       console.log(`${feed.url}: ${found.length} bài`);
       articles.push(...found);
     } catch (e) {
