@@ -91,6 +91,8 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-30 | Lật thẻ chiều Việt sang Anh | Trong phiên lật thẻ, nút "Việt → Anh" đổi mặt hỏi thành nghĩa và câu đã che từ; không hiện hay đọc từ tiếng Anh trước khi lật. Chung một lịch ôn; nhớ lựa chọn trên thiết bị; thẻ chưa có nghĩa giữ chiều cũ | P1 |
 | FR-31 | Mức nhớ mục tiêu | Chọn 85%, 90% (mặc định) hoặc 95% trong Cài đặt, riêng từng thiết bị; mức cao thì khoảng cách ôn ngắn hơn, áp dụng từ lần chấm tiếp theo | P1 |
 | FR-32 | Đánh dấu đã thuộc | Từ hộp nghĩa trên trang (có Hoàn tác) hoặc chi tiết thẻ ("Học lại" để bỏ). Gắn tag `đã thuộc`; thẻ có tag này không được tô, không vào lịch ôn, thẻ mới, số đến hạn hay nhắc ôn; lịch cũ được giữ nguyên | P1 |
+| FR-33 | Trang Giới thiệu | Trang tĩnh tại `/about/`, xem không cần đăng nhập: mở đầu diễn lại cảnh tra và lưu từ, thẻ, lịch ôn, bốn cách ôn, game Gõ chữ chơi thử được (từ mẫu, không lưu kỷ lục), dữ liệu gửi đi, nút tải extension. Không nằm trong bản lưu offline của PWA | P1 |
+| FR-34 | Trang Hướng dẫn | `#/guide`, xem không cần đăng nhập, có trong bản lưu offline. Bảy mục, mỗi mục có link riêng `#/guide/<mục>`: cài extension, lưu từ, ôn, quản lý thẻ, chỉnh nhịp học, điện thoại, trục trặc. Đổi tính năng thì sửa nội dung cùng lúc | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
 - **Đăng ký:** chỉ email trong danh sách cấu hình trên Worker (đã được Google xác minh) mới tạo được tài khoản; danh sách trống nghĩa là đóng đăng ký.

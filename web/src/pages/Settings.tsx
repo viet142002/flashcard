@@ -171,6 +171,12 @@ export function Settings({ api, db, sync, session, onSignOut }: { api: Api; db: 
         </p>
       </div>
 
+      <h2 className="group">Trợ giúp</h2>
+      <div className="card rows">
+        <Link className="row-item" to="/guide"><span className="grow">Hướng dẫn sử dụng</span><Icon name="right" /></Link>
+        <a className="row-item" href="/about/"><span className="grow">Giới thiệu</span><Icon name="right" /></a>
+      </div>
+
       <div className="card rows" style={{ marginTop: '1rem' }}>
         <button className="row-item" onClick={() => void askSignOut()}>Đăng xuất</button>
         <button className="row-item danger" onClick={() => { setTypedEmail(''); setDeleting(true); }}>Xoá tài khoản</button>

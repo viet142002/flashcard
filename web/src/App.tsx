@@ -16,6 +16,7 @@ import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
 import { SharePage } from './pages/Share';
 import { TypeGame } from './pages/Game';
+import { Guide } from './pages/Guide';
 import { ImportPage } from './pages/Import';
 import { Login, renderGoogleButton } from './pages/Login';
 import { Privacy } from './pages/Privacy';
@@ -52,6 +53,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={token ? <SignedIn /> : <main><Login api={api} session={s} adopt={(email, discard, userId) => adoptAccount(localDb, email, discard, userId)} onSignedIn={() => {}} renderGoogleButton={gsiButton} /></main>} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/guide/:section?" element={<Guide />} />
       <Route element={token ? <Shell /> : <SignedOut />}>
         <Route path="/" element={<TodayRoute />} />
         <Route path="/review" element={<ReviewRoute />} />

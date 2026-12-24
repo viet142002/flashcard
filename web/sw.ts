@@ -24,6 +24,7 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/about')) return; // a page of its own, not the app: the saved shell must not stand in for it
   // Pages: network first so a new release shows at once; the saved shell when there is no network or it hangs.
   if (request.mode === 'navigate') {
     const page = fetch(request);
@@ -83,9 +84,9 @@ export function serviceWorker(publicDir = 'public'): Plugin {
       const files = ['/'];
       for (const [name, out] of Object.entries(bundle)) {
         hash.update(name).update(out.type === 'chunk' ? out.code : out.source);
-        if (name !== 'index.html') files.push(`/${name}`);
+        if (name !== 'index.html' && !/^(assets\/)?about\b/.test(name)) files.push(`/${name}`);
       }
-      for (const name of readdirSync(publicDir)) {
+      for (const { name } of readdirSync(publicDir, { withFileTypes: true }).filter((f) => f.isFile())) { // folders (about/) are not the app shell
         hash.update(name).update(readFileSync(join(publicDir, name)));
         files.push(`/${name}`);
       }

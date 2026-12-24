@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="vi" data-type="software" data-radius="soft" data-ground="sky" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flashcard từ vựng: thẻ Anh–Việt cho người đọc web</title>
+<meta name="description" content="Bôi đen một từ tiếng Anh trên trang đang đọc, xem nghĩa hợp với câu, lưu thành thẻ và ôn lại theo lịch.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flashcard từ vựng: thẻ Anh–Việt cho người đọc web">
+<meta property="og:description" content="Lưu từ ngay trên trang đang đọc, ôn lại theo lịch.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14151c">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/about/assets/system.css">
+<link rel="stylesheet" href="/about/assets/ui/cards.css">
+<link rel="stylesheet" href="/about/assets/motion/motion.css">
+<link rel="stylesheet" href="/about/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/about/assets/layout/layout.css">
+<link rel="stylesheet" href="/about/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f6f7fb; --p-surface: #ffffff; --p-ink: #1d1f2b; --p-muted: #636780;
+  --p-accent: #3b5bdb; --p-accent-ink: #f6f7fb; --p-action: #3b5bdb; --p-action-ink: #f6f7fb;
+  --p-inv-bg: #1d1f2b; --p-inv-surface: #292c37; --p-inv-ink: #f6f7fb; --p-inv-muted: #9b9da5;
+  --p-inv-accent: #f6f7fb; --p-inv-accent-ink: #1d1f2b; --p-inv-action: #f6f7fb; --p-inv-action-ink: #1d1f2b;
+  --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-text: "Be Vietnam Pro", system-ui, sans-serif;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+  --card: #fff; --card-fg: #1d1f2b; --card-muted: #636780; --blue: #3b5bdb; --soft: #e6eafa; --fill: #eceef5; --page: #f6f7fb; --good: #237a34; --good-bg: #dcefe0;
+}
+@media (prefers-color-scheme: dark) {
+  :root, html[data-ground] {
+    color-scheme: dark;
+    --p-bg: #14151c; --p-surface: #1d1f2b; --p-ink: #eceef7; --p-muted: #a0a4bd;
+    --p-accent: #7c93ff; --p-accent-ink: #101223; --p-action: #7c93ff; --p-action-ink: #101223;
+    --p-inv-bg: #1d1f2b; --p-inv-surface: #2a2c3b; --p-inv-ink: #eceef7; --p-inv-muted: #a0a4bd;
+    --p-inv-accent: #7c93ff; --p-inv-accent-ink: #101223; --p-inv-action: #7c93ff; --p-inv-action-ink: #101223;
+    --ground-bg: #232a52; --ground-surface: #2b3363; --ground-ink: #eceef7; --ground-muted: #a0a4bd; --ground-accent: #7c93ff;
+    --card: #1d1f2b; --card-fg: #eceef7; --card-muted: #a0a4bd; --blue: #7c93ff; --soft: #2c3357; --fill: #2a2c3b; --page: #14151c; --good: #69db7c; --good-bg: #21402b;
+  }
+  .pop.app-ui { --card: #2a2d40; --fill: #363a50; --soft: #3a4470; background: var(--card); }
+  #cach-hoc .panel { background: linear-gradient(135deg, #1b2040, #2b3569) !important; }
+  .hero--centred .hero__window { background: radial-gradient(70% 120% at 85% 20%, #3b4fae, transparent), #232a52 !important; }
+}
+</style>
+<link rel="stylesheet" href="/about/assets/ui/base.css">
+<link rel="stylesheet" href="/about/assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/about/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/about/assets/moments/moments.js">
+<link rel="modulepreload" href="/about/assets/moments/lib.js">
+<link rel="modulepreload" href="/about/assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="/about/assets/moments/iris-opens/moment.js">
+<style>
+/* Từ và câu tiếng Anh dùng chữ có chân, như trong web. */
+.en { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.app-ui { color: var(--card-fg); background: var(--card); font: 400 14px/1.45 var(--font-text); }
+.app-ui p, .app-ui h3 { margin: 0; }
+.app-ui .mut { color: var(--card-muted); }
+.app-ui i { font-style: normal; }
+.hit { background: var(--soft); border-radius: 3px; padding: 0 3px; }
+.key { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 500; }
+
+/* Mở đầu: trang báo và popup */
+.read { border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px -30px rgb(20 24 60 / .45); }
+.read__bar { display: flex; align-items: center; gap: 14px; height: 38px; padding: 0 14px; background: var(--fill); font-size: 13px; }
+.read__dots { display: flex; gap: 6px; } .read__dots i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--card-muted) 45%, transparent); }
+.read__url { flex: 1; max-width: 380px; padding: 3px 12px; border-radius: 8px; background: var(--card); color: var(--card-muted); }
+.read__page { position: relative; height: 420px; padding: 22px 32px; }
+.read__art { width: 400px; } .read__art b { display: block; font-size: 25px; line-height: 1.2; margin-bottom: 10px; font-weight: 600; } .read__art p { font-size: 17px; line-height: 1.65; }
+.pick { position: relative; background: var(--blue); color: var(--p-accent-ink); border-radius: 3px; padding: 1px 3px; transition: background-color .25s, color .25s; }
+[data-ly-steps] .pick.is-off { opacity: 1; transform: none; background: transparent; color: inherit; }
+.pop { position: absolute; top: 12px; right: 24px; width: 350px; padding: 10px 12px 12px; border-radius: 14px; box-shadow: 0 8px 28px rgb(20 24 60 / .24); display: grid; gap: 6px; }
+.pop__head { display: flex; align-items: baseline; gap: 8px; } .pop__head b { font-size: 19px; font-weight: 600; } .pop__head svg { margin-left: auto; align-self: center; color: var(--blue); }
+.pop__say { padding: 6px 10px; border-radius: 9px; background: var(--fill); font-size: 13px; }
+.pop__row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 9px; } .pop__row.on { background: var(--soft); }
+.pop__row em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 600; color: var(--blue); }
+.tick { width: 18px; height: 18px; border-radius: 6px; display: grid; place-content: center; box-shadow: inset 0 0 0 1.5px var(--card-muted); } .on > .tick { background: var(--blue); box-shadow: none; }
+.on > .tick::after { content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid var(--p-accent-ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pop__foot { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 34px; } .pop__foot .key { height: 34px; padding: 0 14px; background: var(--blue); color: var(--p-accent-ink); }
+.pop__done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; background: var(--card); font-weight: 500; color: var(--good); } .pop__done span + span { color: var(--blue); }
+
+/* Web: danh sách thẻ cạnh thẻ đang ôn */
+.web { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 70px -40px rgb(20 24 60 / .4); }
+.web.app-ui { background: none; }
+.web__list { position: relative; overflow: hidden; padding: 18px; background: var(--page); min-height: 0; }
+.web__list::after { content: ""; position: absolute; inset: auto 0 0; height: 64px; background: linear-gradient(transparent, var(--page)); }
+.web__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 17px; font-weight: 600; } .web__top span { font-size: 13px; font-weight: 400; }
+.web__w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 9px 14px; margin-bottom: 6px; border-radius: 12px; background: var(--card); }
+.web__w b { font-size: 17px; font-weight: 600; } .web__w span { grid-column: 1; } .web__w time { grid-area: 1 / 2 / 3 / 3; font-size: 13px; color: var(--card-muted); }
+.web__w.now { background: var(--soft); } .web__w.now time { color: var(--blue); font-weight: 500; }
+.web__card { background: var(--card); display: flex; flex-direction: column; gap: 14px; padding: 18px 28px 22px; min-height: 0; }
+.web__bar { display: flex; align-items: center; gap: 14px; font-size: 13px; } .web__bar i { flex: 1; height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) 25%, var(--fill) 25%); }
+.web__face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-height: 0; }
+.web__face > b { font-size: 46px; line-height: 1.15; font-weight: 600; } .web__mean { font-size: 21px; font-weight: 600; }
+.web__say { align-self: stretch; margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: var(--fill); text-align: left; } .web__say .en { font-size: 17px; }
+.rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .rates span { display: grid; justify-items: center; padding: 8px 2px; border-radius: 10px; color: #fff; font-weight: 600; } .rates small { font-size: 13px; font-weight: 400; }
+.r1 { background: #c92a2a; } .r2 { background: #a85400; } .r3 { background: #3250c8; } .r4 { background: #237a34; }
+
+/* Bốn cách ôn */
+#cach-hoc .panel { --p-h: 300px; }
+.pane { position: absolute; left: 50%; top: 40px; width: min(400px, calc(100% - 32px)); transform: translateX(-50%); padding: 20px; border-radius: 16px; box-shadow: 0 20px 50px -24px rgb(20 24 60 / .45); display: grid; gap: 10px; }
+.pane .big { font-size: 30px; line-height: 1.2; font-weight: 600; } .pane .en.line { font-size: 17px; }
+.pane.c, .pane .c { text-align: center; }
+.type { display: flex; justify-content: center; gap: 3px; min-height: 48px; padding: 8px; border-radius: 12px; background: var(--fill); font-size: 23px; line-height: 32px; font-weight: 600; }
+.ok { color: var(--good); font-weight: 600; }
+.opt { padding: 9px 14px; border-radius: 10px; background: var(--fill); } .opt.yes { background: var(--good-bg); color: var(--good); font-weight: 600; }
+.ear { width: 76px; height: 76px; margin: 2px auto; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--blue); }
+.flip { justify-self: center; padding: 4px 14px; border-radius: 99px; background: var(--soft); color: var(--blue); font-weight: 600; font-size: 13px; }
+
+/* Mốc gặp lại */
+.gaps { list-style: none; margin: auto 0 0; padding: 0; display: grid; grid-template-columns: minmax(150px, 3fr) 11fr 43fr auto; position: relative; }
+.gaps::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: color-mix(in oklab, var(--accent) 35%, var(--bg)); }
+.gaps li { position: relative; padding-top: 38px; min-width: 104px; font-size: 17px; color: var(--ink); } .gaps b { display: block; font: 500 28px/1.2 var(--font-display); letter-spacing: -.02em; }
+.gaps li::before { content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); }
+
+/* Sơ đồ thu nhỏ một chút để không chạm mép khung */
+@media (min-width: 1024px) { #du-lieu .dg { transform: scale(.92); } }
+
+/* Game */
+#go-chu { --game-sky-1: #0b0d1a; --game-sky-2: #232a52; --game-star: #8d97c9; --game-ship: #d5dcff; --game-rock: #8c90ad; --game-beam-0: #7c93ff; --game-beam-1: #3bc9db; --game-beam-2: #ffa94d; --danger: #ff8787; }
+.gm { position: relative; overflow: hidden; border-radius: 16px; background: linear-gradient(#0b0d1a, #232a52); color: #eceef7; min-height: 340px; }
+.gm canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gm-words span { position: absolute; transform: translate(-50%, -100%); padding: 2px 10px; border-radius: 6px; background: #1d1f2b; font-weight: 600; font-size: 19px; white-space: nowrap; }
+.gm-words .is-lock { outline: 2px solid #7c93ff; z-index: 1; } .gm-words b { color: #9db0ff; font-weight: 600; }
+.gm-hud { position: absolute; inset: 0 0 auto; padding: 12px 18px; background: #0b0d1a; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; z-index: 2; } .gm-hud b { font-weight: 600; font-variant-numeric: tabular-nums; } .gm-last { margin-left: auto; }
+.gm input { position: absolute; bottom: 0; left: 50%; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+.gm-foot { position: absolute; left: 18px; bottom: 18px; z-index: 3; display: flex; align-items: center; gap: 14px; font-size: 15px; } .gm-foot [hidden] { display: none; }
+.gm:focus-within { outline: 2px solid #7c93ff; outline-offset: 3px; }
+.gm .loop-pause.is-held .pa, .gm .loop-pause:not(.is-held) .pl { display: none; }
+
+.hero--centred .hero__window { background: radial-gradient(70% 120% at 85% 20%, #7d97ff, transparent), #cfd9fc; }
+@media (min-width: 1024px) and (max-width: 1279px) { .pop__say { display: none; } }
+.hero--centred .hero__lead, #lich-on .mo-la__sub { color: var(--ink); }
+@media (min-width: 1024px) { .pane { zoom: 1.3; top: 34px; } #du-lieu .frame { min-height: 600px; } }
+@media (min-width: 640px) and (max-width: 1023px) { #cach-hoc .card { grid-column: 1 / -1; } #cach-hoc .panel { --p-h: 26svh; } .read__page { height: 760px; } .read__art b { font-size: 32px; } .read__art p { font-size: 21px; } .pop { top: 300px; } .web, .gm { min-height: 520px; } .web__list { display: none; } .web { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 639px) {
+  .nm { display: none; } .gaps { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 48px; } .gaps li { min-width: 0; font-size: 15px; } .gaps b { font-size: 18px; }
+  #cach-hoc .opt { padding: 5px 12px; } .pane .big { font-size: 24px; }
+  .read__page { padding: 14px 16px; } .read__art { width: auto; } .read__art b { display: none; } .read__art p { font-size: 16px; line-height: 1.5; }
+  .read__long { display: none; }
+  .pop { top: 74px; left: 10px; right: 10px; width: auto; } .pop__say { display: none; }
+  .web { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-6); min-height: 430px; } .web__list { display: none; } .web__card { padding: 16px; } .web__face > b { font-size: 36px; }
+  #cach-hoc .panel { --p-h: 228px; } .pane { top: 20px; padding: 14px; gap: 7px; }
+  .gm { min-height: 420px; } .gm-words span { font-size: 16px; } .gm-last { margin-left: 0; width: 100%; } .gm-foot { left: 12px; bottom: 12px; flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
+}
+@media (max-width: 359px) { .nav .nav__bar .nav__actions .btn.btn--primary { padding-inline: 8px; } .nav .nav__bar { gap: 8px; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav centre (nav-cards cần ảnh, trang không có), close close-type, footer footer-dark, rhythm dark-band, buttons arrow, mark ring, ground sky
+     effect: grain-gradient (hero). moments: letters-assemble (#lich-on), iris-opens (#go-chu)
+     Màu: token của web hiện tại. Chữ: Be Vietnam Pro, vì bộ chữ rút được chưa chắc đủ dấu tiếng Việt. -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Tới nội dung</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span><span>Flashcard<span class="nm"> từ vựng</span></span></a>
+    <nav class="nav__links" aria-label="Chính">
+      <div class="nav__item"><a class="nav__link" href="#the">Thẻ</a></div>
+      <div class="nav__item"><a class="nav__link" href="#cach-hoc">Cách ôn</a></div>
+      <div class="nav__item"><a class="nav__link" href="#go-chu">Trò chơi</a></div>
+      <div class="nav__item"><a class="nav__link" href="#du-lieu">Dữ liệu</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" data-enter-app href="/">Đăng nhập</a>
+      <a class="btn btn--primary" href="https://github.com/viet142002/flashcard/releases/latest/download/flashcard-extension.zip">Tải extension</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <h1 id="hero-h">Thẻ từ vựng từ trang bạn đang đọc</h1>
+        <p class="hero__lead">Bôi đen một từ tiếng Anh, xem nghĩa hợp với câu rồi lưu thành thẻ. Miễn&nbsp;phí, chạy trên Chrome và Edge.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/viet142002/flashcard/releases/latest/download/flashcard-extension.zip">Tải extension<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="/#/guide">Xem hướng dẫn</a></div>
+      </div>
+      <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" data-fx-palette='{"bg":"#c9d4fb","surface":"#eef1ff","accent":"#3b5bdb","ink":"#24368c"}' role="img" aria-label="Bài báo tiếng Anh có từ resilient được bôi đen, popup hiện nghĩa kiên cường, mau phục hồi và báo đã lưu thẻ">
+        <div class="ly-piece read ui app-ui" aria-hidden="true">
+          <div class="read__bar"><span class="read__dots"><i></i><i></i><i></i></span><span class="read__url">After the storm, a harbour town reopens</span></div>
+          <div class="read__page" data-ly-steps="850" data-ly-hold="2200">
+            <div class="read__art en"><b>After the storm, a harbour town reopens</b><p><span class="read__long">Shops along the pier were trading again within weeks, and the ferry was back by June. </span>The local economy proved <span class="pick" data-step>resilient</span>.</p></div>
+            <div class="pop app-ui" data-step>
+              <div class="pop__head"><b>resilient</b><span class="mut">/rɪˈzɪliənt/ · tính từ</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10H4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></div>
+              <p class="pop__say mut" data-step>Kinh tế địa phương đã tỏ ra kiên cường.</p>
+              <div class="pop__row on" data-step><i class="tick"></i>kiên cường, mau phục hồi<em>AI</em></div>
+              <div class="pop__row"><i class="tick"></i>đàn hồi, co giãn</div>
+              <div class="pop__foot"><span class="mut">Chung</span><span class="key">Lưu thẻ</span><div class="pop__done" data-step><span>✓ Đã lưu vào Chung</span><span>Hoàn tác</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <script>if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('.hero__window').dataset.fxPalette = '{"bg":"#232a52","surface":"#1b2040","accent":"#5b74f0","ink":"#aab8ff"}';</script>
+  <section class="section" id="the" aria-labelledby="the-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="the-h" class="span-5">Thẻ giữ lại cả câu bạn đã đọc</h2>
+        <div class="span-6 start-7"><p class="t-lead">Mở web là thấy mọi từ đã lưu và những thẻ đến hạn. Lật thẻ, nghe phát âm, rồi tự chấm mình nhớ tới đâu.</p></div>
+      </div>
+      <div class="web ui app-ui fill" role="img" aria-label="Web ôn tập: danh sách từ đã lưu bên trái, thẻ resilient đã lật bên phải với bốn nút Quên, Khó, Được, Dễ">
+        <div class="web__list" aria-hidden="true">
+          <div class="web__top">Thẻ<span class="mut">4 thẻ đến hạn</span></div>
+          <div class="web__w now"><b class="en">resilient</b><span class="mut">kiên cường, mau phục hồi</span><time>Đang ôn</time></div>
+          <div class="web__w"><b class="en">reluctant</b><span class="mut">miễn cưỡng</span><time>Đến hạn</time></div>
+          <div class="web__w"><b class="en">harbour</b><span class="mut">bến cảng</span><time>Đến hạn</time></div>
+          <div class="web__w"><b class="en">scarce</b><span class="mut">khan hiếm</span><time>Đến hạn</time></div>
+          <div class="web__w"><b class="en">bank</b><span class="mut">bờ sông</span><time>Ôn tới 27/12</time></div>
+          <div class="web__w"><b class="en">thrive</b><span class="mut">phát triển mạnh</span><time>Ôn tới 2/1</time></div>
+        </div>
+        <div class="web__card" aria-hidden="true" data-ly-steps="900" data-ly-hold="2600">
+          <div class="web__bar"><i></i><span class="mut">1 / 4</span></div>
+          <div class="web__face"><b class="en">resilient</b><p class="mut">/rɪˈzɪliənt/</p><p class="web__mean" data-step>kiên cường, mau phục hồi</p>
+            <div class="web__say" data-step><p class="mut">Câu bạn đã đọc</p><p class="en">The local economy proved <span class="hit">resilient</span>.</p><p class="mut">Kinh tế địa phương đã tỏ ra kiên cường.</p></div></div>
+          <div class="rates" data-step><span class="r1">Quên<small>1 ngày</small></span><span class="r2">Khó<small>9 ngày</small></span><span class="r3">Được<small>14 ngày</small></span><span class="r4">Dễ<small>24 ngày</small></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="lich-on" data-moment="letters-assemble" aria-labelledby="lich-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="lich-h">Gặp lại trước khi quên</h2>
+      <p class="mo-la__sub">Mỗi thẻ có lịch riêng, tính bằng thuật toán mở FSRS. Chấm Được ba lần liền, một từ mới quay lại sau 3, 14 rồi 57 ngày.</p>
+      <ol class="gaps"><li><b>Hôm nay</b>Lưu thẻ</li><li><b>3 ngày</b>Lần 2</li><li><b>14 ngày</b>Lần 3</li><li><b>57 ngày</b>Lần 4</li></ol>
+    </div>
+  </section>
+
+  <section class="section g2" id="cach-hoc" aria-labelledby="cach-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head"><h2 id="cach-h">Bốn cách ôn cùng một bộ thẻ</h2></div>
+        <div class="grid">
+          <article class="card card--row card--open span-6"><h3>Lật thẻ theo hai chiều</h3><p>Nhìn từ tiếng Anh nhớ nghĩa, hoặc nhìn nghĩa nhớ lại từ.</p>
+            <div class="panel" role="img" aria-label="Thẻ chiều Việt sang Anh: nghĩa miễn cưỡng và câu đã che từ"><div class="pane ui app-ui c" aria-hidden="true"><span class="flip">Việt → Anh</span><p class="big">miễn cưỡng</p><p class="en line">She was ______ to leave the house.</p><p class="mut">Chạm thẻ để xem từ</p></div></div></article>
+          <article class="card card--row card--open span-6"><h3>Gõ lại từ</h3><p>Nhìn nghĩa, gõ từ tiếng Anh. Sai chữ nào, app chỉ ra chữ đó.</p>
+            <div class="panel" role="img" aria-label="Gõ từ harbour cho nghĩa bến cảng, đúng"><div class="pane ui app-ui c" aria-hidden="true" data-ly-steps="200" data-ly-hold="1500"><p class="big">bến cảng</p><p class="en line">The ______ reopened in June.</p><p class="type en"><span data-step>h</span><span data-step>a</span><span data-step>r</span><span data-step>b</span><span data-step>o</span><span data-step>u</span><span data-step>r</span></p><p class="ok" data-step>Đúng rồi</p></div></div></article>
+        </div>
+      </div>
+      <div class="grid">
+          <article class="card card--row card--open span-6"><h3>Trắc nghiệm bốn nghĩa</h3><p>Đáp án nhiễu lấy từ chính những thẻ khác của bạn.</p>
+            <div class="panel" role="img" aria-label="Câu trắc nghiệm cho từ scarce, đáp án đúng là khan hiếm"><div class="pane ui app-ui" aria-hidden="true"><p class="big en c">scarce</p><p class="opt">sống động</p><p class="opt yes">✓ khan hiếm</p><p class="opt">hạn hán</p><p class="opt">bước đột phá</p></div></div></article>
+          <article class="card card--row card--open span-6"><h3>Nghe rồi gõ</h3><p>Nghe giọng Anh hoặc Mỹ có sẵn trên máy, gõ từ nghe được.</p>
+            <div class="panel" role="img" aria-label="Nút loa lớn và ô gõ từ nghe được"><div class="pane ui app-ui c" aria-hidden="true"><p class="mut">Nghe rồi gõ từ</p><span class="ear"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10H4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></span><p class="type en">thri</p></div></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="go-chu" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="game-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="game-h" class="span-5">Gõ chữ, trò chơi từ chính thẻ của bạn</h2>
+        <div class="span-6 start-7"><p class="t-lead">Từ rơi xuống, gõ hết từ để bắn. Rơi ba từ là hết mạng. Chơi bao nhiêu cũng không làm đổi lịch ôn.</p></div>
+      </div>
+      <div class="gm fill" data-game style="margin-top: var(--s-7)">
+        <canvas aria-hidden="true"></canvas><div class="gm-words" aria-hidden="true"></div>
+        <div class="gm-hud" aria-hidden="true"><span>Điểm <b class="gm-score">0</b></span><span>Mạng <b class="gm-lives">3</b></span><span>Chuỗi <b class="gm-combo">0</b></span><span class="gm-last"></span></div>
+        <input id="gm-in" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" tabindex="-1">
+        <div class="gm-foot"><button class="btn btn--primary gm-play" type="button">Chơi thử</button><label for="gm-in">Gõ từ đang rơi</label></div>
+        <button class="loop-pause" type="button" aria-label="Tạm dừng" aria-pressed="false"><svg class="pa" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><svg class="pl" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="du-lieu" aria-labelledby="dl-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="dl-h">Chỉ gửi từ và câu bạn tra</h2>
+          <p class="t-lead">Phần còn lại của trang không rời khỏi máy. Extension cũng không chạy trong ô nhập liệu, ô mật khẩu và trang bạn đã tắt.</p>
+          <p>Thẻ và lịch ôn lưu theo tài khoản Google của bạn, nên máy tính và điện thoại luôn khớp nhau. Bạn xuất thẻ ra file hoặc xoá tài khoản lúc nào cũng được.</p>
+          <p><a class="link" href="/#/privacy">Đọc trang Quyền riêng tư</a></p>
+        </div>
+        <div class="frame frame--split span-6 start-7"><div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"Từ và câu bạn tra được gửi lên, lưu thành thẻ, rồi đồng bộ tới web, điện thoại và extension.","input":{"label":"Trang đang đọc","icon":"ui:file-text","sub":"Từ và câu"},"core":{"label":"Thẻ của bạn","icon":"ui:layers"},"lanes":[{"label":"Web ôn tập","icon":"ui:monitor","sub":"Thẻ đến hạn","done":true},{"label":"Điện thoại","icon":"ui:smartphone","sub":"Ôn cả khi mất mạng","done":true},{"label":"Extension","icon":"ui:puzzle","sub":"Gạch chân từ đã lưu","done":true}]}</script></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">Lưu từ đầu tiên hôm nay</h2><p>Dự án nội bộ, miễn phí. Cần người quản trị mời email Google của bạn.</p></div>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/viet142002/flashcard/releases/latest/download/flashcard-extension.zip">Tải extension<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-5"><a class="footer__mark" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Flashcard từ vựng</a></div>
+        <div class="span-3 start-7 footer__col"><h3>Trang này</h3><ul><li><a href="#the">Thẻ</a></li><li><a href="#cach-hoc">Cách ôn</a></li><li><a href="#go-chu">Trò chơi</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Sử dụng</h3><ul><li><a href="/#/guide">Hướng dẫn</a></li><li><a href="/">Mở web ôn tập</a></li><li><a href="/#/privacy">Quyền riêng tư</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>Nghĩa từ điển: <a href="https://github.com/skypediacode/english-vietnamese-dictionary">Skypedia</a>, CC BY-SA 4.0</span></div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="/about/assets/system.js"></script>
+<script type="module" src="/about/assets/motion/motion.js"></script>
+<script type="module" src="/about/assets/layout/layout.js"></script>
+<script type="module" src="/about/assets/diagrams/mount.js"></script>
+<script type="module" src="/src/about/main.ts"></script>
+</body>
+</html>
