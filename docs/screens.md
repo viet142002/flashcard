@@ -4,7 +4,7 @@ Dec 9, 2026 · @Nguyễn Quốc Việt
 
 ## Danh sách màn hình
 
-Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và app Android, 1 chỉ có trên web. Mã FR trỏ về [tài liệu phân tích và FRD](frd.md).
+Bản nháp gồm 18 màn hình: 5 trên extension, 9 dùng chung cho web và app Android, 4 chỉ có trên web. Mã FR trỏ về [tài liệu phân tích và FRD](frd.md).
 
 | Mã | Màn hình | Nền tảng | Yêu cầu |
 | --- | --- | --- | --- |
@@ -24,6 +24,8 @@ Bản nháp gồm 14 màn hình: 4 trên extension, 9 dùng chung cho web và ap
 | A9 | Cài đặt và tài khoản | Web, app | FR-14, FR-16 |
 | A10 | Gõ chữ | Web | FR-20 |
 | A11 | Quản trị | Web | FR-28 |
+| A12 | Giới thiệu | Web | FR-33 |
+| A13 | Hướng dẫn | Web | FR-34 |
 
 ### Quy ước chung
 
@@ -126,7 +128,8 @@ Từ lúc mở app đến thẻ đầu tiên chỉ cần một lần bấm.
 
 ### A1. Đăng nhập
 
-- Tên app, một câu giới thiệu, một thẻ ví dụ (câu chứa từ và nghĩa), nút "Đăng nhập bằng Google", link quyền riêng tư.
+- Tên app, tiêu đề "Thẻ từ vựng từ trang bạn đang đọc", một câu giới thiệu, nút "Đăng nhập bằng Google", dòng "Chỉ email được mời mới đăng nhập được", link Giới thiệu, Hướng dẫn, Quyền riêng tư.
+- Kèm một thẻ ví dụ (câu chứa từ, phiên âm, nghĩa, "Đã lưu thành thẻ"). Từ 900 px: thẻ ví dụ trên nền chàm bên trái, phần đăng nhập bên phải. Hẹp hơn: phần đăng nhập ở trên.
 - Trang quyền riêng tư (`#/privacy`) mở được khi chưa đăng nhập; chỉ ghi những gì code đang làm.
 - Lỗi: đăng nhập thất bại, hoặc email chưa được mời.
 
@@ -268,6 +271,21 @@ Chi tiết thẻ có nút "Đánh dấu đã thuộc" hoặc "Học lại", lưu
 - Khối "AI hôm nay": lượt cả nhóm đã dùng và còn khoảng bao nhiêu; mỗi thành viên có dòng "Hôm nay dùng X, còn Y".
 - Ô email và nút "Mời". Mỗi thành viên một dòng: email, ghi chú (Admin, Chưa đăng nhập, Đã khoá), ô lượt AI mỗi ngày (lưu khi Enter hoặc rời ô), nút "Khoá" hoặc "Mở khoá". Màn hẹp thì email chiếm riêng một dòng.
 - Khoá thì hỏi lại. Admin không có nút khoá.
+
+### A12. Giới thiệu
+
+- Trang riêng ở `/about/` (`web/about/index.html`), không nạp app. Hiệu ứng, bố cục nằm trong `web/public/about/assets/`, chép từ bộ kit của skill `design-taste-frontend`: không sửa tay các file này.
+- Thứ tự: mở đầu, Thẻ, Lịch ôn, Cách ôn, Trò chơi, Dữ liệu, kết. Mỗi phần cao một màn hình (Cách ôn cao hai).
+- Chuyển động: nền chuyển màu và popup tự diễn ở mở đầu; chữ "Gặp lại trước khi quên" bay vào ghép thành câu; phần Trò chơi mở ra theo hình tròn. Cái nào tự chạy đều có nút tạm dừng; giảm chuyển động thì đứng yên.
+- Game tự chơi cho tới khi khách bấm "Chơi thử"; cuộn đi thì trở lại tự chơi.
+- Chữ Be Vietnam Pro tải từ Google Fonts. Màu theo web, sáng và tối theo hệ thống.
+- Đã đăng nhập thì "Đăng nhập" đổi thành "Về Hôm nay".
+
+### A13. Hướng dẫn
+
+- Mục lục dính bên trái, đánh dấu mục đang đọc; màn hẹp thì thành một hàng cuộn ngang dính ở đầu.
+- Địa chỉ `chrome://extensions` và `edge://extensions` có nút Chép, vì trình duyệt không cho mở từ link.
+- Lối vào hai trang: màn Đăng nhập, nhóm "Trợ giúp" trong Cài đặt; Hướng dẫn còn có ở màn Hôm nay khi chưa có thẻ.
 
 ### A10. Gõ chữ
 

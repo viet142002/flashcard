@@ -58,6 +58,9 @@ describe('service worker', () => {
     expect(await reply).toBe('cached /');
     vi.useRealTimers();
   });
+  test('trang Giới thiệu không bị thay bằng vỏ app khi mất mạng', () => {
+    expect(get('https://app.test/about/', 'navigate')).toBeUndefined();
+  });
   test('file của app lấy từ cache', async () => {
     expect(await get('https://app.test/assets/a.js')).toBe('cached /assets/a.js');
   });

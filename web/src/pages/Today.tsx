@@ -51,6 +51,7 @@ export function Today({ db, now }: { db: Db; now(): number }) {
             <p className="muted">Cài extension rồi bôi đen một từ khi đọc web, hoặc <Link to="/cards">thêm thẻ bằng tay</Link>.</p>
             <p><Link to="/import">Thêm bộ từ thông dụng</Link></p>
             <p><a href={EXTENSION_URL}>Tải extension</a></p>
+            <p><Link to="/guide">Xem hướng dẫn</Link></p>
           </div>
         }>
         {data && (

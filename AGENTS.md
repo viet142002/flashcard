@@ -5,7 +5,7 @@ Luật làm việc cho mọi agent và người sửa code trong repo này. Đ�
 ## 1. Nguồn sự thật
 
 1. `docs/frd.md`: yêu cầu, dữ liệu, API, kế hoạch.
-2. `docs/screens.md`: màn hình E1–E4, A1–A10 (bản nháp).
+2. `docs/screens.md`: màn hình E1–E5, A1–A13 (bản nháp).
 3. `docs/mockup.html`: tham chiếu giao diện, mở bằng trình duyệt.
 
 - Docs thắng mockup. Tài liệu FRD thắng bản nháp màn hình.
@@ -93,7 +93,7 @@ Thứ tự: chuẩn hoá về dạng gốc → `dictionary` → `ai_cache` → A
 
 Chỉ làm giai đoạn hiện tại. Không sang giai đoạn sau khi chưa đạt cổng và chủ dự án chưa xác nhận.
 
-Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này. Ngày 23/12/2026: PWA cho web (FR-21) làm trước app Android; làm sớm cảnh báo trùng (FR-07), ôn theo bộ, hoàn tác, thống kê, chọn số thẻ mới (FR-22 đến FR-25), xoá tài khoản (FR-16) và giới hạn tần suất. Cùng ngày: nhắc ôn (FR-14) trên web bằng Web Push, trước app Android, tô từ đã lưu trên trang (FR-29), lật thẻ chiều Việt sang Anh (FR-30) mức nhớ mục tiêu (FR-31) và đánh dấu đã thuộc (FR-32). Giai đoạn hiện tại vẫn là 2 cho đến khi ghi nhật ký qua cổng.
+Ngoại lệ đã duyệt 15/12/2026: Gõ lại từ, trắc nghiệm (giai đoạn 4) và kiểu Nghe được làm sớm trên web. Ngày 17/12/2026: nhập/xuất (FR-15) trên web cũng được làm sớm. Ngày 21/12/2026: game Gõ chữ (FR-20) trên web. Ngày 22/12/2026: nâng cấp hình ảnh, âm thanh và kỷ lục cho game này. Ngày 23/12/2026: PWA cho web (FR-21) làm trước app Android; làm sớm cảnh báo trùng (FR-07), ôn theo bộ, hoàn tác, thống kê, chọn số thẻ mới (FR-22 đến FR-25), xoá tài khoản (FR-16) và giới hạn tần suất. Cùng ngày: nhắc ôn (FR-14) trên web bằng Web Push, trước app Android, tô từ đã lưu trên trang (FR-29), lật thẻ chiều Việt sang Anh (FR-30) mức nhớ mục tiêu (FR-31) và đánh dấu đã thuộc (FR-32). Ngày 24/12/2026: trang Giới thiệu (FR-33) và Hướng dẫn (FR-34) trên web. Giai đoạn hiện tại vẫn là 2 cho đến khi ghi nhật ký qua cổng.
 
 **Giai đoạn hiện tại: 2**
 

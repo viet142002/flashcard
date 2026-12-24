@@ -250,9 +250,31 @@ a.button.primary { color: var(--accent-fg); background: var(--accent); }
 .detail-head .title { flex: 1; justify-content: flex-start; }
 .detail-head .title h1 { flex: none; overflow-wrap: anywhere; }
 
-.login-demo { margin: 1.5rem 0 0; padding: 1.25rem; background: var(--surface); border-radius: 16px; font-size: 1.15rem; }
-.login-demo p { margin: 0 0 .75rem; }
-.login-demo figcaption { padding-top: .25rem; }
+/* Sign-in: the form on the right, one saved word on a tinted side; on a phone the form comes first. */
+.login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.login-main { order: 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .75rem; width: 100%; max-width: 30rem; margin: 0 auto; padding: 2rem 1.5rem; }
+.login-main p { margin: 0; }
+.login-main h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; margin: 0 0 1rem; }
+.login-mark { width: 1rem; height: 1rem; border-radius: 50%; border: .3rem solid var(--accent); }
+.login-main .login-title { font-size: clamp(2rem, 3.6vw, 2.75rem); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.login-google { margin-top: 1rem; min-height: 44px; }
+.login-google.busy { opacity: .5; pointer-events: none; }
+.login-note { font-size: .9rem; }
+.login-links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1.5rem !important; }
+.login-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.login-demo { margin: .75rem; padding: clamp(1.25rem, 5vw, 4rem); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem; border-radius: 24px; background: radial-gradient(70% 70% at 85% 15%, color-mix(in srgb, var(--accent) 55%, transparent), transparent), color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.login-demo > p, .login-demo figcaption { width: 100%; max-width: 26rem; margin: 0; background: var(--surface); border-radius: 16px; padding: 1.25rem; box-shadow: 0 20px 50px -28px rgb(20 24 60 / .55); }
+.login-demo > p { font-size: 1.35rem; line-height: 1.6; }
+.login-demo mark { background: var(--accent); color: var(--accent-fg); border-radius: .15em; padding: .05em .2em; }
+.login-demo figcaption { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .25rem .6rem; }
+.login-word { font-size: 1.5rem; font-weight: 700; }
+.login-demo figcaption strong, .login-saved { grid-column: 1 / -1; }
+.login-demo figcaption strong { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 10px; padding: .5rem .75rem; }
+.login-saved { color: var(--ok); font-size: .9rem; font-weight: 600; margin-top: .25rem; }
+@media (max-width: 899px) {
+  .login { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .login-main { order: 0; padding-block: 2rem 1.5rem; }
+}
 .prose { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
 .prose h2 { font-size: 1.1rem; margin-bottom: .25rem; }
 
@@ -424,6 +446,78 @@ a.icon-button { text-decoration: none; }
   .settings ul.rows .member-action { margin-left: auto; }
 }
 
+
+/* The public guide (FR-34). Everything sits under .guide so the names stay out of the app's way. */
+.site-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; max-width: 1120px; margin: 0 auto; padding: .75rem 1.5rem; }
+.site-head .brand { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--fg); text-decoration: none; margin-right: auto; }
+.site-head nav { display: flex; gap: .25rem; }
+.site-head nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .75rem; border-radius: 10px; color: var(--fg); text-decoration: none; }
+.site-head nav a:hover { background: var(--surface); }
+.site-head nav a[aria-current=page] { color: var(--accent); font-weight: 600; }
+.site-head .button { min-height: 44px; display: inline-flex; align-items: center; }
+.site-foot { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem 3rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-size: .9rem; color: var(--muted); }
+.site-foot p { margin: 0 auto 0 0; max-width: 40rem; }
+.site-foot a { color: var(--muted); }
+.guide h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .75rem; text-wrap: balance; }
+.guide { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; display: grid; grid-template-columns: 13.5rem minmax(0, 42rem); gap: 1rem 4rem; }
+.guide-top { grid-column: 1 / -1; }
+.guide-top h1 { font-size: 2.2rem; line-height: 1.15; margin: 0 0 .5rem; }
+.guide-top p { margin: 0 0 1rem; max-width: 40rem; }
+.guide .toc { position: sticky; top: 4rem; align-self: start; display: grid; gap: .15rem; }
+.guide .toc a { display: flex; align-items: center; min-height: 44px; padding: 0 .75rem; border-radius: 10px; color: var(--fg); text-decoration: none; }
+.guide .toc a:hover { background: var(--surface); }
+.guide .toc a[aria-current=true] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); font-weight: 600; }
+.guide section { scroll-margin-top: 4.5rem; padding-bottom: 3.25rem; }
+.guide h3 { font-size: 1.05rem; margin: 1.5rem 0 .4rem; }
+.guide section p { margin: 0 0 .75rem; }
+.guide .steps { list-style: none; counter-reset: s; margin: 1rem 0; padding: 0; display: grid; gap: .9rem; }
+.guide .steps > li { counter-increment: s; position: relative; padding-left: 2.75rem; min-height: 2rem; }
+.guide .steps > li::before { content: counter(s); position: absolute; left: 0; top: -.15rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); font-weight: 600; font-size: .95rem; }
+.guide code { font: .92em ui-monospace, Consolas, monospace; background: var(--fill); border-radius: 6px; padding: .1rem .4rem; }
+.guide .copy { display: inline-flex; align-items: center; gap: .25rem; margin: .4rem .5rem 0 0; padding-left: .75rem; background: var(--surface); border-radius: 10px; }
+.guide .copy code { background: none; padding: 0; }
+.guide .copy button { background: none; color: var(--accent); min-height: 44px; }
+.guide .note { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 14px; padding: .85rem 1rem; margin: 1rem 0; }
+.guide .figure { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 20px; padding: 1.5rem; margin: 1.25rem 0; display: grid; justify-items: center; }
+.guide .pairs { margin: 1rem 0; display: grid; gap: .5rem; }
+.guide .pairs > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem; align-items: center; background: var(--surface); border-radius: 14px; padding: .8rem 1rem; }
+.guide .pairs dt { font-weight: 600; } .pairs dd { margin: 0; }
+.guide .rates dt span { display: inline-block; min-width: 5.5rem; text-align: center; color: #fff; border-radius: 8px; padding: .3rem .6rem; }
+.guide kbd { font: .85rem ui-monospace, Consolas, monospace; background: var(--fill); border-radius: 6px; padding: .15rem .5rem; }
+.guide .faq details { background: var(--surface); border-radius: 14px; margin-bottom: .5rem; }
+.guide .faq summary { cursor: pointer; min-height: 52px; display: flex; align-items: center; gap: 1rem; padding: .5rem 1rem; font-weight: 600; list-style: none; border-radius: 14px; }
+.guide .faq summary::-webkit-details-marker { display: none; }
+.guide .faq summary::after { content: ''; flex: none; margin-left: auto; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.guide .faq details[open] summary::after { transform: rotate(225deg); }
+.guide .faq details p { padding: 0 1rem 1rem; margin: 0; }
+.guide .pp { width: min(360px, 100%); background: var(--surface); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgb(0 0 0 / .24); font-size: .875rem; padding: .75rem; display: grid; gap: .5rem; }
+.guide .pp p { margin: 0; }
+.guide .pp-head { display: flex; align-items: center; gap: .5rem; }
+.guide .pp-head b { font-size: 1.25rem; }
+.guide .pp-head svg { margin-left: auto; color: var(--accent); }
+.guide .pp-quote { background: var(--fill); border-radius: 10px; padding: .5rem .65rem; }
+.guide .pp-row { display: flex; align-items: center; gap: .65rem; min-height: 38px; padding: 0 .65rem; border-radius: 10px; }
+.guide .pp-row.on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.guide .pp-row i { width: 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--muted); display: grid; place-content: center; }
+.guide .pp-row.on i { background: var(--accent); box-shadow: none; }
+.guide .pp-row.on i::after { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.guide .pp-row b { margin-left: auto; color: var(--accent); font-size: .8rem; }
+.guide .pp-foot { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.guide .fake { display: inline-flex; align-items: center; min-height: 36px; padding: 0 .9rem; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.guide .r1 { background: #c92a2a; } .guide .r2 { background: #a85400; } .guide .r3 { background: #3250c8; } .guide .r4 { background: #237a34; }
+@media (max-width: 899px) {
+  .site-head { padding: .5rem 1rem; }
+  .guide { grid-template-columns: minmax(0, 1fr); padding: 1rem 1rem 2rem; }
+  .guide-top h1 { font-size: 1.8rem; }
+  /* The contents become one sideways row that sticks to the top. */
+  .guide .toc { top: 0; z-index: 5; display: flex; overflow-x: auto; margin: 0 -1rem; padding: .5rem 1rem; background: var(--bg); scrollbar-width: none; }
+  .guide .toc a { flex: none; background: var(--surface); border-radius: 999px; }
+}
+@media (max-width: 599px) {
+  .site-head nav { order: 3; width: 100%; margin-left: -.75rem; }
+  .guide .pairs > div { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}
+
 /* Motion. Everything here is dropped when the system asks for less of it. */
 @media (prefers-reduced-motion: no-preference) {
   /* A damped spring: overshoots about 8% and settles. */
@@ -440,6 +534,11 @@ a.icon-button { text-decoration: none; }
   /* No fill mode: a transform left on main would trap the fixed sheets and toasts inside it. */
   .shell main { animation: page-in .28s ease-out; }
   @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+  .login-demo > p, .login-demo figcaption { animation: rise .5s ease-out both; }
+  .login-demo figcaption { animation-delay: .35s; }
+
+  .guide .faq summary::after { transition: transform .2s; }
 
   .flashcard { animation: card-in .35s ease-out; }
   .flashcard.flipped { animation: card-flip .55s var(--spring); }
