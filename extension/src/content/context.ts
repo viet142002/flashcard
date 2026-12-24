@@ -21,6 +21,8 @@ export function readSelection(doc: Document, settings: Settings, ownHost: Node |
   if (!text) return null;
   const range = sel.getRangeAt(0);
   if (ownHost && (ownHost.contains(sel.anchorNode) || sel.anchorNode === ownHost)) return null;
+  // The web app's reader looks words up itself (FR-36).
+  if (asElement(range.commonAncestorContainer)?.closest('[data-flashcard-reader]')) return null;
   if (shouldIgnoreTarget(asElement(range.commonAncestorContainer), doc.location.hostname, settings)) return null;
   if (shouldIgnoreTarget(deepActiveElement(doc), doc.location.hostname, settings)) return null;
   const rects = range.getClientRects();

@@ -60,7 +60,7 @@ describe('Shell và đăng nhập', () => {
     const { services } = makeServices();
     renderAt(<AppRoutes />, services, '/cards');
     const nav = await screen.findByRole('navigation');
-    expect(nav.querySelectorAll('a')).toHaveLength(4);
+    expect(nav.querySelectorAll('a')).toHaveLength(5);
     expect(screen.getByRole('link', { name: 'Thẻ' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Hôm nay' })).not.toHaveAttribute('aria-current');
   });

@@ -49,3 +49,8 @@ test('ô nhập nằm trong shadow DOM của web component cũng bị bỏ qua',
   expect(document.activeElement?.id).toBe('wc');
   expect(readSelection(document, DEFAULT_SETTINGS, null)).toBeNull();
 });
+
+test('vùng chọn trong bài đọc của web bị bỏ qua (web tự tra)', () => {
+  select('<div data-flashcard-reader><p id="a">The bank here</p></div>', '#a', 4, 8);
+  expect(readSelection(document, DEFAULT_SETTINGS, null)).toBeNull();
+});

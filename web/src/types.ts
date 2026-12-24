@@ -11,5 +11,5 @@ export interface ReviewState {
 export interface ReviewLog { id: string; card_id: string; rating: number; mode: string; reviewed_at: number; seq: number }
 export type SyncTable = 'decks' | 'cards' | 'review_states' | 'review_logs';
 export interface SyncItem { table: SyncTable; row: Record<string, unknown> }
-export type ApiError = 'auth' | 'offline' | 'limit' | 'server';
+export type ApiError = 'auth' | 'offline' | 'limit' | 'server' | 'gone';
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: ApiError };

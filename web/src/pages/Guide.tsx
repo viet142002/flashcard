@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import { EXTENSION_URL } from '../config';
 import { useServices } from '../services';
 
-const SECTIONS = [['cai-extension', 'Cài extension'], ['luu-tu', 'Lưu từ'], ['on-tap', 'Ôn mỗi ngày'], ['quan-ly-the', 'Thêm và sắp xếp'],
+const SECTIONS = [['cai-extension', 'Cài extension'], ['luu-tu', 'Lưu từ'], ['doc-bai', 'Đọc bài'], ['on-tap', 'Ôn mỗi ngày'], ['quan-ly-the', 'Thêm và sắp xếp'],
   ['tuy-chinh', 'Chỉnh nhịp học'], ['dien-thoai', 'Điện thoại'], ['gap-loi', 'Trục trặc']] as const;
 const SPEAKER = 'M4 10v4h4l5 4V6L8 10H4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11';
 
@@ -89,6 +89,14 @@ export function Guide() {
           <p>Muốn đổi bộ hoặc thêm tag, bấm tên bộ ở góc dưới popup trước khi lưu.</p>
           <h3>Từ đã lưu được gạch chân</h3>
           <p>Lần sau gặp lại từ đã lưu trên trang khác, từ đó được gạch chân. Rê chuột lên để xem nghĩa, nghe, hoặc đánh dấu đã thuộc. Không thích thì tắt “Tô từ đã lưu” trong cài đặt extension.</p>
+        </section>
+
+        <section id="doc-bai"><h2>Đọc bài báo</h2>
+          <p>Mục "Đọc" có bài tiếng Anh theo chủ đề, lấy về ba lần mỗi ngày. Chọn chủ đề, mở một bài. Cần có mạng.</p>
+          <h3>Tra từ ngay trong bài</h3>
+          <p>Bôi đen một từ hoặc cụm từ: hộp nghĩa hiện ra, chọn hoặc sửa nghĩa rồi bấm "Lưu thẻ". Muốn AI chọn nghĩa theo câu thì bấm "Hỏi AI". Bôi đen đoạn dài hơn 64 ký tự thì có nút "Dịch câu". Mỗi lần hỏi hoặc dịch tính một lượt AI.</p>
+          <p>Từ bạn đã lưu được gạch chân. Nút loa cạnh mỗi đoạn đọc to đoạn đó.</p>
+          <p>Bài cũ quá hai tuần sẽ bị xoá, thẻ bạn đã lưu từ bài vẫn còn. Bài thể thao chỉ có tóm tắt, đọc tiếp ở trang nguồn.</p>
         </section>
 
         <section id="on-tap"><h2>Ôn mỗi ngày</h2>
