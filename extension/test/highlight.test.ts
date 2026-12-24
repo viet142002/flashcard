@@ -41,6 +41,10 @@ describe('tô từ trên trang (FR-29)', () => {
     start('<pre>bank</pre><code>bank</code><textarea>bank</textarea><script type="x">bank</script><div contenteditable="true"><p>bank</p></div><p lang="vi">bank</p><p>bank</p>');
     expect(marked()).toHaveLength(1);
   });
+  test('bỏ qua bài đọc của web (FR-36): web tự gạch chân', () => {
+    start('<div data-flashcard-reader><p>bank</p></div><p>bank</p>');
+    expect(marked()).toHaveLength(1);
+  });
   test('nội dung thêm sau được tô, nội dung gỡ đi thì thôi', async () => {
     start('<p id="a">bank</p>');
     document.body.insertAdjacentHTML('beforeend', '<p>steady</p>');

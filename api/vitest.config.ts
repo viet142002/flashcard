@@ -6,7 +6,7 @@ export default defineConfig(async () => {
   return {
     plugins: [cloudflareTest({
       wrangler: { configPath: './wrangler.test.jsonc' },
-      miniflare: { bindings: { TEST_MIGRATIONS: migrations, SESSION_SECRET: 'test-secret', ALLOWED_EMAILS: 'u1@x.com,u2@x.com,u-a@x.com,u-b@x.com,l@x.com', GOOGLE_CLIENT_IDS: 'web-client,ext-client', ALLOWED_ORIGINS: '' } },
+      miniflare: { bindings: { TEST_MIGRATIONS: migrations, SESSION_SECRET: 'test-secret', INGEST_KEY: 'k', ALLOWED_EMAILS: 'u1@x.com,u2@x.com,u-a@x.com,u-b@x.com,l@x.com', GOOGLE_CLIENT_IDS: 'web-client,ext-client', ALLOWED_ORIGINS: '' } },
     })],
     test: { setupFiles: ['./test/setup.ts'] },
   };

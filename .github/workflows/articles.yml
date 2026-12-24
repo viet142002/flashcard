@@ -1,0 +1,28 @@
+name: Fetch articles
+
+on:
+  schedule:
+    - cron: '17 23,5,11 * * *' # 06:17, 12:17, 18:17 in Vietnam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: crawler
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: node src/main.ts
+        env:
+          API_BASE: https://flashcard-api.nqviet.workers.dev
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}

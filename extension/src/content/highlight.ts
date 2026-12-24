@@ -9,7 +9,7 @@ const SLICE_MS = 8;
 const RESCAN_MS = 1000;
 const REST_MS = 300; // the mouse has to rest on a word
 const LEAVE_MS = 250; // time to travel from the word to the box
-const SKIP = 'script, style, noscript, textarea, input, select, code, pre, kbd, samp, [contenteditable]:not([contenteditable=false])';
+const SKIP = 'script, style, noscript, textarea, input, select, code, pre, kbd, samp, [contenteditable]:not([contenteditable=false]), [data-flashcard-reader]';
 const PAGE_CSS = `::highlight(${NAME}) { background-color: rgba(91, 122, 255, .16); text-decoration: underline 2px rgba(91, 122, 255, .9); }`;
 const TIP_CSS = `
 :host { all: initial; }

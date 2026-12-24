@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { listMembersHandler, requireAdmin, saveMemberHandler } from './admin';
-import { aiHandler } from './ai';
+import { aiHandler, translateHandler } from './ai';
+import { getArticleHandler, ingestHandler, listArticlesHandler } from './articles';
 import { loginHandler, requireAccount, requireUser } from './auth';
 import { deleteAccountHandler } from './account';
 import { decksHandler } from './decks';
@@ -25,8 +26,12 @@ export function createApp(deps: Deps) {
   })(c, next));
   app.get('/health', (c) => c.json({ ok: true }));
   app.post('/auth/google', loginHandler(deps));
+  app.post('/ingest/articles', ingestHandler(deps)); // the crawler's own key, no user session
+  app.get('/articles', requireUser(deps), requireAccount(), listArticlesHandler());
+  app.get('/articles/:id', requireUser(deps), requireAccount(), getArticleHandler());
   app.post('/lookup', requireUser(deps), requireAccount(), lookupHandler());
   app.post('/lookup/ai', requireUser(deps), requireAccount(), aiHandler(deps));
+  app.post('/translate', requireUser(deps), requireAccount(), translateHandler(deps));
   app.get('/decks', requireUser(deps), requireAccount(), decksHandler());
   app.get('/words', requireUser(deps), requireAccount(), wordsHandler());
   app.post('/words/:id/known', requireUser(deps), requireAccount(), markKnownHandler(deps));

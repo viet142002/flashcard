@@ -11,6 +11,8 @@ export function Privacy() {
       <h2>Gửi đi khi nào</h2>
       <p>Extension chỉ gửi từ bạn tra và câu chứa từ đó, và chỉ khi bạn tra. Khi cần nghĩa từ AI, hai thứ này được gửi tới Cloudflare Workers AI; kết quả được lưu tạm để dùng lại cho lần tra giống hệt.</p>
       <p>Để tô từ đã lưu, extension tải danh sách từ của bạn về máy và so khớp ngay trên trang; nội dung trang không được gửi đi. Trang đang đọc có thể biết từ nào đang được tô trên chính nó, nhưng không thấy nghĩa hay phần còn lại của danh sách. Không muốn thì tắt "Tô từ đã lưu" trong cài đặt extension.</p>
+      <h2>Khi đọc bài báo</h2>
+      <p>Bôi đen một từ trong bài thì từ và câu chứa nó được gửi đi để tra, như ở extension. Một câu dài chỉ được gửi để dịch khi bạn bấm "Dịch câu". Bài của The Conversation có một ảnh đếm lượt xem theo yêu cầu của họ: mở bài thì trình duyệt tải ảnh đó và máy chủ của The Conversation thấy địa chỉ IP của bạn.</p>
       <h2>Chia sẻ bộ thẻ</h2>
       <p>Chỉ khi bạn bấm "Chia sẻ": người được mời có link sẽ xem và chép được từ, nghĩa, phiên âm và ví dụ của bộ đó. Câu gốc, link trang, tag và lịch ôn không được chia sẻ. Bạn thu hồi link ở trang "Bộ thẻ và tag"; bản người khác đã chép vẫn còn.</p>
       <h2>Không làm</h2>

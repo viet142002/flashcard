@@ -15,7 +15,7 @@ const MESSAGES = {
   auth: 'Email này chưa được mời hoặc đăng nhập thất bại.',
   offline: 'Mất mạng, thử lại khi có kết nối.',
   limit: 'Lỗi máy chủ, thử lại sau.',
-  server: 'Lỗi máy chủ, thử lại sau.',
+  server: 'Lỗi máy chủ, thử lại sau.', gone: 'Lỗi máy chủ, thử lại sau.',
 } as const;
 
 export function Login({ api, session, adopt, onSignedIn, renderGoogleButton }: LoginProps) {

@@ -11,6 +11,8 @@ import { speak } from './lib/speech';
 import { createStore } from './lib/store';
 import { createSync } from './lib/sync';
 import { Admin } from './pages/Admin';
+import { ArticlePage } from './pages/Article';
+import { ReadPage } from './pages/Read';
 import { CardDetail } from './pages/CardDetail';
 import { Cards } from './pages/Cards';
 import { Decks } from './pages/Decks';
@@ -43,6 +45,8 @@ const ModeRoute = () => {
   if (mode !== 'type' && mode !== 'choice' && mode !== 'listen') return <Navigate to="/" replace />;
   return <Review key={mode} mode={mode} db={d} store={store} speak={say} now={Date.now} />;
 };
+const ReadRoute = () => { const { api: a } = useServices(); return <ReadPage api={a} />; };
+const ArticleRoute = () => { const { api: a, db: d, store } = useServices(); return <ArticlePage api={a} db={d} store={store} speak={(t) => speak(t)} />; };
 const GameRoute = () => { const { db: d } = useServices(); return <TypeGame db={d} speak={(t) => speak(t)} />; };
 const TodayRoute = () => { const { db: d } = useServices(); return <Today db={d} now={Date.now} />; };
 
@@ -58,6 +62,8 @@ export function AppRoutes() {
         <Route path="/" element={<TodayRoute />} />
         <Route path="/review" element={<ReviewRoute />} />
         <Route path="/review/:mode" element={<ModeRoute />} />
+        <Route path="/read" element={<ReadRoute />} />
+        <Route path="/read/:id" element={<ArticleRoute />} />
         <Route path="/game" element={<GameRoute />} />
         <Route path="/cards" element={<CardsRoute />} />
         <Route path="/cards/:id" element={<DetailRoute />} />

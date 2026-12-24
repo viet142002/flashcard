@@ -178,12 +178,12 @@ export function createStore(db: Db, o: { now(): number; uuid(): string }) {
       });
     },
 
-    async createCard(i: { deckId: string; word: string; meanings: string[]; ipa: string; example: string; lemma?: string }): Promise<Card> {
+    async createCard(i: { deckId: string; word: string; meanings: string[]; ipa: string; example: string; lemma?: string; sourceSentence?: string; sentenceVi?: string; sourceUrl?: string; meaningSource?: string }): Promise<Card> {
       const now = o.now();
       const word = i.word.trim();
       const card: Card = {
         id: o.uuid(), deck_id: i.deckId, word, lemma: (i.lemma || word).toLowerCase(), meaning_vi: JSON.stringify(i.meanings.map((m) => m.trim()).filter(Boolean)),
-        ipa: i.ipa, example: i.example, source_sentence: '', source_url: '', tags: '', meaning_source: 'manual', updated_at: now, deleted_at: null, seq: 0,
+        ipa: i.ipa, example: i.example, source_sentence: i.sourceSentence ?? '', ...(i.sentenceVi ? { sentence_vi: i.sentenceVi } : {}), source_url: i.sourceUrl ?? '', tags: '', meaning_source: i.meaningSource ?? 'manual', updated_at: now, deleted_at: null, seq: 0,
       };
       const error = validateCard(card);
       if (error) throw new Error(error);

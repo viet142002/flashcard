@@ -25,7 +25,7 @@ test('link tới một mục thì cuộn tới mục đó, và mọi mục trong
   renderAt(<AppRoutes />, makeServices({ token: null }).services, '/guide/gap-loi');
   expect(scrolled).toEqual(['gap-loi']);
   const links = within(screen.getByRole('navigation', { name: 'Mục lục' })).getAllByRole('link');
-  expect(links).toHaveLength(7);
+  expect(links).toHaveLength(8);
   for (const a of links) expect(document.getElementById(a.getAttribute('href')!.replace('/guide/', ''))).not.toBeNull();
   fireEvent.click(links[1]!);
   expect(scrolled.at(-1)).toBe('luu-tu');
