@@ -556,13 +556,21 @@ a.icon-button { text-decoration: none; }
 
 /* FR-35: article list and reading view */
 .topics { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-button.topic { border-radius: 999px; }
+button.topic { border-radius: 999px; min-height: 44px; }
 button.topic[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); font-weight: 600; }
 .articles { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .75rem; }
-.article-link { display: flex; flex-direction: column; gap: .25rem; text-decoration: none; color: var(--fg); }
-.article-link img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; margin-bottom: .25rem; }
+.article-link { display: flex; align-items: flex-start; gap: .9rem; text-decoration: none; color: var(--fg); }
+.article-text { display: flex; flex-direction: column; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+.article-link img { flex: none; width: 200px; height: 112px; object-fit: cover; border-radius: .5rem; }
+@media (max-width: 599px) {
+  .article-link img { width: 96px; height: 72px; }
+  .article-text strong { font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+.article-link img[hidden], .article .cover[hidden] { display: none; }
+.crash { max-width: 28rem; margin: 3rem auto; padding: 0 1rem; text-align: center; }
+.article .back { display: inline-flex; align-items: center; min-height: 44px; }
 .article { max-width: 42rem; margin: 0 auto; }
-.article .cover { display: block; width: 100%; height: auto; border-radius: .5rem; margin-bottom: 1rem; }
+.article .cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; margin-bottom: 1rem; }
 .article-body { font-size: 1.125rem; line-height: 1.7; overflow-wrap: anywhere; }
 .article-body mark { background: color-mix(in srgb, var(--accent) 16%, transparent); color: inherit; text-decoration: underline 2px var(--accent); }
 .article-body blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--fill); color: var(--muted); }
@@ -574,7 +582,7 @@ button.topic[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 1
 .article footer { margin-top: 2rem; }
 .lookup { position: fixed; z-index: 11; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); max-height: 70dvh; overflow-y: auto; box-shadow: 0 8px 24px rgb(20 24 60 / .25); display: flex; flex-direction: column; gap: .6rem; }
 .lookup h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
-.lookup .actions { position: sticky; bottom: -1rem; margin-bottom: -1rem; padding: .5rem 0 1rem; background: var(--surface); }
+.lookup .actions { position: sticky; bottom: -1rem; margin-bottom: -1rem; padding: .5rem 0 1rem; background: var(--surface); box-shadow: 0 0 0 2px var(--surface); /* a sticky layer can leave a 1px seam */ }
 .lookup .actions > button { width: 100%; }
 @media (min-width: 1500px) { .lookup { top: 1.5rem; bottom: auto; } }
 /* Beside the text where there is room, as a sheet under it where there is not. */

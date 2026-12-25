@@ -114,9 +114,31 @@ test('mở bài thì cuộn lên đầu; quay lại danh sách giữ bài đã t
   fireEvent.click(await screen.findByRole('link', { name: /T3 / }));
   await screen.findByRole('heading', { name: 'Big news' });
   expect(scroll).toHaveBeenLastCalledWith(0, 0);
-  fireEvent.click(screen.getByRole('link', { name: 'Về danh sách' }));
+  fireEvent.click(screen.getAllByRole('link', { name: 'Về danh sách' }).at(-1)!);
   expect(screen.getByRole('link', { name: /T3 / })).toBeInTheDocument(); // at once, no loading
   expect(s.listArticles).toHaveBeenCalledTimes(1);
   expect(scroll).toHaveBeenLastCalledWith(0, 700);
   vi.restoreAllMocks();
+});
+
+test('ảnh hỏng thì ẩn, ở danh sách và trong bài', async () => {
+  const image_url = 'https://x.io/dead.jpg';
+  setup('/read', { list: { ok: true, data: { articles: [row({ image_url })] } } });
+  await screen.findByText('Big news');
+  const thumb = document.querySelector<HTMLImageElement>('.article-link img')!;
+  fireEvent.error(thumb);
+  expect(thumb.hidden).toBe(true);
+  cleanup();
+  setup('/read/a1', { article: { ok: true, data: full({ image_url }) } });
+  await screen.findByRole('heading', { name: 'Big news' });
+  const cover = document.querySelector<HTMLImageElement>('.article .cover')!;
+  fireEvent.error(cover);
+  expect(cover.hidden).toBe(true);
+});
+
+test('về danh sách ở cả đầu và cuối bài; nguồn, ngày, tác giả chung một dòng', async () => {
+  setup('/read/a1');
+  await screen.findByRole('heading', { name: 'Big news' });
+  expect(screen.getAllByRole('link', { name: 'Về danh sách' })).toHaveLength(2);
+  expect(document.querySelector('.article .byline')).toHaveTextContent('The Conversation · 23/12/2026 · Ann');
 });

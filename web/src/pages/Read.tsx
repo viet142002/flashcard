@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { State } from '../components/State';
 import type { Api, ArticleRow } from '../lib/api';
 import { day, readingMinutes, SOURCES, TOPICS } from '../lib/article';
+import { hideBroken } from '../lib/image';
 
 const PAGE = 30;
 const KEY = 'readTopic'; // per device
@@ -75,9 +76,11 @@ export function ReadPage({ api }: { api: Api }) {
           {rows.map((a) => (
             <li key={a.id}>
               <Link to={`/read/${a.id}`} className="card article-link" onClick={keep}>
-                {a.image_url && <img src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-                <strong lang="en">{a.title}</strong>{' '}
-                <span className="muted">{[SOURCES[a.source]?.name ?? a.source, day(a.published_at), a.words ? `${readingMinutes(a.words)} phút đọc` : 'tóm tắt'].join(' · ')}</span>
+                {a.image_url && <img key={a.image_url} src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={hideBroken} />}
+                <span className="article-text">
+                  <strong lang="en">{a.title}</strong>{' '}
+                  <span className="muted">{[SOURCES[a.source]?.name ?? a.source, day(a.published_at), a.words ? `${readingMinutes(a.words)} phút đọc` : 'tóm tắt'].join(' · ')}</span>
+                </span>
               </Link>
             </li>
           ))}

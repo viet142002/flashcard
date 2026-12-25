@@ -6,6 +6,7 @@ import { State } from '../components/State';
 import type { Api, ArticleFull } from '../lib/api';
 import { day, pixelUrl, SOURCES, toNodes } from '../lib/article';
 import type { Db } from '../lib/db';
+import { hideBroken } from '../lib/image';
 import { pickFrom, type Pick } from '../lib/selection';
 import { isKnown, parseMeanings, type Store } from '../lib/store';
 import { useLive } from '../lib/useLive';
@@ -66,7 +67,7 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
 
   const nodes = useMemo(() => toNodes(article?.content_html ?? ''), [article]);
   const pixel = useMemo(() => (article?.source === 'conversation' ? pixelUrl(article.content_html) : null), [article]);
-  const back = <Link to="/read">Về danh sách</Link>;
+  const back = <Link to="/read" className="back">Về danh sách</Link>;
 
   if (status === 'gone') return <><p>Bài đã bị xoá vì quá cũ.</p>{back}</>;
   const source = article ? SOURCES[article.source] ?? { name: article.source } : null;
@@ -81,9 +82,8 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
         <article className="article">
           {back}
           <h1 lang="en">{article.title}</h1>
-          <p className="muted">{[source.name, day(article.published_at)].join(' · ')}</p>
-          {article.author && <p className="muted byline">{article.author}</p>}
-          {article.image_url && <img className="cover" src={article.image_url} alt="" referrerPolicy="no-referrer" />}
+          <p className="muted byline">{[source.name, day(article.published_at), article.author].filter(Boolean).join(' · ')}</p>
+          {article.image_url && <img key={article.image_url} className="cover" src={article.image_url} alt="" referrerPolicy="no-referrer" onError={hideBroken} />}
           <div ref={root}>
             <ArticleBody nodes={article.content_html ? nodes : [{ tag: 'p', children: [article.summary] }]} words={words ?? []} speak={speak} />
           </div>
@@ -96,6 +96,7 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
               : <>. © {source.name}.</>}
             {article.content_html && ' Đã lược hình ảnh trong bài và nội dung nhúng, xem bản đầy đủ ở bài gốc.'}
           </footer>
+          {back}
           {pixel && <img src={pixel} referrerPolicy="no-referrer" alt="" width={1} height={1} />}
         </article>
       )}

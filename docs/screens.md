@@ -291,11 +291,15 @@ Chi tiết thẻ có nút "Đánh dấu đã thuộc" hoặc "Học lại", lưu
 
 ### A14. Danh sách bài báo
 
-`#/read`, mục "Đọc" trên điều hướng. Lọc theo chủ đề (nhớ trên thiết bị). Mỗi bài: ảnh bìa (nếu có), tiêu đề, nguồn, ngày, số phút đọc hoặc "tóm tắt". Nút "Tải thêm". Đủ bốn trạng thái.
+`#/read`, mục "Đọc" trên điều hướng. Lọc theo chủ đề (nhớ trên thiết bị). Mỗi bài: ảnh nhỏ bên trái (nếu có; 200×112, màn hẹp 96×72), tiêu đề (màn hẹp tối đa 3 dòng), nguồn, ngày, số phút đọc hoặc "tóm tắt". Nút "Tải thêm". Đủ bốn trạng thái.
 
 ### A15. Đọc bài
 
-`#/read/:id`. Ảnh bìa dưới tiêu đề; toàn văn, không có ảnh trong bài (ghi rõ ở cuối bài); chú thích ảnh chữ nhỏ có tiền tố "Chú thích ảnh"; nút loa ở cuối đoạn; cuối bài ghi nguồn, link gốc, giấy phép. Bài chỉ có tóm tắt thì có nút "Đọc tại nguồn". Bôi đen mở hộp tra: từ 1100 px đứng cạnh bài, hẹp hơn là tấm ở đáy màn, từ được chọn cuộn lên trên tấm; đóng bằng nút hoặc Esc. Bài đã xoá báo "Bài đã bị xoá".
+`#/read/:id`. Nguồn, ngày, tác giả chung một dòng; ảnh bìa 16:9 bên dưới; ảnh hỏng thì ẩn; "Về danh sách" ở đầu và cuối bài; toàn văn, không có ảnh trong bài (ghi rõ ở cuối bài); chú thích ảnh chữ nhỏ có tiền tố "Chú thích ảnh"; nút loa ở cuối đoạn; cuối bài ghi nguồn, link gốc, giấy phép. Bài chỉ có tóm tắt thì có nút "Đọc tại nguồn". Bôi đen mở hộp tra: từ 1100 px đứng cạnh bài, hẹp hơn là tấm ở đáy màn, từ được chọn cuộn lên trên tấm; đóng bằng nút hoặc Esc. Bài đã xoá báo "Bài đã bị xoá".
+
+### Lỗi hiển thị (mọi màn web)
+
+Một màn bị lỗi khi vẽ thì hiện "Có lỗi xảy ra" và nút Tải lại, không hiện chi tiết kỹ thuật.
 
 ### A10. Gõ chữ
 

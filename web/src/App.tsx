@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { createHashRouter, Link, Navigate, Route, RouterProvider, Routes, useLocation, useParams } from 'react-router';
+import { Crash } from './components/Crash';
 import { Shell } from './components/Shell';
 import { config } from './config';
 import { createApi } from './lib/api';
@@ -86,7 +87,7 @@ const services: Services = {
   renderGoogleButton: renderGoogleButton(config.googleClientId),
 };
 
-const router = createHashRouter([{ path: '*', element: <AppRoutes /> }]);
+const router = createHashRouter([{ path: '*', element: <AppRoutes />, errorElement: <Crash /> }]);
 
 export default function App() {
   const token = useSyncExternalStore(session.onChange, session.get);
