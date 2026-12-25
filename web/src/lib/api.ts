@@ -5,7 +5,7 @@ export interface DictEntry { pos: string; ipa: string; meanings: string[]; examp
 export interface AiResult { index: number; meaning_vi: string; note: string; sentence_vi: string }
 export interface LookupResult { lemma: string; found: boolean; ipa: string; entries: DictEntry[]; ai?: AiResult | null }
 
-export interface ArticleRow { id: string; url: string; source: string; topic: string; title: string; author: string; summary: string; words: number; published_at: number }
+export interface ArticleRow { id: string; url: string; source: string; topic: string; title: string; author: string; summary: string; words: number; published_at: number; image_url: string }
 export interface ArticleFull extends ArticleRow { content_html: string }
 
 export interface Member { email: string; registered: boolean; aiLimit: number; used: number; blocked: boolean; admin: boolean }

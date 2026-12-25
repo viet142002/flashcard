@@ -93,7 +93,7 @@ Bản đầu hoàn thành khi mọi yêu cầu mức P0 đạt tiêu chí nghi�
 | FR-32 | Đánh dấu đã thuộc | Từ hộp nghĩa trên trang (có Hoàn tác) hoặc chi tiết thẻ ("Học lại" để bỏ). Gắn tag `đã thuộc`; thẻ có tag này không được tô, không vào lịch ôn, thẻ mới, số đến hạn hay nhắc ôn; lịch cũ được giữ nguyên | P1 |
 | FR-33 | Trang Giới thiệu | Trang tĩnh tại `/about/`, xem không cần đăng nhập: mở đầu diễn lại cảnh tra và lưu từ, thẻ, lịch ôn, bốn cách ôn, game Gõ chữ chơi thử được (từ mẫu, không lưu kỷ lục), dữ liệu gửi đi, nút tải extension. Không nằm trong bản lưu offline của PWA | P1 |
 | FR-34 | Trang Hướng dẫn | `#/guide`, xem không cần đăng nhập, có trong bản lưu offline. Tám mục, mỗi mục có link riêng `#/guide/<mục>`: cài extension, lưu từ, đọc bài, ôn, quản lý thẻ, chỉnh nhịp học, điện thoại, trục trặc. Đổi tính năng thì sửa nội dung cùng lúc | P1 |
-| FR-35 | Đọc bài báo theo chủ đề | GitHub Actions lấy bài 3 lần mỗi ngày (khoảng 06:17, 12:17, 18:17 giờ Việt Nam) từ 14 feed, tối đa 10 bài mỗi feed mỗi lần; chín chủ đề: Chính trị, Tài chính, Công nghệ và khoa học, Môi trường, Sức khoẻ, Giáo dục, Văn hoá, Game, Thể thao. Web liệt kê theo chủ đề, ghi nguồn, tác giả, link gốc, giấy phép; ESPN chỉ có tóm tắt nên không nằm trong "Tất cả", chỉ trong Thể thao. Bài cũ hơn `ARTICLE_DAYS` (mặc định 14) bị xoá. Chỉ đọc khi có mạng | P1 |
+| FR-35 | Đọc bài báo theo chủ đề | GitHub Actions lấy bài 3 lần mỗi ngày (khoảng 06:17, 12:17, 18:17 giờ Việt Nam) từ 21 feed (8 feed của BBC, gồm BBC Sport thay ESPN vì ESPN chặn máy của GitHub), tối đa 10 bài mỗi feed mỗi lần; chín chủ đề: Chính trị, Tài chính, Công nghệ và khoa học, Môi trường, Sức khoẻ, Giáo dục, Văn hoá, Game, Thể thao. Web liệt kê theo chủ đề, ghi nguồn, tác giả, link gốc, giấy phép; bài BBC chỉ có tiêu đề, tóm tắt nên không nằm trong "Tất cả", chỉ trong chủ đề của chúng. Mỗi bài có tối đa một ảnh bìa, trỏ thẳng tới máy chủ của nguồn (chỉ https, không lưu bản sao). Bài cũ hơn `ARTICLE_DAYS` (mặc định 14) bị xoá. Chỉ đọc khi có mạng | P1 |
 | FR-36 | Tra từ khi đọc bài | Bôi đen tối đa 64 ký tự: nghĩa từ điển, bấm "Hỏi AI" mới gọi AI, lưu thẻ kèm câu, bản dịch câu và link bài. Câu tới 600 ký tự: bấm "Dịch câu", tính một lượt AI. Từ đã lưu được gạch chân, đọc to được từng đoạn. Extension không chạy trong phần chữ của bài | P1 |
 
 - **Chấm điểm ngoài lật thẻ:** gõ lại, trắc nghiệm, nghe tự chấm thẻ đến hạn (đúng = Được, sai = Quên); thẻ chưa đến hạn không đổi lịch.
@@ -149,7 +149,7 @@ Cả ba client gọi chung một API trên Workers; app Android giữ bản dữ
 | `dictionary` | word, pos, ipa, meanings\_json, examples\_json |
 | `ai_cache` | key (từ + hash câu), result\_json, created\_at |
 | `ai_usage` | user\_id, day, count |
-| `articles` | id, url (duy nhất), source, topic, title, author, summary, content\_html, words, published\_at, fetched\_at |
+| `articles` | id, url (duy nhất), source, topic, title, author, summary, content\_html, words, published\_at, fetched\_at, image\_url |
 | `shared_decks` | id, user\_id, deck\_id, name, count, cards\_json, created\_at |
 
 `id` là UUID tạo ở client để lưu được khi offline. Xoá là xoá mềm qua `deleted_at` để đồng bộ. `seq` là số tăng dần do server gán mỗi lần ghi, dùng làm mốc đồng bộ.

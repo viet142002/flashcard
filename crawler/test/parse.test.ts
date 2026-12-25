@@ -13,15 +13,15 @@ const rssItem = (o: { link?: string; date?: string; body?: string; title?: strin
 </item>`;
 const rss = (...items: string[]) => `<?xml version="1.0"?><rss version="2.0"><channel><title>c</title>${items.join('')}</channel></rss>`;
 
-test('14 feed, mỗi URL một lần', () => {
-  expect(FEEDS).toHaveLength(14);
-  expect(new Set(FEEDS.map((f) => f.url)).size).toBe(14);
+test('21 feed, mỗi URL một lần', () => {
+  expect(FEEDS).toHaveLength(21);
+  expect(new Set(FEEDS.map((f) => f.url)).size).toBe(21);
 });
 
 test('RSS: đọc CDATA, dc:creator, pubDate; chữ thuần cho title và summary', () => {
   expect(parseFeed(rss(rssItem()), gv)).toEqual([{
     url: 'https://globalvoices.org/2026/12/23/a/', source: 'global-voices', topic: 'tech', title: 'A & B', author: 'Ann Lee',
-    summary: 'Short teaser…', content_html: '<p>One two <b>three</b></p>', words: 3, published_at: Date.UTC(2026, 11, 23, 8),
+    summary: 'Short teaser…', content_html: '<p>One two <b>three</b></p>', words: 3, published_at: Date.UTC(2026, 11, 23, 8), image_url: '',
   }]);
 });
 
@@ -50,6 +50,21 @@ test('không có toàn văn → content_html rỗng, words 0; summary cắt 500'
   const [a] = parseFeed(rss(long), gv);
   expect(a).toMatchObject({ content_html: '', words: 0 });
   expect(a!.summary).toHaveLength(500);
+});
+
+test('ảnh: media:content, enclosure ảnh, img trong bài; bỏ http và ảnh đếm lượt xem', () => {
+  const image = (extra: string, body?: string) => parseFeed(rss(rssItem({ body }).replace('</item>', `${extra}</item>`)), gv)[0]!.image_url;
+  expect(image('<media:content url="https://x.io/a.jpg?a=1&amp;b=2" medium="image"/>')).toBe('https://x.io/a.jpg?a=1&b=2');
+  expect(image('<enclosure url="https://x.io/a.mp3" type="audio/mpeg"/><enclosure url="https://x.io/e.jpg" type="image/jpeg"/>')).toBe('https://x.io/e.jpg');
+  expect(image('', '<img src="http://x.io/h.jpg"><img src="https://counter.theconversation.com/content/1/count.gif"><img alt="x" src="https://x.io/b.jpg">')).toBe('https://x.io/b.jpg');
+});
+
+test('BBC: chỉ tóm tắt, ảnh lớn hơn, bỏ query trong link', () => {
+  const item = rssItem({ link: 'https://www.bbc.co.uk/news/articles/abc?at_medium=RSS', body: '' })
+    .replace('</item>', '<media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/x.jpg"/></item>');
+  expect(parseFeed(rss(item), { url: 'u', source: 'bbc', topic: 'tech' })).toMatchObject([{
+    url: 'https://www.bbc.co.uk/news/articles/abc', words: 0, image_url: 'https://ichef.bbci.co.uk/ace/standard/800/x.jpg',
+  }]);
 });
 
 test('không phải XML → rỗng', () => {

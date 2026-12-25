@@ -4,12 +4,12 @@ import type { Feed } from './feeds.ts';
 
 export interface Incoming {
   url: string; source: string; topic: string; title: string; author: string; summary: string;
-  content_html: string; words: number; published_at: number;
+  content_html: string; words: number; published_at: number; image_url: string;
 }
 
 const PER_FEED = 10;
-const DOMAINS: Record<string, string> = {
-  'global-voices': 'globalvoices.org', conversation: 'theconversation.com', pcgamer: 'pcgamer.com', espn: 'espn.com',
+const DOMAINS: Record<string, string[]> = {
+  'global-voices': ['globalvoices.org'], conversation: ['theconversation.com'], pcgamer: ['pcgamer.com'], espn: ['espn.com'], bbc: ['bbc.co.uk', 'bbc.com'],
 };
 
 // Entities are decoded here, once: the parser's own decoder stops on large feeds and leaves numeric ones alone.
@@ -22,7 +22,7 @@ const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e
 
 const parser = new XMLParser({
   ignoreAttributes: false, processEntities: false, parseTagValue: false, cdataPropName: '__cdata',
-  isArray: (name) => name === 'item' || name === 'entry' || name === 'author' || name === 'link',
+  isArray: (name) => name === 'item' || name === 'entry' || name === 'author' || name === 'link' || name === 'media:content' || name === 'enclosure',
 });
 
 // Plain text is entity-escaped; CDATA is already literal.
@@ -39,9 +39,24 @@ const plain = (html: string) => decode(html.replace(/<(script|style)\b[\s\S]*?<\
 function onDomain(url: string, source: string): boolean {
   try {
     const u = new URL(url);
-    const domain = DOMAINS[source]!;
-    return u.protocol === 'https:' && url.length <= 2048 && (u.hostname === domain || u.hostname.endsWith(`.${domain}`));
+    return u.protocol === 'https:' && url.length <= 2048 && DOMAINS[source]!.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`));
   } catch { return false; }
+}
+
+// The feed's own picture, else the first one in the text. The Conversation's view counter is not a picture.
+function imageOf(e: any, content: string): string {
+  const media = [...(e['media:content'] ?? []), ...(e.enclosure ?? []).filter((x: any) => String(x['@_type']).startsWith('image/'))];
+  const candidates = [
+    ...media.map((x: any) => x['@_url']),
+    e['media:thumbnail']?.['@_url'],
+    ...[...content.matchAll(/<img\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map((m) => m[1]),
+  ];
+  for (const c of candidates) {
+    // BBC's thumbnail is 240 px wide; the same picture is served larger.
+    const url = decode(String(c ?? '')).replace('ichef.bbci.co.uk/ace/standard/240/', 'ichef.bbci.co.uk/ace/standard/800/');
+    if (url.startsWith('https://') && url.length <= 2048 && !url.startsWith('https://counter.theconversation.com/')) return url;
+  }
+  return '';
 }
 
 export function parseFeed(xml: string, feed: Feed): Incoming[] {
@@ -49,7 +64,8 @@ export function parseFeed(xml: string, feed: Feed): Incoming[] {
   const atom = !!doc?.feed;
   const entries: any[] = (atom ? doc.feed.entry : doc?.rss?.channel?.item) ?? [];
   return entries.flatMap((e): Incoming[] => {
-    const url = (atom ? String(e.link?.find((l: any) => (l['@_rel'] ?? 'alternate') === 'alternate')?.['@_href'] ?? '') : read(e.link)).trim();
+    let url = (atom ? String(e.link?.find((l: any) => (l['@_rel'] ?? 'alternate') === 'alternate')?.['@_href'] ?? '') : read(e.link)).trim();
+    if (feed.source === 'bbc') url = url.split('?')[0]!; // tracking query, and the same story must dedupe
     const title = plain(read(e.title)).slice(0, 300);
     const published_at = Date.parse(atom ? read(e.published ?? e.updated) : read(e.pubDate));
     const content = read(atom ? e.content : e['content:encoded']).trim();
@@ -58,7 +74,7 @@ export function parseFeed(xml: string, feed: Feed): Incoming[] {
     return [{
       url, source: feed.source, topic: feed.topic, title, author,
       summary: plain(read(atom ? e.summary : e.description)).slice(0, 500),
-      content_html: content, words: plain(content).split(' ').filter(Boolean).length, published_at,
+      content_html: content, words: plain(content).split(' ').filter(Boolean).length, published_at, image_url: imageOf(e, content),
     }];
   }).sort((a, b) => b.published_at - a.published_at).slice(0, PER_FEED);
 }

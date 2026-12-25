@@ -5,7 +5,7 @@ import { run } from '../src/main.ts';
 const rss = (link: string, n = 1, size = 10) => `<rss version="2.0"><channel>${Array.from({ length: n }, (_, i) =>
   `<item><title>t</title><link>${link}${i}</link><pubDate>Wed, 23 Dec 2026 08:00:00 +0000</pubDate><content:encoded><![CDATA[${'x'.repeat(size)}]]></content:encoded></item>`).join('')}</channel></rss>`;
 const pcgamer = FEEDS.find((f) => f.source === 'pcgamer')!.url;
-const espn = FEEDS.find((f) => f.source === 'espn')!.url;
+const sport = FEEDS.find((f) => f.topic === 'sports')!.url;
 
 function fake(feeds: Record<string, string>, apiStatus = 200) {
   const posts: { headers: Record<string, string>; articles: unknown[]; size: number }[] = [];
@@ -30,7 +30,7 @@ test('một feed lỗi vẫn gửi feed khác; feed lỗi nằm trong failed; k�
 });
 
 test('lô tối đa 10 bài và không quá 500000 ký tự', async () => {
-  const f = fake({ [pcgamer]: rss('https://www.pcgamer.com/', 10), [espn]: rss('https://www.espn.com/', 10, 150_000) });
+  const f = fake({ [pcgamer]: rss('https://www.pcgamer.com/', 10), [sport]: rss('https://www.bbc.com/', 10, 150_000) });
   const out = await run({ apiBase: 'https://api', key: 'k', fetch: f.fetch });
   expect(out.sent).toBe(20);
   expect(f.posts.every((p) => p.articles.length <= 10 && p.size <= 500_000)).toBe(true);
@@ -46,10 +46,26 @@ test('feed không có bài nào cũng tính là lỗi; API từ chối thì báo
 test('không đọc được bài nào thì log cho biết nhận được gì', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const page = `<rss><channel><item><title>t</title><link>https://elsewhere.example/x</link></item></channel></rss>`;
-  await run({ apiBase: 'https://api', key: 'k', fetch: fake({ [espn]: page }).fetch });
-  const line = log.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith(espn))!;
+  await run({ apiBase: 'https://api', key: 'k', fetch: fake({ [sport]: page }).fetch });
+  const line = log.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith(sport))!;
   expect(line).toContain('HTTP 200');
   expect(line).toContain(`${page.length} ký tự`);
   expect(line).toContain('https://elsewhere.example/x');
+  log.mockRestore();
+});
+
+test('lỗi mạng thì thử lại một lần; vẫn lỗi thì log nguyên nhân', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const f = fake({ [pcgamer]: rss('https://www.pcgamer.com/') });
+  let dropped = false;
+  const flaky = (async (url: string, init?: RequestInit) => {
+    if (url === sport) throw new TypeError('fetch failed', { cause: new Error('ECONNRESET') });
+    if (url === pcgamer && !dropped) { dropped = true; throw new TypeError('fetch failed'); }
+    return f.fetch(url, init);
+  }) as typeof fetch;
+  const out = await run({ apiBase: 'https://api', key: 'k', fetch: flaky, retryMs: 0 });
+  expect(out.sent).toBe(1);
+  expect(out.failed).toContain(sport);
+  expect(log.mock.calls.map((c) => String(c[0]))).toContain(`${sport}: fetch failed (ECONNRESET)`);
   log.mockRestore();
 });

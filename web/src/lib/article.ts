@@ -11,6 +11,7 @@ export const SOURCES: Record<string, { name: string; license?: { name: string; u
   conversation: { name: 'The Conversation', license: { name: 'CC BY-ND 4.0', url: 'https://creativecommons.org/licenses/by-nd/4.0/' } },
   pcgamer: { name: 'PC Gamer' },
   espn: { name: 'ESPN' },
+  bbc: { name: 'BBC News' },
 };
 
 export const readingMinutes = (words: number) => Math.ceil(words / 200);

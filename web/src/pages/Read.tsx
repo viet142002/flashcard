@@ -75,6 +75,7 @@ export function ReadPage({ api }: { api: Api }) {
           {rows.map((a) => (
             <li key={a.id}>
               <Link to={`/read/${a.id}`} className="card article-link" onClick={keep}>
+                {a.image_url && <img src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                 <strong lang="en">{a.title}</strong>{' '}
                 <span className="muted">{[SOURCES[a.source]?.name ?? a.source, day(a.published_at), a.words ? `${readingMinutes(a.words)} phút đọc` : 'tóm tắt'].join(' · ')}</span>
               </Link>

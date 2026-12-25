@@ -83,6 +83,7 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
           <h1 lang="en">{article.title}</h1>
           <p className="muted">{[source.name, day(article.published_at)].join(' · ')}</p>
           {article.author && <p className="muted byline">{article.author}</p>}
+          {article.image_url && <img className="cover" src={article.image_url} alt="" referrerPolicy="no-referrer" />}
           <div ref={root}>
             <ArticleBody nodes={article.content_html ? nodes : [{ tag: 'p', children: [article.summary] }]} words={words ?? []} speak={speak} />
           </div>
@@ -93,7 +94,7 @@ export function ArticlePage({ api, db, store, speak }: { api: Api; db: Db; store
             {source.license
               ? <>. Giấy phép <a href={source.license.url} target="_blank" rel="noopener noreferrer">{source.license.name}</a>.</>
               : <>. © {source.name}.</>}
-            {article.content_html && ' Đã lược hình ảnh và nội dung nhúng, xem bản đầy đủ ở bài gốc.'}
+            {article.content_html && ' Đã lược hình ảnh trong bài và nội dung nhúng, xem bản đầy đủ ở bài gốc.'}
           </footer>
           {pixel && <img src={pixel} referrerPolicy="no-referrer" alt="" width={1} height={1} />}
         </article>

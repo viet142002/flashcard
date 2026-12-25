@@ -5,13 +5,16 @@ import { parseFeed, type Incoming } from './parse.ts';
 const BATCH = 10;
 const BATCH_CHARS = 500_000; // a free Worker has 10 ms of CPU to read the request
 const TIMEOUT_MS = 20_000;
+const RETRY_MS = 5_000;
 
-async function readFeeds(doFetch: typeof fetch): Promise<{ articles: Incoming[]; failed: string[] }> {
+async function readFeeds(doFetch: typeof fetch, retryMs = RETRY_MS): Promise<{ articles: Incoming[]; failed: string[] }> {
   const articles: Incoming[] = [];
   const failed: string[] = [];
   for (const feed of FEEDS) {
     try {
-      const res = await doFetch(feed.url, { headers: { 'User-Agent': 'flashcard-crawler' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const get = () => doFetch(feed.url, { headers: { 'User-Agent': 'flashcard-crawler' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      // A dropped connection often works a moment later; an HTTP answer is not asked for twice.
+      const res = await get().catch(() => new Promise((done) => setTimeout(done, retryMs)).then(get));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = await res.text();
       const found = parseFeed(body, feed);
@@ -23,7 +26,8 @@ async function readFeeds(doFetch: typeof fetch): Promise<{ articles: Incoming[];
       console.log(`${feed.url}: ${found.length} bài`);
       articles.push(...found);
     } catch (e) {
-      console.error(`${feed.url}: ${e instanceof Error ? e.message : 'lỗi'}`);
+      const cause = e instanceof Error && e.cause instanceof Error ? ` (${e.cause.message})` : '';
+      console.error(`${feed.url}: ${e instanceof Error ? e.message : 'lỗi'}${cause}`);
       failed.push(feed.url);
     }
   }
@@ -42,8 +46,8 @@ function batches(articles: Incoming[]): Incoming[][] {
   return out;
 }
 
-export async function run(o: { apiBase: string; key: string; fetch: typeof fetch }): Promise<{ sent: number; failed: string[] }> {
-  const { articles, failed } = await readFeeds(o.fetch);
+export async function run(o: { apiBase: string; key: string; fetch: typeof fetch; retryMs?: number }): Promise<{ sent: number; failed: string[] }> {
+  const { articles, failed } = await readFeeds(o.fetch, o.retryMs);
   let sent = 0;
   for (const batch of batches(articles)) {
     const res = await o.fetch(`${o.apiBase.replace(/\/+$/, '')}/ingest/articles`, {

@@ -41,6 +41,17 @@ describe('POST /ingest/articles', () => {
     expect(await (await ingest([item(), item({ topic: 'health' })])).json()).toEqual({ added: 0 });
     expect(await count()).toBe(1);
   });
+  test('ảnh: chỉ nhận https; bài đã có được bù ảnh một lần, không bị đổi', async () => {
+    await ingest([item({ image_url: 'http://x.io/a.jpg' })]);
+    expect((await list())[0]!.image_url).toBe('');
+    await ingest([item({ title: 'Khác', image_url: 'https://x.io/a.jpg' })]);
+    await ingest([item({ image_url: 'https://x.io/b.jpg' })]);
+    expect((await list())[0]).toMatchObject({ title: 'Title', image_url: 'https://x.io/a.jpg' });
+  });
+  test('BBC: nhận bbc.co.uk và bbc.com', async () => {
+    const bbc = (url: string) => item({ url, source: 'bbc' });
+    expect(await (await ingest([bbc('https://www.bbc.co.uk/news/1'), bbc('https://www.bbc.com/news/2'), bbc('https://bbc.com.evil.io/3')])).json()).toEqual({ added: 2 });
+  });
   test('bỏ mục xấu, mục tốt trong lô vẫn vào', async () => {
     const bad = [
       { url: 'http://theconversation.com/x' }, { url: 'javascript:alert(1)' }, { url: '/relative' },

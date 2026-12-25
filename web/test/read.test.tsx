@@ -11,7 +11,7 @@ afterEach(cleanup);
 beforeEach(() => localStorage.clear());
 
 const row = (over: Partial<ArticleRow> = {}): ArticleRow => ({
-  id: 'a1', url: 'https://theconversation.com/a', source: 'conversation', topic: 'tech', title: 'Big news', author: 'Ann', summary: 'Sum', words: 450, published_at: Date.UTC(2026, 11, 23), ...over,
+  id: 'a1', url: 'https://theconversation.com/a', source: 'conversation', topic: 'tech', title: 'Big news', author: 'Ann', summary: 'Sum', words: 450, published_at: Date.UTC(2026, 11, 23), image_url: '', ...over,
 });
 const full = (over: Partial<ArticleFull> = {}): ArticleFull => ({ ...row(), content_html: '<p>We sat on the bank.</p><p>Second.</p>', ...over });
 
@@ -63,7 +63,7 @@ test('trang bài: tác giả, nguồn, link gốc, giấy phép; đọc to từn
   expect(screen.getByRole('link', { name: 'Bài gốc' })).toHaveAttribute('href', 'https://theconversation.com/a');
   expect(screen.getByRole('link', { name: 'CC BY-ND 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nd/4.0/');
   expect(document.querySelector('[data-flashcard-reader]')).toHaveTextContent('We sat on the bank.');
-  expect(screen.getByText(/Đã lược hình ảnh và nội dung nhúng/)).toBeInTheDocument();
+  expect(screen.getByText(/Đã lược hình ảnh trong bài và nội dung nhúng/)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole('button', { name: 'Đọc to đoạn này' })[1]!);
   expect(s.speak).toHaveBeenCalledWith('Second.');
 });
@@ -81,6 +81,14 @@ test('bài chỉ có tóm tắt: hiện tóm tắt và "Đọc tại nguồn"', 
   setup('/read/a1', { article: { ok: true, data: full({ source: 'espn', content_html: '', words: 0 }) } });
   expect(await screen.findByRole('link', { name: 'Đọc tại nguồn' })).toBeInTheDocument();
   expect(screen.getByText('Sum')).toBeInTheDocument();
+});
+
+test('ảnh bìa hiện ở bài, không gửi referrer', async () => {
+  setup('/read/a1', { article: { ok: true, data: full({ image_url: 'https://x.io/a.jpg' }) } });
+  await screen.findByRole('heading', { name: 'Big news' });
+  const img = document.querySelector('.article .cover')!;
+  expect(img).toHaveAttribute('src', 'https://x.io/a.jpg');
+  expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
 });
 
 test('bài đã bị xoá', async () => {
